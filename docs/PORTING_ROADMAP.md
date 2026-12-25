@@ -131,3 +131,8 @@ A quality audit of the 9,425 C# files found 3,325 files with decompiler markers,
 ## Unity-compatible C# output refinement (2026-12-25)
 
 The ILSpy pipeline now targets C# 7.3, matching the original Unity 2019.3 language level, rather than emitting latest-language syntax. A successful run produced the same 9,425 C# files across 102 assemblies. The next artifact also bundles recovered reference DLLs and fixes generated project-relative reference paths, so the code package can be inspected as a coherent workspace. This still does not guarantee that all projects compile in Unity; Cpp2IL placeholders and missing Unity/editor/backend dependencies remain.
+
+
+## Low-level method instruction dump completed (2026-12-25)
+
+Cpp2IL's ISIL output completed successfully, producing 11,166 text files (76 MB compressed, 457 MB expanded) containing native x64 disassembly and intermediate instructions for individual methods. This provides a lower-level source for resolving the C# placeholders in ClientGameManager, FallGuysCharacterController and motor/physics systems. The ISIL method index is being generated separately. See [the ISIL dump report](CPP2IL_ISIL_METHOD_DUMP.md).
