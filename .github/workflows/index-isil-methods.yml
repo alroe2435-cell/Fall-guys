@@ -1,0 +1,61 @@
+name: Index Cpp2IL ISIL method dumps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/index-isil-methods.yml"
+      - "tools/index_isil_methods.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the ISIL dump"
+        required: true
+        default: "51795376076"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-isil-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout ISIL indexer
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/index_isil_methods.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download Cpp2IL ISIL artifact
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51795376076' }}
+        run: |
+          set -euo pipefail
+          mkdir -p isil-artifact report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-isil-method-dump --dir isil-artifact
+          test -n "$(find isil-artifact/isil-output/IsilDump -type f -name '*.txt' -print -quit)"
+
+      - name: Build method and round code index
+        run: |
+          set -euo pipefail
+          python3 tools/index_isil_methods.py isil-artifact report
+          test -s report/isil-index-summary.json
+          test -s report/round-specific-method-index.csv
+
+      - name: Upload ISIL method index
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-isil-method-index
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
