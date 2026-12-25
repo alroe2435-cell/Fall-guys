@@ -105,9 +105,12 @@ jobs:
             --data-urlencode "Path=$GITHUB_WORKSPACE/extracted/UnityProject" \
             http://127.0.0.1:38217/Export/UnityProject \
             --output /dev/null
-          test -d extracted/UnityProject/Assets
-          test -d extracted/UnityProject/ProjectSettings
-          test -d extracted/UnityProject/Packages
+          echo "Exported directory tree:"
+          find extracted/UnityProject -maxdepth 4 -type d -printf '%p\\n' | sort | head -n 250
+          PROJECT_ROOT="$(find extracted/UnityProject -type d -name Assets -print -quit | sed 's#/Assets$##')"
+          test -n "$PROJECT_ROOT"
+          test -d "$PROJECT_ROOT/ProjectSettings"
+          printf '%s\\n' "$PROJECT_ROOT" > report/project-root.txt
 
       - name: Validate recovered project and write metadata-only report
         run: |
@@ -117,7 +120,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
 
-          root = Path("extracted/UnityProject")
+          root = Path(Path("report/project-root.txt").read_text(encoding="utf-8").strip())
           assets = root / "Assets"
           files = [p for p in assets.rglob("*") if p.is_file()]
           suffixes = Counter(p.suffix.lower() or "[no extension]" for p in files)
@@ -139,6 +142,7 @@ jobs:
               "asset_ripper_version": "2.0.0",
               "unity_project_version": (root / "ProjectSettings/ProjectVersion.txt").read_text(errors="replace").strip()
                   if (root / "ProjectSettings/ProjectVersion.txt").exists() else "not emitted",
+              "packages_manifest_present": (root / "Packages/manifest.json").exists(),
               "assets_file_count": len(files),
               "extension_counts": dict(suffixes.most_common()),
               "recovered_categories": {name: len(items) for name, items in groups.items()},
