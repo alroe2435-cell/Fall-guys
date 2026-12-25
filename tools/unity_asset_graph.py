@@ -67,7 +67,7 @@ for p, content in serialized.items():
         script_counts[key]+=1
         script_rows.append({"source":source,"script_guid":key,"script_asset_path":target,
                             "resolved":bool(target),"source_kind":p.suffix.lower()})
-write_csv(out/"asset-guid-dependencies.csv",dependency_rows,["source","target_guid","target_path","resolved","source_kind"])
+write_csv(out/"asset-guid-dependencies.csv",dependency_rows,["source","target_guid","target_path","resolved","reference_kind","source_kind"])
 write_csv(out/"script-guid-crosswalk.csv",script_rows,["source","script_guid","script_asset_path","resolved","source_kind"])
 
 prefab_hierarchy=[]
@@ -135,7 +135,7 @@ summary={
  "status":"WHOLE_PROJECT_ASSET_GRAPH_COMPLETE_NOT_UNITY_RUNTIME_VALIDATED",
  "project_root":str(root),"asset_files":len(files),"serialized_files_scanned":len(serialized),
  "unique_asset_guids":len(meta_guid),"dependency_reference_occurrences":len(dependency_rows),
- "unresolved_dependency_occurrences":unresolved,"script_reference_occurrences":len(script_rows),
+ "unresolved_dependency_occurrences":unresolved,"unity_builtin_reference_occurrences":builtin_refs,"script_reference_occurrences":len(script_rows),
  "unresolved_script_reference_occurrences":unresolved_scripts,
  "prefabs_analyzed":len(prefab_summaries),"prefab_gameobjects":len(prefab_hierarchy),
  "prefab_component_rows":len(prefab_components),"ui_prefab_candidates":len(ui_rows),
@@ -153,7 +153,7 @@ summary={
 lines=["# Whole-project Unity asset graph","",f"- Status: **{summary['status']}**",
  f"- Asset files: **{len(files)}**",f"- Serialized files scanned: **{len(serialized)}**",
  f"- Unique asset GUIDs: **{len(meta_guid)}**",f"- GUID dependency references: **{len(dependency_rows)}**",
- f"- Unresolved dependency references: **{unresolved}**",f"- Script references: **{len(script_rows)}**",
+ f"- Unresolved non-built-in dependency references: **{unresolved}**",f"- Unity built-in dependency references: **{builtin_refs}**",f"- Script references: **{len(script_rows)}**",
  f"- Unresolved script references: **{unresolved_scripts}**",f"- Prefabs deeply analyzed: **{len(prefab_summaries)}**",
  f"- Prefab GameObjects indexed: **{len(prefab_hierarchy)}**",f"- Prefab component rows: **{len(prefab_components)}**",
  f"- UI prefab candidates: **{len(ui_rows)}**","",
