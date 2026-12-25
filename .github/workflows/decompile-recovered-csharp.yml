@@ -91,6 +91,23 @@ jobs:
             echo "Some assemblies had ILSpy errors; partial source is retained and inventoried."
           fi
 
+      - name: Make recovered projects portable and document the source bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          find decompiled-source -mindepth 2 -maxdepth 2 -name '*.csproj' -print0 |
+            while IFS= read -r -d '' project; do
+              sed -i 's#cpp2il-artifact/cpp2il-output#../../cpp2il-artifact/cpp2il-output#g' "$project"
+            done
+          cat > decompiled-source/README.md <<'EOF'
+          # Reconstructed Fall Guys C# projects
+
+          These are C# 7.3 decompilations generated from Cpp2IL-recovered IL, not original developer-authored source.
+          Each assembly project has a sibling reference path to ../../cpp2il-artifact/cpp2il-output.
+          The recovered reference DLLs are included in the parent artifact under cpp2il-artifact/cpp2il-output.
+          Some methods contain Cpp2IL decompiler placeholders; do not treat these projects as build-ready or behaviorally verified.
+          EOF
+
       - name: Build C# source inventory and accuracy report
         run: |
           set -euo pipefail
@@ -104,6 +121,7 @@ jobs:
           name: fall-guys-decompiled-csharp-source
           path: |
             decompiled-source/
+            cpp2il-artifact/cpp2il-output/
             report/
           if-no-files-found: error
           retention-days: 30
