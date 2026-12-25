@@ -1,15 +1,20 @@
 name: Inspect original Fall Guys build
 
 on:
+  push:
+    paths:
+      - ".github/workflows/inspect-original-build.yml"
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Private release tag containing your game archive"
+        description: "GitHub Release tag containing the game archive"
         required: true
+        default: "Fun"
         type: string
       asset_name:
         description: "Exact ZIP asset filename attached to that release"
         required: true
+        default: "FG_070820.zip"
         type: string
 
 permissions:
@@ -18,21 +23,22 @@ permissions:
 jobs:
   inventory:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Download the selected release asset
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-          ASSET: ${{ inputs.asset_name }}
+          TAG: ${{ github.event.inputs.release_tag || 'Fun' }}
+          ASSET: ${{ github.event.inputs.asset_name || 'FG_070820.zip' }}
         run: |
           mkdir -p input report
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir input
           test -s "input/$ASSET"
+          ls -lh "input/$ASSET"
 
       - name: Inspect archive without extracting executable code
         env:
-          ASSET: ${{ inputs.asset_name }}
+          ASSET: ${{ github.event.inputs.asset_name || 'FG_070820.zip' }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, zipfile
@@ -44,7 +50,7 @@ jobs:
 
           wanted = {
               "GameAssembly.dll", "global-metadata.dat", "UnityPlayer.dll",
-              "Assembly-CSharp.dll", "UnityPlayer.dll"
+              "Assembly-CSharp.dll"
           }
           rows = []
           with zipfile.ZipFile(archive) as z:
@@ -56,27 +62,34 @@ jobs:
                       continue
                   name = info.filename
                   base = name.replace("\\", "/").rsplit("/", 1)[-1]
-                  if base in wanted or "il2cpp_data" in name.lower() or "managed" in name.lower() or "fallguys_data" in name.lower():
+                  if (base in wanted or "il2cpp_data" in name.lower()
+                      or "managed" in name.lower()
+                      or "fallguys_data" in name.lower()):
                       rows.append({
                           "path": name,
                           "size": info.file_size,
                           "matched": base in wanted
                       })
 
+          digest = hashlib.sha256()
+          with archive.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                  digest.update(chunk)
+
           report = {
               "archive": archive.name,
               "archive_size": archive.stat().st_size,
-              "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+              "sha256": digest.hexdigest(),
               "zip_integrity": "ok",
               "matched_entries": rows,
               "entry_count": len(rows)
           }
           Path("report/inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
           with Path("report/inventory.txt").open("w", encoding="utf-8") as f:
-              f.write(f"Archive: {report['archive']}\nZIP integrity: OK\nMatched entries: {len(rows)}\n")
-              f.write(f"SHA-256: {report['sha256']}\n\n")
+              f.write(f"Archive: {report['archive']}\\nZIP integrity: OK\\nMatched entries: {len(rows)}\\n")
+              f.write(f"SHA-256: {report['sha256']}\\n\\n")
               for row in rows:
-                  f.write(f"{row['size']:>12}  {row['path']}\n")
+                  f.write(f"{row['size']:>12}  {row['path']}\\n")
           print(Path("report/inventory.txt").read_text())
           PY
 
