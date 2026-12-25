@@ -17,6 +17,7 @@ TEXT_EXTS = {".unity",".prefab",".asset",".mat",".anim",".controller",".override
 HEADER = re.compile(r"^--- !u!(\d+) &(-?\d+)", re.M)
 GUID = re.compile(r"\bguid:\s*([0-9a-fA-F]{32})")
 SCRIPT_GUID = re.compile(r"m_Script:\s*\{[^}]*guid:\s*([0-9a-fA-F]{32})")
+BUILTIN_GUIDS = {"0000000000000000f000000000000000", "0000000000000000e000000000000000"}
 FILEID = re.compile(r"fileID:\s*(-?\d+)")
 CLASS = {1:"GameObject",4:"Transform",20:"Camera",23:"MeshRenderer",33:"MeshFilter",54:"Rigidbody",65:"BoxCollider",82:"AudioSource",95:"Animator",108:"Light",114:"MonoBehaviour",135:"SphereCollider",136:"CapsuleCollider",137:"SkinnedMeshRenderer",198:"ParticleSystem",199:"ParticleSystemRenderer",212:"SpriteRenderer",222:"CanvasRenderer",223:"Canvas",224:"RectTransform",225:"CanvasGroup"}
 def rel(p): return p.relative_to(root).as_posix()
@@ -59,7 +60,8 @@ for p, content in serialized.items():
         key=g.lower()
         target=meta_guid.get(key,"")
         dependency_rows.append({"source":source,"target_guid":key,"target_path":target,
-                                "resolved":bool(target),"source_kind":p.suffix.lower()})
+                                "resolved":bool(target),"reference_kind":"asset" if target else ("unity_builtin" if key in BUILTIN_GUIDS else "unresolved"),
+                                "source_kind":p.suffix.lower()})
         asset_edge_counts[source]+=1
     for g in SCRIPT_GUID.findall(content):
         key=g.lower()
@@ -125,11 +127,12 @@ write_csv(out/"prefab-hierarchy.csv",prefab_hierarchy)
 write_csv(out/"prefab-component-inventory.csv",prefab_components)
 write_csv(out/"prefab-deep-summary.csv",prefab_summaries)
 
-ui_tokens=("ui","menu","settings","setting","custom","lobby","store","hud","result","profile","title","character")
-ui_rows=[r for r in prefab_summaries if any(t in r["prefab"].lower() for t in ui_tokens)]
+ui_tokens=("menu","settings","setting","customiser","customizer","lobby","store","hud","result","profile","title","character","screen","ingame")
+ui_rows=[r for r in prefab_summaries if any(t in r["prefab"].lower() for t in ui_tokens) or "_ui_" in r["prefab"].lower() or "mainmenu" in r["prefab"].lower()]
 write_csv(out/"ui-prefab-deep-index.csv",ui_rows)
 
-unresolved=sum(not r["resolved"] for r in dependency_rows)
+unresolved=sum(r["reference_kind"]=="unresolved" for r in dependency_rows)
+builtin_refs=sum(r["reference_kind"]=="unity_builtin" for r in dependency_rows)
 unresolved_scripts=sum(not r["resolved"] for r in script_rows)
 summary={
  "status":"WHOLE_PROJECT_ASSET_GRAPH_COMPLETE_NOT_UNITY_RUNTIME_VALIDATED",
