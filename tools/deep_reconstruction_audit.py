@@ -45,11 +45,11 @@ CLASS_NAMES = {1:"GameObject",4:"Transform",20:"Camera",23:"MeshRenderer",33:"Me
  114:"MonoBehaviour",135:"SphereCollider",136:"CapsuleCollider",137:"SkinnedMeshRenderer",
  224:"RectTransform",198:"ParticleSystem",199:"ParticleSystemRenderer",50:"Rigidbody2D",
  61:"BoxCollider2D",212:"SpriteRenderer",222:"CanvasRenderer",223:"Canvas",225:"CanvasGroup"}
-HEADER = re.compile(r"^--- !u!(\\d+) &(\\-?\\d+)", re.M)
-NAME = re.compile(r"^  m_Name:\\s*(.*)$", re.M)
-GUID = re.compile(r"\\bguid:\\s*([0-9a-fA-F]{32})")
-SCRIPT = re.compile(r"m_Script:\\s*\\{[^}]*guid:\\s*([0-9a-fA-F]{32})")
-FILEID = re.compile(r"fileID:\\s*(-?\\d+)")
+HEADER = re.compile(r"^--- !u!(\d+) &(\-?\d+)", re.M)
+NAME = re.compile(r"^  m_Name:\s*(.*)$", re.M)
+GUID = re.compile(r"\bguid:\s*([0-9a-fA-F]{32})")
+SCRIPT = re.compile(r"m_Script:\s*\{[^}]*guid:\s*([0-9a-fA-F]{32})")
+FILEID = re.compile(r"fileID:\s*(-?\d+)")
 def norm(s): return re.sub(r"[^a-z0-9]+", "", s.lower())
 def rel(p): return p.relative_to(ROOT).as_posix()
 files = sorted(p for p in ASSETS.rglob("*") if p.is_file())
@@ -57,7 +57,7 @@ if not files: raise SystemExit("No Assets files found")
 meta_guid = {}
 for p in files:
  if p.suffix == ".meta":
-  m = re.search(r"^guid:\\s*([0-9a-fA-F]{32})\\s*$", p.read_text(errors="ignore"), re.M)
+  m = re.search(r"^guid:\s*([0-9a-fA-F]{32})\s*$", p.read_text(errors="ignore"), re.M)
   if m: meta_guid[m.group(1).lower()] = rel(p.with_suffix(""))
 asset_paths = {norm(p.stem):p for p in files if p.suffix != ".meta"}
 text_cache = {}
