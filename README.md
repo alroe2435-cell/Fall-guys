@@ -77,3 +77,8 @@ Cpp2IL successfully recovered approximate IL bodies for 49,781 of 49,784 methods
 ## Full prefab and script graph milestone
 
 The whole-project scan has indexed 652 prefabs, 23,431 prefab GameObjects, 52,898 component references and 37,489 MonoBehaviour script references, with every script GUID resolving. It identified the original main-menu, settings, lobby, character-customizer and in-game HUD prefabs, plus the main code assemblies TheMultiplayerGuys.FGCommon.dll and MT.FGClient.dll. See [the asset graph report](docs/WHOLE_PROJECT_ASSET_GRAPH.md).
+
+
+## Decompiled source milestone
+
+The verified pipeline generated 9,425 C# files across all 102 recovered assemblies (2.4 million lines). The core game assemblies include MT.FGClient and TheMultiplayerGuys.FGCommon, with recovered character-controller, movement, physics, network and game-session classes. [Download the decompiled C# artifact](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794968399/artifacts/17852391113) and review [the accuracy notes](docs/DECOMPILED_CSHARP_SOURCE.md) and [core gameplay map](docs/CORE_GAMEPLAY_CODE_MAP.md). This is approximate decompiled code, not the original source project.
