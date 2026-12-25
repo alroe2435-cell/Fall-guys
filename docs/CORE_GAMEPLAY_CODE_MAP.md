@@ -77,3 +77,8 @@ Some simple methods, such as ClientGameManager.SetPhysicsPaused and StepPhysics,
 2. Audit the methods with the most decompiler placeholders; use Cpp2IL ISIL/native disassembly for the remaining critical methods.
 3. Recover the exact round-specific objective, obstacle and win/elimination flows from the original types and serialized assets.
 4. Only then assemble the reconstructed Unity project and run editor/build/runtime validation. Keep the original movement, physics, levels, UI and round rules; only lighting/shadow quality may be reduced if platform compatibility demands it.
+
+
+## Lower-level instruction evidence
+
+The full [ISIL dump](CPP2IL_ISIL_METHOD_DUMP.md) now contains native disassembly and intermediate instructions for the core methods. It confirms the ClientGameManager method blocks and shows StepPhysics forwarding to ClientGameSession.StepPhysicsDuration and StepPhysics. ProcessSpawnQueue includes separate player/NPC/compound network-object creation paths. This gives us a concrete way to reconstruct the methods that contain Cpp2IL C# placeholders rather than guessing their behavior.
