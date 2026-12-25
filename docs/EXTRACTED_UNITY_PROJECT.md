@@ -127,3 +127,13 @@ The export contains 46 scenes, but this is not 46 original Season 1 rounds. Only
 A substantial portion of the original Unity content has now been reconstructed into a Unity 2019.3.14f1 project. This is a real advance: scenes, prefabs, mesh records, textures, animations, materials, shaders, audio banks, and UI resources are now available in one exported project artifact.
 
 It is **not yet the original playable game**. The next high-value work is to audit scene/prefab integrity and dependencies, identify which scenes/assets belong to the exact original Season 1 target, and establish how to implement the missing gameplay and service logic without falsely claiming that IL2CPP binaries have become source code.
+
+
+## Expanded code and prefab reconstruction pipelines (2026-12-25)
+
+The repository now includes two additional analysis workflows:
+
+- Whole-project prefab and dependency reconstruction: builds asset GUID edges across serialized files, maps MonoBehaviour script GUIDs, reconstructs prefab object-parent/component relationships, and indexes UI-related prefabs.
+- IL2CPP metadata reconstruction: uses the verified original Windows player binaries to attempt a metadata dump containing type/member declarations, dummy assembly shells, native method offsets and string literals.
+
+Their runs must be verified before counts or outputs are reported as recovered. IL2CPP dummy assemblies are metadata shells and do not contain the original executable C# method bodies. See [the IL2CPP reconstruction notes](IL2CPP_METADATA_RECONSTRUCTION.md) and [the whole-project asset graph notes](WHOLE_PROJECT_ASSET_GRAPH.md).
