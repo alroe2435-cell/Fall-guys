@@ -144,13 +144,13 @@ for p, content in serialized.items():
     for i,h in enumerate(docs):
         end=docs[i+1].start() if i+1<len(docs) else len(content)
         chunks.append((int(h.group(1)),content[h.start():end]))
-    object_names={int(re.search(r"^--- !u!1 &(-?\\d+)",chunk,re.M).group(1)):field(chunk,"m_Name")
-                  for cid,chunk in chunks if cid==1 and re.search(r"^--- !u!1 &(-?\\d+)",chunk,re.M)}
+    object_names={int(re.search(r"^--- !u!1 &(-?\d+)",chunk,re.M).group(1)):field(chunk,"m_Name")
+                  for cid,chunk in chunks if cid==1 and re.search(r"^--- !u!1 &(-?\d+)",chunk,re.M)}
     for cid,chunk in chunks:
         if cid!=114: continue
         sg=SCRIPT_GUID.search(chunk)
         if not sg: continue
-        go_match=re.search(r"m_GameObject:\\s*\\{fileID:\\s*(-?\\d+)",chunk)
+        go_match=re.search(r"m_GameObject:\s*\\{fileID:\s*(-?\d+)",chunk)
         go_id=int(go_match.group(1)) if go_match else 0
         editor_class=field(chunk,"m_EditorClassIdentifier")
         scene_script_rows.append({"scene":rel(p),"game_object_name":object_names.get(go_id,""),
