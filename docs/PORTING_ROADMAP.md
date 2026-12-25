@@ -73,3 +73,7 @@ The exact archive hash matched the earlier inventory: `8b7a12344d002f921152d06f2
 ## Android implementation specification
 
 The concrete Android configuration, device adaptation, rendering/performance work, and acceptance sequence are recorded in [docs/ANDROID_PORT_SPEC.md](ANDROID_PORT_SPEC.md). It is a preparation specification, not evidence of an Android build. Unity 2019.3 supports ARMv7 and ARM64 in principle, but each game's plugins and assets still require validation against the actual authorized project.
+
+## Legacy asset reconstruction map
+
+The archive's confirmed asset groups, named Wwise audio banks, system-to-evidence matrix, implementation work breakdown, and completion definition are recorded in [docs/LEGACY_ASSET_MAP.md](LEGACY_ASSET_MAP.md). This is an evidence-based reconstruction blueprint; it does not claim a playable build or bypass the missing-source gate.
