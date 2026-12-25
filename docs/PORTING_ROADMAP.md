@@ -121,3 +121,8 @@ The highest script-reference counts identify TheMultiplayerGuys.FGCommon.dll and
 ## Full C# reconstruction milestone (2026-12-25)
 
 ILSpy successfully decompiled all 102 Cpp2IL recovered assemblies into 9,425 C# files, 2,428,611 lines and 78.5 MB of C# text. This includes the original game-client assembly MT.FGClient and the major TheMultiplayerGuys.FGCommon assembly containing character controllers, movement/jump/dive/grab/ragdoll motor functions, physics simulation, GameManager and GameSession. The recovered source is approximate and contains explicit Cpp2IL decompiler-issue placeholders in some critical methods. The next work is to audit and repair the gameplay-critical methods, correlate them with prefab script references, and validate behavior before building. See [the C# artifact and limits](DECOMPILED_CSHARP_SOURCE.md) and [the core gameplay map](CORE_GAMEPLAY_CODE_MAP.md).
+
+
+## Decompiled code quality audit and ISIL follow-up (2026-12-25)
+
+A quality audit of the 9,425 C# files found 3,325 files with decompiler markers, 167,224 NoteDecompilerIssue markers and 285,555 IL conversion comments. The main hotspots are ClientGameManager.cs, FallGuysCharacterController.cs, ClientGameOverlayViewModel.cs, MotorAgent.cs and MotorFunctionMovement.cs. These are not all failed methods, but they identify the code that must be reviewed before building. A Cpp2IL ISIL dump pipeline is now running to inspect lower-level method instructions for the critical movement/physics/game-flow paths. See [the quality audit](DECOMPILED_CODE_QUALITY.md) and [the core code map](CORE_GAMEPLAY_CODE_MAP.md).
