@@ -127,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-whole-project-asset-graph --dir workspace/AssetGraph
-          test -s workspace/AssetGraph/report/whole-project-asset-graph.json
+          test -s workspace/AssetGraph/whole-project-asset-graph.json
 
       - name: Download ISIL method index
         env:
@@ -136,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-isil-method-index --dir workspace/ISILIndex
-          test -s workspace/ISILIndex/report/isil-index-summary.json
+          test -s workspace/ISILIndex/isil-index-summary.json
 
       - name: Download game-client type and method index
         env:
@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-game-client-code-index --dir workspace/GameClientIndex
-          test -s workspace/GameClientIndex/report/game-client-index-summary.json
+          test -s workspace/GameClientIndex/game-client-index-summary.json
 
       - name: Download C# decompiler quality audit
         env:
@@ -154,7 +154,7 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-code-quality-audit --dir workspace/QualityAudit
-          test -s workspace/QualityAudit/report/decompiler-quality-summary.json
+          test -s workspace/QualityAudit/decompiler-quality-summary.json
 
       - name: Copy repository documentation and write provenance manifest
         shell: bash
