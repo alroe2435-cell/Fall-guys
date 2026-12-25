@@ -102,3 +102,8 @@ A full Cpp2IL ISIL dump has been generated with native disassembly and intermedi
 ## Season 1 round code evidence
 
 Recovered original classes now identify See Saw, Tip Toe, Jump Showdown, hoops, Roll Out, Tail Tag, Block Party, door mechanics, Wall Guys and shared obstacle systems. See [the Season 1 code evidence map](docs/SEASON_1_CODE_EVIDENCE.md) for confirmed names and unresolved round assignments.
+
+
+## Round-specific method recovery
+
+The ISIL index now includes 98,492 method blocks, 95,145 native disassemblies and 250 round-specific method candidates. Recovered methods include hoop entry/scoring, fake-door generation, egg collection/nest behavior, tail-tag chase/flee and Block Party movement. See [the method index](docs/ISIL_METHOD_INDEX.md) and [Season 1 code evidence](docs/SEASON_1_CODE_EVIDENCE.md).
