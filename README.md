@@ -87,3 +87,8 @@ The verified pipeline generated 9,425 C# files across all 102 recovered assembli
 ## Decompiled-code quality and critical-method follow-up
 
 The static quality audit found 3,325 of 9,425 C# files contain decompiler markers; this is why the recovered source is not yet treated as build-ready. The highest-risk files include ClientGameManager, FallGuysCharacterController, MotorAgent and MotorFunctionMovement. See [the quality audit](docs/DECOMPILED_CODE_QUALITY.md) and [the core gameplay code map](docs/CORE_GAMEPLAY_CODE_MAP.md).
+
+
+## Unity 2019-compatible source output
+
+The second ILSpy run successfully generated C# 7.3 output matching the original Unity 2019.3 language level. The current pipeline is being refined to bundle the recovered reference DLLs with the C# projects so their generated references remain resolvable. See [the source extraction notes](docs/DECOMPILED_CSHARP_SOURCE.md).
