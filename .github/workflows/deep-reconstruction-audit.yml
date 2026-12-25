@@ -1,0 +1,66 @@
+name: Deep Fall Guys Season 1 reconstruction audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/deep-reconstruction-audit.yml"
+      - "tools/deep_reconstruction_audit.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the reconstructed Unity project"
+        required: true
+        default: "51787492231"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-deep-reconstruction-audit
+  cancel-in-progress: false
+
+jobs:
+  deep-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download verified reconstructed project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51787492231' }}
+        run: |
+          set -euo pipefail
+          mkdir -p extracted report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-reconstructed-unity-project --dir extracted
+          test -d extracted/Assets
+          test -d extracted/ProjectSettings
+          du -sh extracted | tee report/project-size.txt
+
+      - name: Checkout audit script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/deep_reconstruction_audit.py
+          sparse-checkout-cone-mode: false
+
+      - name: Run full asset, round-candidate, scene and dependency audit
+        run: |
+          set -euo pipefail
+          python3 tools/deep_reconstruction_audit.py
+          test -s report/deep-reconstruction-index.json
+          test -s report/DEEP-RECONSTRUCTION-INDEX.md
+          test -s report/scene-deep-metrics.csv
+          test -s report/scene-gameobjects.csv
+          test -s report/scene-guid-dependencies.csv
+
+      - name: Upload complete reconstruction evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-deep-reconstruction-evidence
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
