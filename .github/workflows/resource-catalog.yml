@@ -1,0 +1,135 @@
+name: Build Fall Guys resource catalog
+
+on:
+  push:
+    paths:
+      - ".github/workflows/resource-catalog.yml"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag containing the supplied archive"
+        required: true
+        default: "Fun"
+        type: string
+      asset_name:
+        description: "Exact ZIP asset filename"
+        required: true
+        default: "FG_070820.zip"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.release_tag || 'Fun' }}
+          ASSET: ${{ github.event.inputs.asset_name || 'FG_070820.zip' }}
+        run: |
+          mkdir -p input output
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir input
+          test -s "input/$ASSET"
+          sha256sum "input/$ASSET" | tee output/archive-sha256.txt
+
+      - name: Create read-only resource catalog
+        env:
+          ASSET: ${{ github.event.inputs.asset_name || 'FG_070820.zip' }}
+        run: |
+          python3 - <<'PY'
+          import csv, hashlib, json, os, re, zipfile
+          from collections import Counter, defaultdict
+          from pathlib import Path
+
+          archive = Path("input") / os.environ["ASSET"]
+          categories = {
+              "unity_asset": {".assets", ".ress", ".resource"},
+              "audio": {".bank", ".strings.bank", ".fsb", ".ogg", ".wav", ".mp3"},
+              "managed_or_native_binary": {".dll", ".so", ".dylib", ".exe"},
+              "configuration": {".json", ".xml", ".ini", ".cfg", ".config", ".txt"},
+              "image_or_texture_candidate": {".png", ".jpg", ".jpeg", ".tga", ".dds", ".ktx", ".astc"},
+              "video": {".mp4", ".webm", ".mov", ".bik"},
+              "font": {".ttf", ".otf", ".font"},
+              "shader": {".shader", ".compute", ".cginc", ".glsl"},
+              "localization_candidate": {".csv", ".po", ".mo", ".loc"},
+              "archive_or_bundle": {".bundle", ".unity3d", ".zip", ".pak"}
+          }
+          rows = []
+          totals = Counter()
+          folders = Counter()
+          path_tokens = Counter()
+          samples = defaultdict(list)
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP integrity failed: {bad}")
+              for info in z.infolist():
+                  if info.is_dir():
+                      continue
+                  path = info.filename.replace("\\", "/")
+                  name = path.rsplit("/", 1)[-1]
+                  suffix = Path(name).suffix.lower()
+                  low = path.lower()
+                  kind = next((k for k, exts in categories.items() if suffix in exts), "other")
+                  if name.lower().endswith(".strings.bank"):
+                      kind = "audio"
+                  rows.append({"path": path, "size_bytes": info.file_size,
+                               "extension": suffix or "[none]", "category": kind})
+                  totals[kind] += 1
+                  folders["/".join(path.split("/")[:2])] += 1
+                  for token in ("scene", "level", "round", "map", "audio", "music",
+                                "local", "language", "font", "shader", "texture",
+                                "material", "prefab", "assetbundle"):
+                      if token in low:
+                          path_tokens[token] += 1
+                          if len(samples[token]) < 100:
+                              samples[token].append(path)
+          with Path("output/resource-catalog.csv").open("w", newline="", encoding="utf-8") as f:
+              writer = csv.DictWriter(f, fieldnames=["path", "size_bytes", "extension", "category"])
+              writer.writeheader()
+              writer.writerows(rows)
+          summary = {
+              "archive": archive.name,
+              "zip_integrity": "OK",
+              "file_count": len(rows),
+              "category_counts": dict(totals),
+              "largest_files": sorted(rows, key=lambda x: x["size_bytes"], reverse=True)[:100],
+              "top_path_groups": folders.most_common(100),
+              "path_keyword_counts": dict(path_tokens),
+              "path_keyword_examples": dict(samples),
+              "limitations": [
+                  "This is a filename, size, and extension catalog only.",
+                  "No game binaries are executed.",
+                  "No IL2CPP reconstruction, decompilation, decryption, or protection bypass is performed.",
+                  "File extensions and path keywords do not prove that a file is a usable scene, map, or source asset."
+              ]
+          }
+          Path("output/resource-catalog.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+          lines = [
+              "FALL GUYS RESOURCE CATALOG",
+              f"Archive: {archive.name}",
+              f"ZIP integrity: OK",
+              f"Files cataloged: {len(rows)}",
+              "",
+              "CATEGORY COUNTS:"
+          ]
+          lines += [f"- {k}: {v}" for k, v in totals.most_common()]
+          lines += ["", "PATH KEYWORD COUNTS:"]
+          lines += [f"- {k}: {v}" for k, v in path_tokens.most_common()]
+          lines += ["", "LARGEST FILES:"]
+          lines += [f"- {x['size_bytes']} bytes | {x['path']}" for x in summary["largest_files"][:40]]
+          lines += ["", "This catalog does not build or run the game and does not reconstruct protected code."]
+          Path("output/RESOURCE-CATALOG.txt").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          print("\\n".join(lines))
+          PY
+
+      - name: Upload resource catalog
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-resource-catalog
+          path: output/
+          if-no-files-found: error
