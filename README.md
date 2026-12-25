@@ -97,3 +97,8 @@ The second ILSpy run successfully generated C# 7.3 output matching the original 
 ## Low-level gameplay method dump
 
 A full Cpp2IL ISIL dump has been generated with native disassembly and intermediate instructions for 11,166 method/type text files. It is being indexed for the gameplay-critical methods so remaining decompiler placeholders can be resolved from instruction-level evidence. See [the ISIL report](docs/CPP2IL_ISIL_METHOD_DUMP.md).
+
+
+## Season 1 round code evidence
+
+Recovered original classes now identify See Saw, Tip Toe, Jump Showdown, hoops, Roll Out, Tail Tag, Block Party, door mechanics, Wall Guys and shared obstacle systems. See [the Season 1 code evidence map](docs/SEASON_1_CODE_EVIDENCE.md) for confirmed names and unresolved round assignments.
