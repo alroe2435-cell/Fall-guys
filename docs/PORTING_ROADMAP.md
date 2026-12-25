@@ -55,6 +55,17 @@ Only after the Android acceptance gate passes should the project move to:
 - PC build and regression validation.
 - Cross-platform account, matchmaking, party, and gameplay interoperability tests.
 
-## Android source preflight automation
+## Android source preflight — latest result (2026-12-25)
 
-The manual workflow [Android Source Preflight](../.github/workflows/android-source-preflight.yml) downloads the exact named release asset, verifies ZIP integrity and reports whether an editable Unity project, C# source, Android native libraries, and both required Android ABIs are structurally present. It is read-only and does not execute or decompile game binaries. A successful workflow run means the report was generated; it does not mean Android source readiness, a successful build, or runtime acceptance.
+The automatic [Android Source Preflight run #1](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51782785762) completed successfully and uploaded the `android-source-preflight` report. The workflow itself passed, but the Android source-readiness gate correctly returned **BLOCKED**:
+
+- ZIP integrity: PASS; 262 files inspected.
+- Editable Unity project markers: all absent (`Assets/`, `ProjectSettings/`, and `Packages/manifest.json`).
+- C# source files: 0.
+- Android native libraries: 0.
+- Required Android ABIs: both absent (`arm64-v8a` and `armeabi-v7a`).
+- Windows IL2CPP player: detected.
+
+The exact archive hash matched the earlier inventory: `8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874`. The report artifact is [available from run #1](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51782785762).
+
+**Next dependency:** an authorized editable Unity project with its source and Android build support for both ABIs. Until that input exists, producing an APK from this Windows-only IL2CPP archive would be misleading. This preflight is read-only; it does not execute, decompile, or modify protected binaries, and a successful workflow run is not a game build or runtime acceptance.
