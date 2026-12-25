@@ -76,8 +76,8 @@ jobs:
 
       - name: Download AssetRipper reconstructed Unity project
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.unity_project_run_id || '51787492231' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.unity_project_run_id || '51787492231' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-reconstructed-unity-project --dir workspace/UnityProject
@@ -85,8 +85,8 @@ jobs:
 
       - name: Download portable decompiled C# projects and reference assemblies
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.csharp_bundle_run_id || '51795829595' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.csharp_bundle_run_id || '51795829595' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-csharp-source --dir workspace/RecoveredCSharp
@@ -95,8 +95,8 @@ jobs:
 
       - name: Download IL2CPP metadata and dummy assemblies
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.metadata_run_id || '51794109469' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.metadata_run_id || '51794109469' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-il2cpp-metadata-reconstruction --dir workspace/IL2CPPMetadata
@@ -104,8 +104,8 @@ jobs:
 
       - name: Download Cpp2IL recovered method-body assemblies
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.cpp2il_run_id || '51794269323' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.cpp2il_run_id || '51794269323' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-method-recovery --dir workspace/RecoveredIL
@@ -113,8 +113,8 @@ jobs:
 
       - name: Download Cpp2IL ISIL native and intermediate instruction dump
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.isil_run_id || '51795376076' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.isil_run_id || '51795376076' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-isil-method-dump --dir workspace/ISIL
@@ -122,8 +122,8 @@ jobs:
 
       - name: Download full prefab and dependency graph
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.asset_graph_run_id || '51793916193' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.asset_graph_run_id || '51793916193' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-whole-project-asset-graph --dir workspace/AssetGraph
@@ -131,8 +131,8 @@ jobs:
 
       - name: Download ISIL method index
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.isil_index_run_id || '51795980953' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.isil_index_run_id || '51795980953' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-isil-method-index --dir workspace/ISILIndex
@@ -140,8 +140,8 @@ jobs:
 
       - name: Download game-client type and method index
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.game_client_index_run_id || '51794637295' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.game_client_index_run_id || '51794637295' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-game-client-code-index --dir workspace/GameClientIndex
@@ -149,8 +149,8 @@ jobs:
 
       - name: Download C# decompiler quality audit
         env:
-          GH_TOKEN: \${{ github.token }}
-          RUN_ID: \${{ inputs.quality_audit_run_id || '51795431552' }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.quality_audit_run_id || '51795431552' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-code-quality-audit --dir workspace/QualityAudit
