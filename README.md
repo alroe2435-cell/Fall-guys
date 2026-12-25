@@ -107,3 +107,8 @@ Recovered original classes now identify See Saw, Tip Toe, Jump Showdown, hoops, 
 ## Round-specific method recovery
 
 The ISIL index now includes 98,492 method blocks, 95,145 native disassemblies and 250 round-specific method candidates. Recovered methods include hoop entry/scoring, fake-door generation, egg collection/nest behavior, tail-tag chase/flee and Block Party movement. See [the method index](docs/ISIL_METHOD_INDEX.md) and [Season 1 code evidence](docs/SEASON_1_CODE_EVIDENCE.md).
+
+
+## Build-readiness status
+
+The first managed compile audit restored all 9 core projects but 0/9 compiled; the decompiled C# still contains IL2CPP pointer/ref patterns and incomplete constructs. It is not yet a build-ready Unity project. See [the compile audit](docs/RECOVERED_CSHARP_BUILD_AUDIT.md).
