@@ -130,6 +130,104 @@ write_csv(OUT/"scene-deep-metrics.csv",scene_rows)
 write_csv(OUT/"scene-gameobjects.csv",hierarchy_rows)
 write_csv(OUT/"scene-guid-dependencies.csv",reference_rows)
 
+
+# Prefab-level component census and UI/content discovery.
+prefab_rows = []
+ui_candidates = []
+for p in sorted(ASSETS.rglob("*.prefab")):
+ content = text_cache.get(p, p.read_text(errors="replace"))
+ docs = list(HEADER.finditer(content))
+ counts = Counter(int(h.group(1)) for h in docs)
+ names = NAME.findall(content)
+ row = {"prefab":rel(p),"serialized_objects":len(docs),"game_objects":counts[1],
+        "mono_behaviours":counts[114],"animators":counts[95],
+        "mesh_renderers":counts[23],"skinned_mesh_renderers":counts[137],
+        "rigidbodies":counts[54],"colliders":counts[65]+counts[135]+counts[136],
+        "audio_sources":counts[82],"lights":counts[108],
+        "game_object_names":" | ".join(names[:120])}
+ prefab_rows.append(row)
+ pn = norm(p.as_posix())
+ if any(t in pn for t in ("ui","menu","setting","custom","lobby","store","hud","result","profile")):
+  ui_candidates.append({"prefab":rel(p),"game_objects":counts[1],"mono_behaviours":counts[114],
+                        "animators":counts[95],"names":" | ".join(names[:100])})
+
+# Project-level startup, package and render/lighting configuration.
+project_settings = ROOT / "ProjectSettings"
+settings_report = {"project_version":None,"build_scenes":[],"render_pipeline":"not_identified",
+                   "graphics_settings":{},"quality_settings":{},"player_settings":{},
+                   "packages_manifest":{},"lighting_evidence":[]}
+version_file = project_settings / "ProjectVersion.txt"
+if version_file.exists():
+ settings_report["project_version"] = version_file.read_text(errors="replace").strip()
+build_file = project_settings / "EditorBuildSettings.asset"
+if build_file.exists():
+ bc = build_file.read_text(errors="replace")
+ for guid in re.findall(r"guid:\s*([0-9a-fA-F]{32})", bc):
+  settings_report["build_scenes"].append({"guid":guid.lower(),"path":meta_guid.get(guid.lower(),"")})
+graphics_file = project_settings / "GraphicsSettings.asset"
+if graphics_file.exists():
+ gc = graphics_file.read_text(errors="replace")
+ for key in ("m_CustomRenderPipeline","m_TransparencySortMode","m_LightmapStripping","m_FogStripping",
+             "m_InstancingStripping","m_BrgStripping"):
+  m = re.search(r"^\s*"+re.escape(key)+r":\s*(.*)$",gc,re.M)
+  if m: settings_report["graphics_settings"][key]=m.group(1).strip()
+ pipeline_value = settings_report["graphics_settings"].get("m_CustomRenderPipeline","")
+ if pipeline_value and "fileID: 0" not in pipeline_value:
+  settings_report["render_pipeline"]="custom SRP asset referenced (inspect asset GUID)"
+ else:
+  settings_report["render_pipeline"]="Built-in pipeline reference in GraphicsSettings (verify package/assets)"
+quality_file = project_settings / "QualitySettings.asset"
+if quality_file.exists():
+ qc = quality_file.read_text(errors="replace")
+ for key in ("m_Name","pixelLightCount","shadows","shadowResolution","shadowProjection",
+             "shadowCascades","shadowDistance","shadowNearPlaneOffset","shadowCascade2Split",
+             "shadowCascade4Split","softParticles","realtimeReflectionProbes","billboardsFaceCameraPosition",
+             "antiAliasing","vSyncCount","lodBias","maximumLODLevel","streamingMipmapsActive",
+             "streamingMipmapsMemoryBudget"):
+  matches = re.findall(r"^\s*"+re.escape(key)+r":\s*(.*)$",qc,re.M)
+  if matches: settings_report["quality_settings"][key]=matches
+player_file = project_settings / "ProjectSettings.asset"
+if player_file.exists():
+ pc = player_file.read_text(errors="replace")
+ for key in ("companyName","productName","defaultScreenWidth","defaultScreenHeight",
+             "runInBackground","scriptingBackend","AndroidTargetArchitectures",
+             "graphicsJobs","colorSpace","useHDRDisplay"):
+  m = re.search(r"^\s*"+re.escape(key)+r":\s*(.*)$",pc,re.M)
+  if m: settings_report["player_settings"][key]=m.group(1).strip()
+manifest = ROOT / "Packages" / "manifest.json"
+if manifest.exists():
+ try: settings_report["packages_manifest"]=json.loads(manifest.read_text(errors="replace"))
+ except Exception as e: settings_report["packages_manifest"]={"parse_error":str(e)}
+for p in sorted(ASSETS.rglob("*.unity")):
+ c = text_cache.get(p,"")
+ for h in HEADER.finditer(c):
+  cid = int(h.group(1))
+  if cid not in (104,108): continue
+  end = c.find("--- !u!",h.end())
+  chunk = c[h.start():end if end >= 0 else len(c)]
+  if cid == 108:
+   def field(k):
+    m = re.search(r"^\s*"+re.escape(k)+r":\s*(.*)$",chunk,re.M)
+    return m.group(1).strip() if m else ""
+   settings_report["lighting_evidence"].append({
+    "scene":rel(p),"component":"Light","type":field("m_Type"),
+    "enabled":field("m_Enabled"),"intensity":field("m_Intensity"),
+    "range":field("m_Range"),"shadows":field("m_Shadows"),
+    "color":field("m_Color"),"name":(NAME.search(chunk).group(1).strip() if NAME.search(chunk) else "")
+   })
+  else:
+   settings_report["lighting_evidence"].append({
+    "scene":rel(p),"component":"RenderSettings",
+    "ambient_mode":re.findall(r"m_AmbientMode:\s*(.*)",chunk),
+    "ambient_intensity":re.findall(r"m_AmbientIntensity:\s*(.*)",chunk),
+    "fog":re.findall(r"m_Fog:\s*(.*)",chunk),
+    "fog_color":re.findall(r"m_FogColor:\s*(.*)",chunk),
+    "halo_strength":re.findall(r"m_HaloStrength:\s*(.*)",chunk)
+   })
+write_csv(OUT/"prefab-component-metrics.csv",prefab_rows)
+write_csv(OUT/"ui-prefab-candidates.csv",ui_candidates)
+(OUT/"project-render-settings.json").write_text(json.dumps(settings_report,indent=2),encoding="utf-8")
+
 inventory = Counter(p.suffix.lower() or "[no extension]" for p in files)
 summary = {
  "status":"DEEP_ASSET_AUDIT_COMPLETE_NOT_RUNTIME_VALIDATED",
@@ -139,14 +237,21 @@ summary = {
  "extension_counts":dict(inventory.most_common()),
  "round_candidates":round_results,
  "scene_metrics":scene_rows,
+ "prefab_metrics":prefab_rows,
+ "ui_prefab_candidates":ui_candidates,
+ "project_render_settings":settings_report,
  "scene_guid_dependency_count":len(reference_rows),
+ "prefab_count_analyzed":len(prefab_rows),
+ "ui_prefab_candidate_count":len(ui_candidates),
+ "light_and_render_settings_records":len(settings_report["lighting_evidence"]),
  "scene_unresolved_guid_dependency_count":sum(not x["target_path"] for x in reference_rows),
  "limitations":[
   "This audit scans exported asset paths and serialized text; it does not execute Unity scenes.",
   "A round name match is not proof of original Season 1 gameplay, geometry, rules, or timing.",
   "The export contains no editable original C# source; IL2CPP gameplay logic remains unavailable.",
   "Unity YAML component serialization can be incomplete where AssetRipper reported layout mismatches.",
-  "No Android, iOS, Web, or PC build or runtime test is performed by this audit."
+  "No Android, iOS, Web, or PC build or runtime test is performed by this audit.",
+  "Lighting settings are extracted as evidence; no rendering-quality change is applied or validated."
  ]
 }
 (OUT/"deep-reconstruction-index.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
@@ -159,7 +264,14 @@ lines=["# Deep reconstruction asset index","",
  "|---|---:|---:|---:|"]
 for n,d in round_results.items():
  c=d["counts"]; lines.append(f"| {n} | {c['scene_path_matches']} | {c['asset_path_matches']} | {c['serialized_text_files']} |")
-lines += ["","## Scene inventory",""]
+lines += ["","## Project, rendering and lighting configuration","",
+ f"- Unity version: **{settings_report['project_version']}**",
+ f"- Render pipeline: **{settings_report['render_pipeline']}**",
+ f"- Build-settings scene GUID entries: **{len(settings_report['build_scenes'])}**",
+ f"- Light/RenderSettings records: **{len(settings_report['lighting_evidence'])}**",
+ f"- UI-related prefab candidates: **{len(ui_candidates)}**",
+ "- Full project/render settings and prefab inventories are in the JSON/CSV reports.",
+ "", "## Scene inventory",""]
 for r in scene_rows:
  lines.append(f"- **{Path(r['scene']).stem}** — {r['game_objects']} GameObjects, {r['mono_behaviours']} MonoBehaviours, {r['animators']} Animators, {r['rigidbodies']} Rigidbodies, {r['box_colliders']+r['sphere_colliders']+r['capsule_colliders']} primary 3D colliders.")
 lines += ["","## Evidence interpretation","",
