@@ -27,6 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Checkout audit script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/deep_reconstruction_audit.py
+          sparse-checkout-cone-mode: false
+
       - name: Download verified reconstructed project
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,13 +45,6 @@ jobs:
           test -d extracted/Assets
           test -d extracted/ProjectSettings
           du -sh extracted | tee report/project-size.txt
-
-      - name: Checkout audit script
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            tools/deep_reconstruction_audit.py
-          sparse-checkout-cone-mode: false
 
       - name: Run full asset, round-candidate, scene and dependency audit
         run: |
