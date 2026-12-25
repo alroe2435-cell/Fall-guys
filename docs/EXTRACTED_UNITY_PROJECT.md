@@ -97,6 +97,23 @@ The recovered prefab inventory includes original-named UI resources such as:
 
 This is useful evidence for reconstructing the original menu/settings hierarchy, but the presence of a prefab does not by itself prove that every interaction or script dependency has been restored.
 
+## Structural integrity audit
+
+A second workflow downloaded the reconstructed project artifact and audited its Unity YAML scene/prefab structure:
+
+- 46 scene files and 46 Build Settings entries;
+- 155,848 serialized objects across scenes, including 41,622 GameObjects and 21,863 MonoBehaviours;
+- all 46 scene YAML files passed the structural parser;
+- 7,327 unique asset GUIDs were present;
+- zero unresolved project asset GUID references after excluding 3,113 known Unity built-in resource references;
+- zero unresolved script GUID references across 37,487 script-reference occurrences.
+
+This is strong evidence that the exported scene/prefab references are structurally coherent. It is not a Unity Editor import test or runtime test. See [the scene integrity audit](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51788422478).
+
+## Season 1 coverage finding
+
+The export contains 46 scenes, but this is not 46 original Season 1 rounds. Only 10 rounds have direct internal scene-name matches and two more have probable matches; 13 launch rounds have no obvious scene-name match yet. Several scenes are clearly outside the verified 25-round 2020 launch roster. See [the round-to-scene mapping](SEASON_1_ASSET_MAPPING.md).
+
 ## What this extraction did not recover
 
 - No original editable C# source was present or recovered.
