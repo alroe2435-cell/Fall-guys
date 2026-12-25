@@ -55,3 +55,7 @@ For each of the 25 launch rounds, correlate:
 6. runtime execution in a compatible Unity project.
 
 Do not invent replacement round rules where original IL2CPP gameplay logic is unavailable. Preserve the source archive and all original asset IDs/hashes.
+
+## Recovered round-specific code evidence
+
+The IL2CPP/Cpp2IL extraction has now exposed original class names for several Season 1 mechanics, including COMMON_SeeSaw, TipToe_Platform/TipToe_RowController, JumpShowdown_PlatformsController, HoopsManager/COMMON_Hoop, RolloutManager, TailTagManager, BlockPartyTrigger, FakeDoorController/RealDoorController and WallGuysSegmentGenerator. Shared team-objective, moving-platform, conveyor and pendulum systems are also present. This evidence narrows the missing round mappings, but a class name alone does not prove which scene uses it. See [Season 1 code evidence](SEASON_1_CODE_EVIDENCE.md).
