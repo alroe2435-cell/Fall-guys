@@ -72,3 +72,8 @@ The IL2CPP metadata extraction now succeeds and has produced 103 DummyDll metada
 ## Major IL2CPP method recovery milestone
 
 Cpp2IL successfully recovered approximate IL bodies for 49,781 of 49,784 methods and emitted 102 managed assemblies. See [the verified method-recovery artifact](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794269323/artifacts/17851948948), [the recovery notes](docs/IL2CPP_METHOD_RECOVERY.md), and the [ILSpy C# decompilation workflow](.github/workflows/decompile-recovered-csharp.yml). This is reconstructed IL/C# output, not the original developer-authored source.
+
+
+## Full prefab and script graph milestone
+
+The whole-project scan has indexed 652 prefabs, 23,431 prefab GameObjects, 52,898 component references and 37,489 MonoBehaviour script references, with every script GUID resolving. It identified the original main-menu, settings, lobby, character-customizer and in-game HUD prefabs, plus the main code assemblies TheMultiplayerGuys.FGCommon.dll and MT.FGClient.dll. See [the asset graph report](docs/WHOLE_PROJECT_ASSET_GRAPH.md).
