@@ -39,3 +39,10 @@ Priority game-code assemblies:
 - FallGuys.Gateway.Protocol.Client: 14 C# files.
 
 The output includes concrete player/physics code such as FallGuysCharacterController, FallGuysCharacterControllerInput, MotorAgent, MotorFunctionMovement, MotorFunctionJump, MotorFunctionDive, MotorFunctionGrab, MotorFunctionRagdoll, PhysicsManager, PhysicsSimulator, GameManager and GameSession. See [the core gameplay code map](CORE_GAMEPLAY_CODE_MAP.md).
+
+
+## Unity 2019 language compatibility and project references
+
+A second successful run used ILSpy's CSharp7_3 language target, matching the C# language level of the original Unity 2019.3 project. It again produced 9,425 C# files across 102 assemblies, 2,424,205 lines and 80,673,575 bytes. The output projects target net40 and set LangVersion 7.3.
+
+A follow-up workflow update now bundles the 102 recovered reference DLLs alongside the decompiled projects and rewrites each generated project reference path so the source bundle is self-contained. That portable bundle run is pending; the earlier C# 7.3 artifact remains available at [run #51795552983](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51795552983/artifacts/17852496400).
