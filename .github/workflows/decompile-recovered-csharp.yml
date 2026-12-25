@@ -1,0 +1,110 @@
+name: Decompile recovered Fall Guys code to C#
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/decompile-recovered-csharp.yml"
+      - "tools/summarize_decompiled_sources.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the Cpp2IL recovered IL assemblies"
+        required: true
+        default: "51794269323"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-csharp-decompilation
+  cancel-in-progress: false
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source inventory tool
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/summarize_decompiled_sources.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download Cpp2IL recovered managed assemblies
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51794269323' }}
+        run: |
+          set -euo pipefail
+          mkdir -p cpp2il-artifact decompiled-source report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-method-recovery --dir cpp2il-artifact
+          test -n "$(find cpp2il-artifact/cpp2il-output -maxdepth 1 -name '*.dll' -print -quit)"
+          find cpp2il-artifact/cpp2il-output -maxdepth 1 -name '*.dll' | wc -l | tee report/input-assembly-count.txt
+
+      - name: Install .NET 10 SDK and pinned ILSpy command-line decompiler
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install ILSpy 11.3.0.10298
+        run: |
+          set -euo pipefail
+          dotnet tool install ilspycmd --tool-path tools/ilspy --version 11.3.0.10298
+          tools/ilspy/ilspycmd --version | tee report/ilspy-version.txt
+
+      - name: Decompile all recovered assemblies into C# projects
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p decompiled-source report/per-assembly-logs
+          : > report/decompile-status.csv
+          echo "assembly,status,cs_files" >> report/decompile-status.csv
+          shopt -s nullglob
+          dlls=(cpp2il-artifact/cpp2il-output/*.dll)
+          if [ "\${#dlls[@]}" -eq 0 ]; then
+            echo "No recovered assemblies found." >&2
+            exit 1
+          fi
+          failures=0
+          for dll in "\${dlls[@]}"; do
+            name="$(basename "$dll" .dll)"
+            out="decompiled-source/$name"
+            mkdir -p "$out"
+            log="report/per-assembly-logs/$name"
+            if tools/ilspy/ilspycmd --ignore-decompilation-errors --nested-directories -p -r cpp2il-artifact/cpp2il-output -o "$out" "$dll" >"$log.stdout.txt" 2>"$log.stderr.txt"; then
+              count="$(find "$out" -type f -name '*.cs' | wc -l)"
+              echo "$name,success,$count" >> report/decompile-status.csv
+            else
+              code=$?
+              count="$(find "$out" -type f -name '*.cs' | wc -l)"
+              echo "$name,failed-$code,$count" >> report/decompile-status.csv
+              failures=$((failures+1))
+            fi
+          done
+          echo "Assemblies attempted: \${#dlls[@]}" | tee report/decompile-run-summary.txt
+          echo "Assemblies with tool errors: $failures" | tee -a report/decompile-run-summary.txt
+          if [ "$failures" -gt 0 ]; then
+            echo "Some assemblies had ILSpy errors; partial source is retained and inventoried."
+          fi
+
+      - name: Build C# source inventory and accuracy report
+        run: |
+          set -euo pipefail
+          python3 tools/summarize_decompiled_sources.py decompiled-source report
+          test -s report/csharp-source-summary.json
+          test -n "$(find decompiled-source -type f -name '*.cs' -print -quit)"
+
+      - name: Upload decompiled C# source and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-decompiled-csharp-source
+          path: |
+            decompiled-source/
+            report/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
