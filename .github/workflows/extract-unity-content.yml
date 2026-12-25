@@ -1,0 +1,191 @@
+name: Extract Fall Guys Unity content
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-unity-content.yml"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag containing the original Windows player archive"
+        required: true
+        default: "Fun"
+        type: string
+      asset_name:
+        description: "Exact archive filename"
+        required: true
+        default: "FG_070820.zip"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fall-guys-unity-content-extraction
+  cancel-in-progress: false
+
+jobs:
+  extract-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Download and verify the original archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'Fun' }}
+          ASSET: ${{ inputs.asset_name || 'FG_070820.zip' }}
+        run: |
+          set -euo pipefail
+          mkdir -p input game tool report extracted
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir input
+          test -s "input/$ASSET"
+          echo "Archive size: $(stat -c '%s' "input/$ASSET") bytes"
+          echo "Archive SHA-256:"
+          sha256sum "input/$ASSET" | tee report/archive-sha256.txt
+          EXPECTED="8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874"
+          ACTUAL="$(sha256sum "input/$ASSET" | cut -d' ' -f1)"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "Unexpected archive hash; refusing to process a different input." >&2
+            exit 1
+          fi
+          unzip -q "input/$ASSET" -d game
+          test -f "game/FallGuys_client.exe"
+          test -d "game/FallGuys_client_Data"
+
+      - name: Install pinned AssetRipper
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/AssetRipper/AssetRipper/releases/download/2.0.0/AssetRipper_linux_x64.tar.xz \
+            --output tool/AssetRipper_linux_x64.tar.xz
+          echo "6f5d4352d36795b944243eb3ec790ec37dbca6d6756e52605bc8616e042d384e  tool/AssetRipper_linux_x64.tar.xz" | sha256sum --check
+          tar -xJf tool/AssetRipper_linux_x64.tar.xz -C tool
+          find tool -maxdepth 3 -type f -printf '%p\n' | sort > report/assetripper-package-files.txt
+          APP="$(find tool -maxdepth 4 -type f -executable | grep -E '/AssetRipper(\.GUI\.Free)?$' | head -n 1 || true)"
+          if [ -z "$APP" ]; then
+            APP="$(find tool -maxdepth 4 -type f -executable | head -n 1)"
+          fi
+          test -n "$APP"
+          echo "$APP" > tool/executable-path.txt
+          "$APP" --help > report/assetripper-help.txt 2>&1 || true
+
+      - name: Configure AssetRipper without source decompilation
+        run: |
+          set -euo pipefail
+          APP="$(cat tool/executable-path.txt)"
+          "$APP" --port 38217 --headless --log-path "$GITHUB_WORKSPACE/report/assetripper.log" > report/assetripper-console.log 2>&1 &
+          echo $! > tool/assetripper.pid
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:38217/ >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --silent --fail http://127.0.0.1:38217/ >/dev/null
+          # Export assemblies in their compiled form; do not decompile IL2CPP code into C#.
+          curl --silent --show-error --fail \
+            --request POST \
+            --data-urlencode "ScriptContentLevel=Level2" \
+            --data-urlencode "ScriptExportMode=DllExportWithoutRenaming" \
+            --data-urlencode "SaveSettingsToDisk=on" \
+            http://127.0.0.1:38217/Settings/Update \
+            --output /dev/null
+
+      - name: Reconstruct editable Unity asset project
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail \
+            --request POST \
+            --data-urlencode "Path=$GITHUB_WORKSPACE/game" \
+            http://127.0.0.1:38217/LoadFolder \
+            --output /dev/null
+          curl --silent --show-error --fail \
+            --request POST \
+            --data-urlencode "Path=$GITHUB_WORKSPACE/extracted/UnityProject" \
+            http://127.0.0.1:38217/Export/UnityProject \
+            --output /dev/null
+          test -d extracted/UnityProject/Assets
+          test -d extracted/UnityProject/ProjectSettings
+          test -d extracted/UnityProject/Packages
+
+      - name: Validate recovered project and write metadata-only report
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import Path
+
+          root = Path("extracted/UnityProject")
+          assets = root / "Assets"
+          files = [p for p in assets.rglob("*") if p.is_file()]
+          suffixes = Counter(p.suffix.lower() or "[no extension]" for p in files)
+          groups = {
+              "scenes": [p for p in files if p.suffix.lower() == ".unity"],
+              "prefabs": [p for p in files if p.suffix.lower() == ".prefab"],
+              "models": [p for p in files if p.suffix.lower() in {".fbx", ".obj", ".dae", ".blend"}],
+              "textures": [p for p in files if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".tga", ".dds", ".psd", ".exr", ".tif"}],
+              "audio": [p for p in files if p.suffix.lower() in {".wav", ".ogg", ".mp3", ".aiff", ".flac"}],
+              "animations": [p for p in files if p.suffix.lower() in {".anim", ".controller", ".overridecontroller"}],
+              "materials": [p for p in files if p.suffix.lower() == ".mat"],
+              "scripts": [p for p in files if p.suffix.lower() == ".cs"],
+              "assemblies": [p for p in files if p.suffix.lower() == ".dll"],
+              "shaders": [p for p in files if p.suffix.lower() in {".shader", ".compute", ".cginc"}],
+          }
+          report = {
+              "status": "EXPORTED_AND_VALIDATED",
+              "input_archive_sha256": "8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874",
+              "asset_ripper_version": "2.0.0",
+              "unity_project_version": (root / "ProjectSettings/ProjectVersion.txt").read_text(errors="replace").strip()
+                  if (root / "ProjectSettings/ProjectVersion.txt").exists() else "not emitted",
+              "assets_file_count": len(files),
+              "extension_counts": dict(suffixes.most_common()),
+              "recovered_categories": {name: len(items) for name, items in groups.items()},
+              "scene_paths": [p.relative_to(root).as_posix() for p in groups["scenes"]],
+              "prefab_paths": [p.relative_to(root).as_posix() for p in groups["prefabs"][:300]],
+              "warnings": [
+                  "This is an asset/scene project reconstruction, not recovery of the original Unity source project.",
+                  "IL2CPP gameplay code is not decompiled; exported assemblies, if any, are not editable original C# source.",
+                  "A reconstructed Unity project can contain missing scripts, stripped data, and incomplete runtime dependencies.",
+                  "No Android, iOS, Web, or PC game build is claimed by this extraction job."
+              ]
+          }
+          Path("report/extraction-summary.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+          lines = [
+              "# Fall Guys Unity content extraction",
+              "",
+              f"- Result: **{report['status']}**",
+              f"- AssetRipper: **{report['asset_ripper_version']}**",
+              f"- Unity project version: **{report['unity_project_version']}**",
+              f"- Recovered asset files: **{len(files)}**",
+              "",
+              "## Recovered content categories",
+              *[f"- {k}: {v}" for k, v in report["recovered_categories"].items()],
+              "",
+              "## Recovered scenes",
+              *([f"- {x}" for x in report["scene_paths"]] or ["- No Unity scene files were emitted."]),
+              "",
+              "## Important limitations",
+              *[f"- {x}" for x in report["warnings"]],
+          ]
+          Path("report/EXTRACTION-RESULT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
+          PY
+          find extracted/UnityProject -maxdepth 3 -type d -printf '%p\n' | sort > report/project-directory-structure.txt
+
+      - name: Stop AssetRipper
+        if: always()
+        run: |
+          if [ -f tool/assetripper.pid ]; then
+            kill "$(cat tool/assetripper.pid)" 2>/dev/null || true
+          fi
+
+      - name: Upload extraction diagnostics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-unity-extraction-report
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
