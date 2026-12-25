@@ -67,3 +67,8 @@ The repository now contains dedicated workflows for [whole-project prefab/depend
 ## Verified code-metadata milestone
 
 The IL2CPP metadata extraction now succeeds and has produced 103 DummyDll metadata shells, about 13,778 type declarations, 129,907 method RVA/offset markers and 18,190 string literals. See [the extraction report](docs/IL2CPP_METADATA_RECONSTRUCTION.md), [the game-client index](docs/GAME_CLIENT_IL2CPP_INDEX.md), and [the approximate method-recovery pipeline](.github/workflows/recover-il2cpp-methods.yml). These are reverse-engineering inputs, not the original editable C# source or a playable build.
+
+
+## Major IL2CPP method recovery milestone
+
+Cpp2IL successfully recovered approximate IL bodies for 49,781 of 49,784 methods and emitted 102 managed assemblies. See [the verified method-recovery artifact](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794269323/artifacts/17851948948), [the recovery notes](docs/IL2CPP_METHOD_RECOVERY.md), and the [ILSpy C# decompilation workflow](.github/workflows/decompile-recovered-csharp.yml). This is reconstructed IL/C# output, not the original developer-authored source.
