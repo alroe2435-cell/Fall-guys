@@ -1,0 +1,66 @@
+name: Whole-project prefab and dependency reconstruction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/whole-project-asset-graph.yml"
+      - "tools/unity_asset_graph.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the verified reconstructed Unity project"
+        required: true
+        default: "51787492231"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-whole-project-asset-graph
+  cancel-in-progress: false
+
+jobs:
+  asset-graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout asset graph analyzer
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/unity_asset_graph.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download reconstructed Unity project
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51787492231' }}
+        run: |
+          set -euo pipefail
+          mkdir -p extracted report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-reconstructed-unity-project --dir extracted
+          test -d extracted/Assets || find extracted -type d -name Assets -print -quit | grep -q .
+          du -sh extracted | tee report/project-size.txt
+
+      - name: Build full GUID, script, prefab hierarchy and dependency crosswalk
+        run: |
+          set -euo pipefail
+          python3 tools/unity_asset_graph.py extracted report
+          test -s report/whole-project-asset-graph.json
+          test -s report/asset-guid-dependencies.csv
+          test -s report/script-guid-crosswalk.csv
+          test -s report/prefab-hierarchy.csv
+          test -s report/prefab-component-inventory.csv
+          test -s report/ui-prefab-deep-index.csv
+
+      - name: Upload complete asset graph
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-whole-project-asset-graph
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
