@@ -57,3 +57,8 @@ See:
 ## Next blocking dependency
 
 The immediate technical dependency is an authorized editable game source/project or equivalent authorized platform development package. Until that exists, the current Windows-only archive cannot honestly produce the requested one-to-one multi-platform game. No approximate clone will be substituted and labeled as the original.
+
+
+## Expanded reconstruction analysis
+
+The repository now contains dedicated workflows for [whole-project prefab/dependency reconstruction](.github/workflows/whole-project-asset-graph.yml) and [IL2CPP metadata reconstruction](.github/workflows/extract-il2cpp-metadata.yml). These are analysis pipelines, not proof of source recovery or a playable build. See [IL2CPP limitations](docs/IL2CPP_METADATA_RECONSTRUCTION.md) and [the asset graph](docs/WHOLE_PROJECT_ASSET_GRAPH.md).
