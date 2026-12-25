@@ -18,13 +18,12 @@ The audited ZIP does not contain the original Unity project structure (`Assets/`
 
 A Windows IL2CPP executable and its metadata are not interchangeable with Android, iOS, or Web binaries. Renaming or repackaging them cannot produce native builds for those platforms.
 
-## Intended platforms
-- Android
-- iOS
-- Web
-- PC
+## Platform order and Android requirements
+Android is the first delivery target. The Android build must support both `arm64-v8a` (64-bit ARM) and `armeabi-v7a` (32-bit ARM). iOS, Web, and PC port builds begin only after Android passes the documented install, launch, gameplay, lifecycle, and network acceptance gate.
 
-The goal is a shared game foundation and cross-play where the authorized source, platform SDKs, and server infrastructure make that technically possible. No cross-play or server implementation is claimed to exist yet.
+The later targets are iOS, Web, and PC, using a shared authorized source baseline where technically possible. Cross-play is a goal, not a verified feature.
+
+See [the porting roadmap](docs/PORTING_ROADMAP.md) for the acceptance criteria and current blockers.
 
 ## Next required input
 To proceed with a genuine multi-platform port, provide the authorized original Unity project (at minimum its project settings and assets, plus the source/code and platform plugins the project requires), or obtain the corresponding authorized platform builds and development materials from the rights holder.
