@@ -1,0 +1,216 @@
+name: Assemble full Fall Guys reconstruction workspace
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/assemble-reconstruction-workspace.yml"
+  workflow_dispatch:
+    inputs:
+      unity_project_run_id:
+        description: "AssetRipper reconstructed Unity project run ID"
+        required: true
+        default: "51787492231"
+        type: string
+      csharp_bundle_run_id:
+        description: "Portable C# source bundle run ID"
+        required: true
+        default: "51795829595"
+        type: string
+      metadata_run_id:
+        description: "Il2CppDumper metadata run ID"
+        required: true
+        default: "51794109469"
+        type: string
+      cpp2il_run_id:
+        description: "Cpp2IL recovered IL assembly run ID"
+        required: true
+        default: "51794269323"
+        type: string
+      isil_run_id:
+        description: "Cpp2IL ISIL dump run ID"
+        required: true
+        default: "51795376076"
+        type: string
+      asset_graph_run_id:
+        description: "Whole-project asset graph run ID"
+        required: true
+        default: "51793916193"
+        type: string
+      isil_index_run_id:
+        description: "ISIL method index run ID"
+        required: true
+        default: "51795980953"
+        type: string
+      game_client_index_run_id:
+        description: "Game-client metadata index run ID"
+        required: true
+        default: "51794637295"
+        type: string
+      quality_audit_run_id:
+        description: "C# decompiler quality audit run ID"
+        required: true
+        default: "51795431552"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-full-reconstruction-workspace
+  cancel-in-progress: false
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository documentation
+        uses: actions/checkout@v4
+
+      - name: Create workspace layout
+        run: |
+          set -euo pipefail
+          mkdir -p workspace/UnityProject workspace/RecoveredCSharp workspace/IL2CPPMetadata workspace/RecoveredIL workspace/ISIL workspace/AssetGraph workspace/ISILIndex workspace/GameClientIndex workspace/QualityAudit workspace/docs
+
+      - name: Download AssetRipper reconstructed Unity project
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.unity_project_run_id || '51787492231' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-reconstructed-unity-project --dir workspace/UnityProject
+          test -d workspace/UnityProject/Assets
+
+      - name: Download portable decompiled C# projects and reference assemblies
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.csharp_bundle_run_id || '51795829595' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-csharp-source --dir workspace/RecoveredCSharp
+          test -n "$(find workspace/RecoveredCSharp/decompiled-source -type f -name '*.cs' -print -quit)"
+          test -n "$(find workspace/RecoveredCSharp/cpp2il-artifact/cpp2il-output -type f -name '*.dll' -print -quit)"
+
+      - name: Download IL2CPP metadata and dummy assemblies
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.metadata_run_id || '51794109469' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-il2cpp-metadata-reconstruction --dir workspace/IL2CPPMetadata
+          test -s workspace/IL2CPPMetadata/il2cpp-output/dump.cs
+
+      - name: Download Cpp2IL recovered method-body assemblies
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.cpp2il_run_id || '51794269323' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-method-recovery --dir workspace/RecoveredIL
+          test -n "$(find workspace/RecoveredIL/cpp2il-output -maxdepth 1 -type f -name '*.dll' -print -quit)"
+
+      - name: Download Cpp2IL ISIL native and intermediate instruction dump
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.isil_run_id || '51795376076' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-isil-method-dump --dir workspace/ISIL
+          test -n "$(find workspace/ISIL/isil-output/IsilDump -type f -name '*.txt' -print -quit)"
+
+      - name: Download full prefab and dependency graph
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.asset_graph_run_id || '51793916193' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-whole-project-asset-graph --dir workspace/AssetGraph
+          test -s workspace/AssetGraph/report/whole-project-asset-graph.json
+
+      - name: Download ISIL method index
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.isil_index_run_id || '51795980953' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-isil-method-index --dir workspace/ISILIndex
+          test -s workspace/ISILIndex/report/isil-index-summary.json
+
+      - name: Download game-client type and method index
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.game_client_index_run_id || '51794637295' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-game-client-code-index --dir workspace/GameClientIndex
+          test -s workspace/GameClientIndex/report/game-client-index-summary.json
+
+      - name: Download C# decompiler quality audit
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.quality_audit_run_id || '51795431552' }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-code-quality-audit --dir workspace/QualityAudit
+          test -s workspace/QualityAudit/report/decompiler-quality-summary.json
+
+      - name: Copy repository documentation and write provenance manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -R docs/. workspace/docs/
+          cp README.md workspace/README-REPOSITORY.md
+          cat > workspace/RECONSTRUCTION-WORKSPACE.md <<'EOF'
+          # Fall Guys original-build reconstruction workspace
+
+          This bundle consolidates the AssetRipper Unity project, recovered C# 7.3 projects, Cpp2IL recovered IL assemblies, IL2CPP metadata, native/ISIL method dumps, prefab/script dependency graph, game-client type index and quality reports.
+
+          ## Folder guide
+
+          - UnityProject: reconstructed Unity assets, scenes, prefabs, materials, textures, audio, animation and project settings.
+          - RecoveredCSharp: 9,425 decompiled C# 7.3 source files plus recovered assembly references.
+          - IL2CPPMetadata: dump.cs, DummyDll metadata shells, string literals, script metadata and logs.
+          - RecoveredIL: 102 Cpp2IL recovered managed assemblies with approximate method bodies.
+          - ISIL: native x64 disassembly and intermediate instruction dumps.
+          - AssetGraph: full serialized asset dependency, prefab hierarchy, component and script reference reports.
+          - ISILIndex: method-level instruction index and round-specific method index.
+          - GameClientIndex: original game-client assembly/type/method metadata.
+          - QualityAudit: decompiler placeholder and critical-source quality report.
+
+          ## Fidelity and accuracy
+
+          This is a reconstruction workspace, not a finished playable game. Cpp2IL reported 49,781/49,784 methods recovered, but some C# files contain explicit decompiler placeholders. The original editable C# source was not present in the Windows archive; this source is decompiled approximation. Unity Editor import, compilation, gameplay and platform runtime are not yet validated.
+
+          Keep original gameplay, physics, rounds, characters, UI and audio. Lighting/shadow quality may be reduced only if required for platform compatibility or performance.
+          EOF
+          python3 - <<'PY'
+          import json, os
+          manifest = {
+            "original_release_tag": "Fun",
+            "original_archive": "FG_070820.zip",
+            "original_archive_sha256": "8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874",
+            "unity_version": "2019.3.14f1",
+            "unity_project_run": "51787492231",
+            "csharp_bundle_run": "51795829595",
+            "il2cpp_metadata_run": "51794109469",
+            "cpp2il_recovered_il_run": "51794269323",
+            "isil_dump_run": "51795376076",
+            "asset_graph_run": "51793916193",
+            "isil_index_run": "51795980953",
+            "game_client_index_run": "51794637295",
+            "quality_audit_run": "51795431552",
+            "workspace_layout": sorted(os.listdir("workspace"))
+          }
+          with open("workspace/provenance.json","w",encoding="utf-8") as f: json.dump(manifest,f,indent=2)
+          PY
+
+      - name: Upload unified reconstruction workspace
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-full-reconstruction-workspace
+          path: workspace/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 3
