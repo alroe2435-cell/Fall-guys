@@ -136,3 +136,8 @@ The ILSpy pipeline now targets C# 7.3, matching the original Unity 2019.3 langua
 ## Low-level method instruction dump completed (2026-12-25)
 
 Cpp2IL's ISIL output completed successfully, producing 11,166 text files (76 MB compressed, 457 MB expanded) containing native x64 disassembly and intermediate instructions for individual methods. This provides a lower-level source for resolving the C# placeholders in ClientGameManager, FallGuysCharacterController and motor/physics systems. The ISIL method index is being generated separately. See [the ISIL dump report](CPP2IL_ISIL_METHOD_DUMP.md).
+
+
+## Season 1 round-specific code mapping
+
+The recovered C# source contains original round/mechanic classes for See Saw, Tip Toe, Jump Showdown, hoops, Roll Out, Tail Tag, Block Party, door mechanics, Wall Guys, team-objective scoring and shared obstacles. These are being cross-referenced against scene/prefab MonoBehaviour identifiers; ambiguous round assignments remain marked as leads. See [the round code evidence map](SEASON_1_CODE_EVIDENCE.md).
