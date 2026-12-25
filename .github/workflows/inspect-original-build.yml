@@ -86,10 +86,10 @@ jobs:
           }
           Path("report/inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
           with Path("report/inventory.txt").open("w", encoding="utf-8") as f:
-              f.write(f"Archive: {report['archive']}\\nZIP integrity: OK\\nMatched entries: {len(rows)}\\n")
-              f.write(f"SHA-256: {report['sha256']}\\n\\n")
+              f.write(f"Archive: {report['archive']}\nZIP integrity: OK\nMatched entries: {len(rows)}\n")
+              f.write(f"SHA-256: {report['sha256']}\n\n")
               for row in rows:
-                  f.write(f"{row['size']:>12}  {row['path']}\\n")
+                  f.write(f"{row['size']:>12}  {row['path']}\n")
           print(Path("report/inventory.txt").read_text())
           PY
 
