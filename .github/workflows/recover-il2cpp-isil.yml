@@ -33,8 +33,8 @@ jobs:
       - name: Checkout Fall Guys analysis workspace
         uses: actions/checkout@v4
         with:
-          sparse-checkout:
-            - docs/CORE_GAMEPLAY_CODE_MAP.md
+          sparse-checkout: |
+            docs/CORE_GAMEPLAY_CODE_MAP.md
           sparse-checkout-cone-mode: false
 
       - name: Checkout pinned Cpp2IL source
@@ -53,9 +53,9 @@ jobs:
       - name: Download and verify original game archive
         shell: pwsh
         env:
-          GH_TOKEN: \${{ github.token }}
-          TAG: \${{ inputs.release_tag || 'Fun' }}
-          ASSET: \${{ inputs.asset_name || 'FG_070820.zip' }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'Fun' }}
+          ASSET: ${{ inputs.asset_name || 'FG_070820.zip' }}
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force input, game, cpp2il-bin, isil-output, report | Out-Null
