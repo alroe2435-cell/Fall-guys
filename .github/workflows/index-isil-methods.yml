@@ -36,8 +36,8 @@ jobs:
 
       - name: Download Cpp2IL ISIL artifact
         env:
-          GH_TOKEN: \${{ github.token }}
-          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51795376076' }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51795376076' }}
         run: |
           set -euo pipefail
           mkdir -p isil-artifact report
