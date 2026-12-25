@@ -109,3 +109,10 @@ The IL2CPP type/method index has identified the original client assembly MT.FGCl
 ## Major code recovery milestone (2026-12-25)
 
 The Cpp2IL method-recovery pipeline has now completed successfully. From the verified original Windows IL2CPP build it produced 102 managed assemblies and reported 49,781/49,784 methods successfully decompiled (about 99.994%). This is a major step beyond metadata-only stubs: the output assemblies now contain approximate recovered IL method bodies. The output is not original C# source, and the three skipped methods plus warnings still require review. See [the method recovery report](IL2CPP_METHOD_RECOVERY.md) and [the recovered C# workflow](.github/workflows/decompile-recovered-csharp.yml).
+
+
+## Full prefab/script dependency graph discovered (2026-12-25)
+
+The full project graph completed: 14,705 assets, 5,752 serialized Unity files, 7,327 GUIDs, 167,835 dependency references, 37,489 script references, 652 prefabs, 23,431 prefab GameObjects and 52,898 prefab component records. All 37,489 MonoBehaviour script GUID references resolve to exported assets. The 3,238 apparent unresolved GUID references were traced to two known Unity built-in GUIDs, and the analyzer now classifies them separately.
+
+The highest script-reference counts identify TheMultiplayerGuys.FGCommon.dll and MT.FGClient.dll as the main game-specific code targets. The graph also identifies original menus, settings, lobby, character customizer, in-game HUD, shared overlay and round-result prefabs. See [the full graph report](WHOLE_PROJECT_ASSET_GRAPH.md). A corrected scan is queued to report built-in references separately from genuine missing dependencies and remove false-positive UI-prefab matches.
