@@ -123,8 +123,8 @@ jobs:
           lines += ["", "LARGEST FILES:"]
           lines += [f"- {x['size_bytes']} bytes | {x['path']}" for x in summary["largest_files"][:40]]
           lines += ["", "This catalog does not build or run the game and does not reconstruct protected code."]
-          Path("output/RESOURCE-CATALOG.txt").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-          print("\\n".join(lines))
+          Path("output/RESOURCE-CATALOG.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
           PY
 
       - name: Upload resource catalog
