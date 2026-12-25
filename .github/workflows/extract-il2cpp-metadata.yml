@@ -92,14 +92,29 @@ jobs:
           $gameAssembly = (Get-Content report/gameassembly-path.txt -Raw).Trim()
           $metadata = (Get-Content report/metadata-path.txt -Raw).Trim()
           $out = (Resolve-Path il2cpp-output).Path
-          $q = [char]34
-          $command = $q + $exe + $q + " " + $q + $gameAssembly + $q + " " + $q + $metadata + $q + " " + $q + $out + $q + " < NUL"
-          $p = Start-Process -FilePath $env:ComSpec -ArgumentList @("/c", $command) -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $PWD "report/il2cpp-dumper.stdout.txt") -RedirectStandardError (Join-Path $PWD "report/il2cpp-dumper.stderr.txt")
-          if (!$p.WaitForExit(2400000)) {
-            $p.Kill()
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $exe
+          $psi.WorkingDirectory = Split-Path $exe
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.ArgumentList.Add($gameAssembly)
+          $psi.ArgumentList.Add($metadata)
+          $psi.ArgumentList.Add($out)
+          $process = [System.Diagnostics.Process]::new()
+          $process.StartInfo = $psi
+          $null = $process.Start()
+          $process.StandardInput.Close()
+          $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+          $stderrTask = $process.StandardError.ReadToEndAsync()
+          if (!$process.WaitForExit(2400000)) {
+            $process.Kill($true)
             throw "Il2CppDumper exceeded the 40-minute analysis limit."
           }
-          "Il2CppDumper exit code: $($p.ExitCode)" | Set-Content report/il2cpp-dumper-exit.txt
+          $stdoutTask.GetAwaiter().GetResult() | Set-Content report/il2cpp-dumper.stdout.txt
+          $stderrTask.GetAwaiter().GetResult() | Set-Content report/il2cpp-dumper.stderr.txt
+          "Il2CppDumper exit code: $($process.ExitCode)" | Set-Content report/il2cpp-dumper-exit.txt
           Get-ChildItem il2cpp-output -Recurse -File | Select-Object FullName,Length |
             Format-Table -AutoSize | Out-String | Set-Content report/raw-output-files.txt
           $dump = Get-ChildItem il2cpp-output -Recurse -File -Filter dump.cs | Select-Object -First 1
@@ -108,6 +123,9 @@ jobs:
             Get-Content report/il2cpp-dumper.stdout.txt -ErrorAction SilentlyContinue
             Get-Content report/il2cpp-dumper.stderr.txt -ErrorAction SilentlyContinue
             throw "No dump.cs or DummyDll output was generated. Inspect the attached logs."
+          }
+          if ($process.ExitCode -ne 0) {
+            Write-Warning "Il2CppDumper returned a non-zero code but produced output; inspect its logs before relying on the dump."
           }
 
       - name: Build metadata and gameplay-type index
