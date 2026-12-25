@@ -1,0 +1,61 @@
+name: Audit recovered Fall Guys C# code quality
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/audit-decompiled-code-quality.yml"
+      - "tools/audit_decompiled_code_quality.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the decompiled C# source artifact"
+        required: true
+        default: "51794968399"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-decompiled-code-quality
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source quality auditor
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/audit_decompiled_code_quality.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download decompiled C# source
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51794968399' }}
+        run: |
+          set -euo pipefail
+          mkdir -p decompiled-source report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-csharp-source --dir decompiled-source
+          test -n "$(find decompiled-source/decompiled-source -type f -name '*.cs' -print -quit)"
+
+      - name: Audit placeholder markers and critical gameplay source
+        run: |
+          set -euo pipefail
+          python3 tools/audit_decompiled_code_quality.py decompiled-source/decompiled-source report
+          test -s report/decompiler-quality-summary.json
+          test -s report/decompiler-issue-index.csv
+
+      - name: Upload decompiled source quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-decompiled-code-quality-audit
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
