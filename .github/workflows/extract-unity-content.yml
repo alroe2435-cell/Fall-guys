@@ -106,11 +106,11 @@ jobs:
             http://127.0.0.1:38217/Export/UnityProject \
             --output /dev/null
           echo "Exported directory tree:"
-          find extracted/UnityProject -maxdepth 4 -type d -printf '%p\\n' | sort | head -n 250
+          find extracted/UnityProject -maxdepth 4 -type d -printf '%p\n' | sort | head -n 250
           PROJECT_ROOT="$(find extracted/UnityProject -type d -name Assets -print -quit | sed 's#/Assets$##')"
           test -n "$PROJECT_ROOT"
           test -d "$PROJECT_ROOT/ProjectSettings"
-          printf '%s\\n' "$PROJECT_ROOT" > report/project-root.txt
+          printf '%s\n' "$PROJECT_ROOT" > report/project-root.txt
 
       - name: Validate recovered project and write metadata-only report
         run: |
@@ -123,6 +123,8 @@ jobs:
           root = Path(Path("report/project-root.txt").read_text(encoding="utf-8").strip())
           assets = root / "Assets"
           files = [p for p in assets.rglob("*") if p.is_file()]
+          if not files:
+              raise SystemExit(f"AssetRipper created the project folders but no asset files were found under {assets}")
           suffixes = Counter(p.suffix.lower() or "[no extension]" for p in files)
           groups = {
               "scenes": [p for p in files if p.suffix.lower() == ".unity"],
