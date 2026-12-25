@@ -1,0 +1,140 @@
+name: Dump IL2CPP intermediate instructions for critical method recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/recover-il2cpp-isil.yml"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Original release tag"
+        required: true
+        default: "Fun"
+        type: string
+      asset_name:
+        description: "Original Windows archive filename"
+        required: true
+        default: "FG_070820.zip"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fall-guys-il2cpp-isil
+  cancel-in-progress: false
+
+jobs:
+  dump-isil:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Fall Guys analysis workspace
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout:
+            - docs/CORE_GAMEPLAY_CODE_MAP.md
+          sparse-checkout-cone-mode: false
+
+      - name: Checkout pinned Cpp2IL source
+        uses: actions/checkout@v4
+        with:
+          repository: SamboyCoding/Cpp2IL
+          ref: 5dceb929917288f7a956618968da4a9a95e9978f
+          path: cpp2il-source
+          persist-credentials: false
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download and verify original game archive
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ github.token }}
+          TAG: \${{ inputs.release_tag || 'Fun' }}
+          ASSET: \${{ inputs.asset_name || 'FG_070820.zip' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force input, game, cpp2il-bin, isil-output, report | Out-Null
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern $env:ASSET --dir input
+          $archive = Join-Path "input" $env:ASSET
+          if (!(Test-Path $archive)) { throw "Original archive not found." }
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874"
+          "Archive SHA-256: $actual" | Tee-Object report/archive-sha256.txt
+          if ($actual -ne $expected) { throw "Archive hash mismatch." }
+          Expand-Archive -LiteralPath $archive -DestinationPath game -Force
+          if (!(Get-ChildItem game -Recurse -File -Filter GameAssembly.dll | Select-Object -First 1)) { throw "GameAssembly.dll missing." }
+          if (!(Get-ChildItem game -Recurse -File -Filter global-metadata.dat | Select-Object -First 1)) { throw "global-metadata.dat missing." }
+
+      - name: Build pinned Cpp2IL CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          dotnet publish cpp2il-source/Cpp2IL/Cpp2IL.csproj -c Release -f net10.0 -r win-x64 --self-contained true -p:PublishSingleFile=true -o cpp2il-bin
+          $cli = Get-ChildItem cpp2il-bin -File -Filter Cpp2IL.exe | Select-Object -First 1
+          if (!$cli) { throw "Cpp2IL.exe not produced." }
+          $cli.FullName | Set-Content report/cpp2il-cli-path.txt
+          "Cpp2IL revision: 5dceb929917288f7a956618968da4a9a95e9978f" | Set-Content report/cpp2il-version.txt
+
+      - name: Verify ISIL output format
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cli = (Get-Content report/cpp2il-cli-path.txt -Raw).Trim()
+          & $cli --list-output-formats 2>&1 | Tee-Object report/cpp2il-output-formats.txt
+          if ($LASTEXITCODE -ne 0) { throw "Could not list Cpp2IL output formats." }
+          if (!(Select-String -Path report/cpp2il-output-formats.txt -Pattern "ID: isil" -Quiet)) { throw "ISIL output format unavailable." }
+
+      - name: Dump intermediate instructions for all methods
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cli = (Get-Content report/cpp2il-cli-path.txt -Raw).Trim()
+          $gamePath = (Resolve-Path game).Path
+          $out = (Resolve-Path isil-output).Path
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $cli
+          $psi.WorkingDirectory = Split-Path $cli
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.ArgumentList.Add("--game-path=$gamePath")
+          $psi.ArgumentList.Add("--output-as=isil")
+          $psi.ArgumentList.Add("--output-to=$out")
+          $psi.ArgumentList.Add("--verbose")
+          $process = [System.Diagnostics.Process]::new()
+          $process.StartInfo = $psi
+          $null = $process.Start()
+          $process.StandardInput.Close()
+          $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+          $stderrTask = $process.StandardError.ReadToEndAsync()
+          if (!$process.WaitForExit(3600000)) {
+            $process.Kill($true)
+            throw "ISIL extraction exceeded the 60-minute limit."
+          }
+          $stdoutTask.GetAwaiter().GetResult() | Set-Content report/cpp2il-isil.stdout.txt
+          $stderrTask.GetAwaiter().GetResult() | Set-Content report/cpp2il-isil.stderr.txt
+          "Cpp2IL exit code: $($process.ExitCode)" | Set-Content report/cpp2il-isil-exit.txt
+          $files = @(Get-ChildItem isil-output -Recurse -File)
+          $files | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Set-Content report/isil-output-files.txt
+          "ISIL files: $($files.Count)" | Set-Content report/isil-output-counts.txt
+          "ISIL bytes: $(($files | Measure-Object Length -Sum).Sum)" | Add-Content report/isil-output-counts.txt
+          if ($files.Count -eq 0) { throw "Cpp2IL emitted no ISIL files." }
+          if ($process.ExitCode -ne 0) { throw "Cpp2IL ISIL extraction returned exit code $($process.ExitCode)." }
+
+      - name: Upload ISIL method instruction dump
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-cpp2il-isil-method-dump
+          path: |
+            isil-output/
+            report/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
