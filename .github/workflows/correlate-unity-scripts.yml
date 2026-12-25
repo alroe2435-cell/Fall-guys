@@ -32,7 +32,7 @@ jobs:
 
       - name: Download unified reconstruction workspace
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ inputs.workspace_run_id || '51796559237' }}
         run: |
           set -euo pipefail
