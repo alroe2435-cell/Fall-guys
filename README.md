@@ -14,6 +14,8 @@ Each platform may have its own build configuration, rendering/input adaptation, 
 
 **One-to-one fidelity is the acceptance target.** A visually similar clone, partial prototype, or replacement game is not an acceptable completion.
 
+**Lighting-only fallback:** preserve original baked and real-time lighting, shadows, materials and visual style wherever possible. If a specific platform demonstrably cannot sustain the original lighting, only a limited lighting/shadow downgrade is permitted. Gameplay, physics, course layout, UI, characters, movement, animation, audio and round rules are not negotiable fallback categories.
+
 ## Current verified input
 
 - Archive: `FG_070820.zip` from release tag `Fun`
