@@ -27,3 +27,19 @@ This workflow does not inject into a running process, bypass anti-cheat, defeat 
 ## Next correlation
 
 Join recovered type names and MonoBehaviour metadata to AssetRipper script GUID references, scene hierarchies, prefab dependencies, and CMS round identifiers. Use this crosswalk to identify which scripts control the original menu, player, physics, round objectives, obstacles, camera, UI and match progression. A type-name match alone is not proof of behavior.
+
+
+## Verified metadata extraction result (2026-12-25)
+
+The corrected Windows-runner invocation completed successfully on run [#51794109469](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794109469). Its artifact is [fall-guys-il2cpp-metadata-reconstruction](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794109469/artifacts/17851822174) (17,189,993 bytes; retained until 2027-01-24).
+
+The generated report recorded:
+- 103 reconstructed DummyDll assemblies;
+- approximately 13,778 type declarations in dump.cs;
+- 129,907 method RVA/offset markers;
+- 18,190 string-literal entries;
+- a 25.6 MB dump.cs file.
+
+A focused manual inspection of the image table identified MT.FGClient.dll with 878 type definitions and Assembly-CSharp.dll with 129. The MT.FGClient metadata includes game-client types such as GameStateEvents, ClientGameOverlayViewModel, ClientQualificationOverlayViewModel, PlayerUtils, MainMenuViewModel, Prefab_UI_Lobby, Prefab_UI_Round_Reveal_Carousel, MatchmakingService and GamefuelContentService. These are concrete code-navigation leads, not recovered executable method bodies.
+
+The assembly-aware [game-client metadata index](GAME_CLIENT_IL2CPP_INDEX.md) now separates those game assemblies from Unity/.NET framework assemblies and maps method signatures to native RVAs.
