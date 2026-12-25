@@ -1,0 +1,112 @@
+# Fall Guys Unity asset extraction — verified result
+
+Research and extraction date: 2026-12-25
+
+## Result
+
+<badge>AssetRipper export completed</badge>
+
+The exact release archive `FG_070820.zip` was downloaded from release tag `Fun`, SHA-256 verified, and processed with AssetRipper 2.0.0. The exported Unity project passed the structural checks in the extraction workflow.
+
+- Input archive SHA-256: `8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874`
+- Unity editor version recorded in the exported project: `2019.3.14f1`
+- Exported project layout: `Assets/`, `ProjectSettings/`, and `Packages/manifest.json`
+- Files under exported `Assets/`: 14,705, including 7,327 metadata files
+- The full reconstructed asset project is available as the GitHub Actions artifact **fall-guys-reconstructed-unity-project** (about 1.71 GB, retained until 2027-01-24):
+  https://github.com/alroe2435-cell/Fall-guys/actions/runs/51787492231
+
+The artifact is a reconstructed Unity asset project, not an original editable source project and not a playable build.
+
+## Recovered content inventory
+
+| Content | Verified count |
+|---|---:|
+| Unity scene files | 46 |
+| Prefabs | 652 |
+| Mesh asset records | 3,376 |
+| Texture exports / Texture2D objects | 1,464 |
+| Audio bank files | 50 |
+| Animation clips and animator controllers | 231 |
+| Materials | 685 |
+| Shaders | 116 |
+| Exported assembly DLLs | 52 |
+| Editable C# source files | 0 |
+
+The 1,464 texture count comprises 1,193 PNG/JPG image exports and 271 Unity `.texture2d` object files. The 3,376 meshes are Unity mesh asset records; the export did not produce separate FBX/OBJ model files.
+
+## Recovered scenes
+
+These are the 46 scene assets found by AssetRipper. They include boot/menu/utility scenes as well as round scenes; **46 scenes does not mean 46 Season 1 rounds**.
+
+- `StartUp`
+- `Init`
+- `Skydive`
+- `LoadingScreen`
+- `SeeSaw_variant2`
+- `Empty_Loading_Scene`
+- `ChompChomp`
+- `Default`
+- `Victory_Scene`
+- `TailTag`
+- `HighTide`
+- `Block_Party`
+- `Qualification_Scene`
+- `Treasure_Hunt`
+- `EggGrab`
+- `JumpClub`
+- `FallMountain_Hub_Complete`
+- `MainMenu`
+- `ConveyorArena`
+- `EnvSelection`
+- `DoorDash`
+- `WallGuys`
+- `DoorDash_100players`
+- `Arena_01`
+- `BallHogs`
+- `Reward_Screen`
+- `MatchFall`
+- `AutomationPlayground`
+- `TipToe`
+- `Tunnel`
+- `Jinxed`
+- `Lava_02`
+- `Lava_01`
+- `JumpShowdown`
+- `ChickenChase`
+- `Musical_Squares`
+- `FallBall`
+- `DodgeFall`
+- `Hoops`
+- `SeeSaw_100`
+- `Gauntlet_03`
+- `Gauntlet_02_01`
+- `Gauntlet_01`
+- `FloorFall`
+- `TeamInfected`
+- `RocknRoll`
+
+## Menu and settings evidence
+
+The recovered prefab inventory includes original-named UI resources such as:
+
+- `MainMenuCanvas`, `Prefab_UI_TitleScreen`, `Prefab_UI_Menus_Main`, and `Prefab_UI_Menus_TopBar`
+- `Prefab_UI_Menu_Options`, `Prefab_UI_SubMenu_Settings`, and `Prefab_UI_SubMenu_Settings_InGame`
+- `Prefab_UI_Settings_Page_Video`, `Prefab_UI_Settings_Page_Audio`
+- `Prefab_UI_Settings_Page_KeyboardControls`, `Prefab_UI_Settings_Page_JoystickControls`
+- `Prefab_UI_Character_Customiser`, `Prefab_UI_Credits`, and `Prefab_UI_Eliminated`
+
+This is useful evidence for reconstructing the original menu/settings hierarchy, but the presence of a prefab does not by itself prove that every interaction or script dependency has been restored.
+
+## What this extraction did not recover
+
+- No original editable C# source was present or recovered.
+- IL2CPP gameplay logic was not decompiled into C#; the extraction used `DllExportWithoutRenaming` and `Level2` settings. The 52 DLLs are not proof of original editable gameplay code.
+- The original backend/server implementation and credentials are absent.
+- AssetRipper reported repeated `CinemachineShot` MonoBehaviour layout mismatches and an invalid script ID for `PS4PluginManager`; some component data may therefore be incomplete.
+- No Android, iOS, Web, or PC player was built or runtime-tested.
+
+## Engineering conclusion
+
+A substantial portion of the original Unity content has now been reconstructed into a Unity 2019.3.14f1 project. This is a real advance: scenes, prefabs, mesh records, textures, animations, materials, shaders, audio banks, and UI resources are now available in one exported project artifact.
+
+It is **not yet the original playable game**. The next high-value work is to audit scene/prefab integrity and dependencies, identify which scenes/assets belong to the exact original Season 1 target, and establish how to implement the missing gameplay and service logic without falsely claiming that IL2CPP binaries have become source code.
