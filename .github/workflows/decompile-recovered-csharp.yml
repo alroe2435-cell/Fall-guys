@@ -36,8 +36,8 @@ jobs:
 
       - name: Download Cpp2IL recovered managed assemblies
         env:
-          GH_TOKEN: \${{ github.token }}
-          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51794269323' }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51794269323' }}
         run: |
           set -euo pipefail
           mkdir -p cpp2il-artifact decompiled-source report
@@ -65,12 +65,12 @@ jobs:
           echo "assembly,status,cs_files" >> report/decompile-status.csv
           shopt -s nullglob
           dlls=(cpp2il-artifact/cpp2il-output/*.dll)
-          if [ "\${#dlls[@]}" -eq 0 ]; then
+          if [ "${#dlls[@]}" -eq 0 ]; then
             echo "No recovered assemblies found." >&2
             exit 1
           fi
           failures=0
-          for dll in "\${dlls[@]}"; do
+          for dll in "${dlls[@]}"; do
             name="$(basename "$dll" .dll)"
             out="decompiled-source/$name"
             mkdir -p "$out"
@@ -85,7 +85,7 @@ jobs:
               failures=$((failures+1))
             fi
           done
-          echo "Assemblies attempted: \${#dlls[@]}" | tee report/decompile-run-summary.txt
+          echo "Assemblies attempted: ${#dlls[@]}" | tee report/decompile-run-summary.txt
           echo "Assemblies with tool errors: $failures" | tee -a report/decompile-run-summary.txt
           if [ "$failures" -gt 0 ]; then
             echo "Some assemblies had ILSpy errors; partial source is retained and inventoried."
