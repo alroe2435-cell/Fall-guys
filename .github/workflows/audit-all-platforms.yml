@@ -16,6 +16,11 @@ on:
         required: true
         default: "FG_070820.zip"
         type: string
+      target_season:
+        description: "Intended game version for this port"
+        required: true
+        default: "Season 1 Legacy"
+        type: string
 
 permissions:
   contents: read
@@ -39,6 +44,7 @@ jobs:
       - name: Inventory archive and assess every target platform
         env:
           ASSET: ${{ github.event.inputs.asset_name || 'FG_070820.zip' }}
+          TARGET_SEASON: ${{ github.event.inputs.target_season || 'Season 1 Legacy' }}
         run: |
           python3 - <<'PY'
           import csv, hashlib, json, os, re, zipfile
@@ -46,6 +52,7 @@ jobs:
           from pathlib import Path
 
           archive = Path("input") / os.environ["ASSET"]
+          target_season = os.environ.get("TARGET_SEASON", "Season 1 Legacy")
           if not zipfile.is_zipfile(archive):
               raise SystemExit("Selected release asset is not a ZIP archive.")
 
@@ -131,6 +138,8 @@ jobs:
                           unity_versions.append({"file": info.filename, "version": version})
 
           report = {
+              "target_season": target_season,
+              "archive_season_verification": "NOT VERIFIED BY THIS PATH-BASED AUDIT; target season is a project setting",
               "archive": archive.name,
               "archive_size_bytes": archive.stat().st_size,
               "sha256": digest.hexdigest(),
@@ -149,6 +158,8 @@ jobs:
               w.writerows([{k: e[k] for k in ("path", "size", "extension", "root")} for e in entries])
 
           lines = [
+              f"Project target season: {target_season}",
+              "Archive season verification: NOT VERIFIED by this path-based audit",
               f"Archive: {archive.name}",
               f"ZIP integrity: OK",
               f"Files inventoried: {len(entries)}",
