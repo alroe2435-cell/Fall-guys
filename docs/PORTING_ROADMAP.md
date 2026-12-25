@@ -54,3 +54,7 @@ Only after the Android acceptance gate passes should the project move to:
 - Web build, browser compatibility, and performance validation.
 - PC build and regression validation.
 - Cross-platform account, matchmaking, party, and gameplay interoperability tests.
+
+## Android source preflight automation
+
+The manual workflow [Android Source Preflight](../.github/workflows/android-source-preflight.yml) downloads the exact named release asset, verifies ZIP integrity and reports whether an editable Unity project, C# source, Android native libraries, and both required Android ABIs are structurally present. It is read-only and does not execute or decompile game binaries. A successful workflow run means the report was generated; it does not mean Android source readiness, a successful build, or runtime acceptance.
