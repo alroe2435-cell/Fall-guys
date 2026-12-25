@@ -92,3 +92,10 @@ Two additional cloud workflows have been added on main:
 - [IL2CPP metadata reconstruction](.github/workflows/extract-il2cpp-metadata.yml): reopens the SHA-256-verified original Windows archive and runs pinned Il2CppDumper v6.7.46 against GameAssembly.dll and global-metadata.dat. It aims to produce dump.cs, DummyDll metadata shells, native offsets, string literals and a gameplay-type index. Its first run is pending validation.
 
 These pipelines are intended to provide the broadest safe static reconstruction available from the supplied archive. They do not restore the original editable C# source or prove recovered method behavior. Any output must be checked against the actual artifact and logs before it is treated as a successful recovery.
+
+
+## Verified IL2CPP metadata milestone (2026-12-25)
+
+The new IL2CPP metadata workflow completed successfully: [run #51794109469](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794109469). It produced 103 DummyDll metadata shells, approximately 13,778 type declarations, 129,907 method RVA/offset markers and 18,190 string-literal entries. Manual assembly-range inspection found 878 types in MT.FGClient.dll and 129 in Assembly-CSharp.dll, including concrete game-client systems for game-state events, player utilities, qualification/game overlays, menus, matchmaking and content services. These declarations provide a much better starting point for reconstructing the original client than filenames alone, but do not constitute original C# source or recovered method bodies. See [the IL2CPP report](IL2CPP_METADATA_RECONSTRUCTION.md) and [the game-client type/method index](GAME_CLIENT_IL2CPP_INDEX.md).
+
+A separate Cpp2IL workflow has been added to attempt approximate method-body recovery from the native binary. Its run is pending/retrying and no recovered method bodies are claimed yet. See [the method recovery notes](IL2CPP_METHOD_RECOVERY.md).
