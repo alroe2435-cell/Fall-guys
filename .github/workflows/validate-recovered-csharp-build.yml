@@ -38,7 +38,7 @@ jobs:
           if (!(Test-Path bundle/decompiled-source/MT.FGClient/MT.FGClient.csproj)) { throw "MT.FGClient project missing." }
           if (!(Test-Path bundle/cpp2il-artifact/cpp2il-output/UnityEngine.CoreModule.dll)) { throw "Recovered Unity reference assemblies missing." }
 
-      - name: Install .NET SDK and .NET Framework 4.0 reference assemblies
+      - name: Install .NET SDK and .NET Framework 4.8 reference assemblies
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -50,14 +50,17 @@ jobs:
           $props = @'
           <Project>
             <ItemGroup>
-              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net40" Version="1.0.3" PrivateAssets="All" />
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="All" />
+            </ItemGroup>
+              <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
+              <PackageReference Include="System.ValueTuple" Version="4.5.0" />
             </ItemGroup>
           </Project>
           '@
           Set-Content -Path bundle/Directory.Build.props -Value $props -Encoding UTF8
           Get-ChildItem bundle/decompiled-source -Recurse -Filter *.csproj | ForEach-Object {
             $content = Get-Content $_.FullName -Raw
-            $content = $content.Replace("<OutputType>Exe</OutputType>", "<OutputType>Library</OutputType>")
+            $content = $content.Replace("<OutputType>Exe</OutputType>", "<OutputType>Library</OutputType>").Replace("<TargetFramework>net40</TargetFramework>", "<TargetFramework>net48</TargetFramework>")
             Set-Content -Path $_.FullName -Value $content -Encoding UTF8
           }
           dotnet --info | Set-Content report/dotnet-info.txt
