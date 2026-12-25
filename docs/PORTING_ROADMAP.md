@@ -141,3 +141,8 @@ Cpp2IL's ISIL output completed successfully, producing 11,166 text files (76 MB 
 ## Season 1 round-specific code mapping
 
 The recovered C# source contains original round/mechanic classes for See Saw, Tip Toe, Jump Showdown, hoops, Roll Out, Tail Tag, Block Party, door mechanics, Wall Guys, team-objective scoring and shared obstacles. These are being cross-referenced against scene/prefab MonoBehaviour identifiers; ambiguous round assignments remain marked as leads. See [the round code evidence map](SEASON_1_CODE_EVIDENCE.md).
+
+
+## Method-level round logic and instruction index completed (2026-12-25)
+
+The ISIL index now covers 98,492 method blocks, with 95,145 native disassemblies and 11.7 million intermediate instruction rows. It identified 12,039 gameplay candidates and 250 round-specific method candidates. Specific code now exists for hoop scoring/entry/exit, fake-door generation and serialization, egg retrieval/nest behavior, tail-tag chasing/fleeing and Block Party movement/jump/dive behavior. The next step is joining these methods to scene/prefab script identifiers so each of the 25 Season 1 rounds is mapped accurately. See [the ISIL index](ISIL_METHOD_INDEX.md) and [Season 1 code evidence](SEASON_1_CODE_EVIDENCE.md).
