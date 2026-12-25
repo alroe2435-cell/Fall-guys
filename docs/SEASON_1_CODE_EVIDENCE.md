@@ -52,3 +52,15 @@ The current recovered class-name evidence does not yet prove complete rule/contr
 2. Join those identifiers to MT.FGClient and TheMultiplayerGuys.FGCommon C# types.
 3. Use CMS/round configuration assets to connect scene IDs, objectives, round pools and server messages.
 4. Validate each round's start, objective, qualification/elimination and end sequence against recovered code and runtime behavior.
+
+
+## Method-level round logic recovered
+
+The ISIL method index now contains 250 round-specific method candidates. Examples include:
+- Hoops: COMMON_Hoop.PlayEnter, PlayExit, ShowTeamVFX, OnEnterSensor and OnExitSensor;
+- Door mechanics: COMMON_FakeDoorRandomiser.CreateBreakableDoors, NetSerialise and NetDeserialise;
+- Egg Scramble support: EggGrabBotAI.FindEggToTarget, MoveToEgg, MoveToNest and DropEggInNest;
+- Tail Tag: TailTagBotAI.ThinkChasing, ThinkFleeing and target-selection methods;
+- Block Party: BlockPartyTrigger.FixedUpdate and BlockPartyBotAI.TryJumpDiveOverJump/MoveRandomly.
+
+These methods have native disassembly and ISIL rows available for inspection. The round-to-scene assignment still needs the new prefab/scene class-identifier crosswalk and, ultimately, runtime validation.
