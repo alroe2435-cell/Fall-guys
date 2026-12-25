@@ -30,6 +30,19 @@ The currently audited input is a Windows Unity IL2CPP player archive, not an edi
 
 The Windows `GameAssembly.dll`, `UnityPlayer.dll`, and IL2CPP metadata cannot be relabeled into Android libraries. The actual Android port requires the authorized Unity project/source and platform dependencies, or equivalent authorized development materials from the rights holder. Do not fabricate missing source, server code, or platform binaries.
 
+## Latest verified archive inventory (2026-12-25)
+
+The successful read-only catalog run is [GitHub Actions run #2](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51779359319). It validated the ZIP and cataloged 262 files. The catalog reports:
+
+- 128 Unity asset/resource files (`.assets` and `.ress`).
+- 50 audio-bank files.
+- 10 binary files, including the Windows executable and Windows x86_64 plug-ins.
+- 10 configuration files and 1 image/texture candidate.
+- Paths contain numbered `level0` through `level45`-style entries, but path names alone do not establish which playable rounds they represent or prove that all Season 1 rounds are present.
+- The archive hash remains `8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874`.
+
+This improves the inventory, not the platform readiness: the archive still has no Android `.so` libraries, no `arm64-v8a` or `armeabi-v7a` payload, no editable Unity project/source tree, and no backend implementation. The catalog artifact is named `fall-guys-resource-catalog` and is attached to run #2.
+
 ## Current automation scope
 
 GitHub Actions currently inventories the supplied archive and creates a read-only resource catalog. Those workflows are analysis jobs, not game builds or runtime tests. Android build/test workflows can be added once the authorized Unity project and required dependencies are available.
