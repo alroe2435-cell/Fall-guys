@@ -82,6 +82,11 @@ jobs:
           scene_rows = []
           all_guid_refs = Counter()
           all_script_refs = Counter()
+          builtin_guid_refs = Counter()
+          builtin_guids = {
+              "0000000000000000f000000000000000",
+              "0000000000000000e000000000000000"
+          }
           unresolved_guid_refs = Counter()
           unresolved_script_refs = Counter()
           class_totals = Counter()
@@ -97,7 +102,9 @@ jobs:
               script_refs = [g.lower() for g in script_ref_re.findall(text)]
               for guid in guid_refs:
                   all_guid_refs[guid] += 1
-                  if guid not in guid_to_path and guid != "0" * 32:
+                  if guid in builtin_guids:
+                      builtin_guid_refs[guid] += 1
+                  elif guid not in guid_to_path and guid != "0" * 32:
                       unresolved_guid_refs[guid] += 1
               for guid in script_refs:
                   all_script_refs[guid] += 1
@@ -130,7 +137,9 @@ jobs:
               text = asset.read_text(encoding="utf-8", errors="replace")
               for guid in (g.lower() for g in guid_ref_re.findall(text)):
                   all_guid_refs[guid] += 1
-                  if guid not in guid_to_path and guid != "0" * 32:
+                  if guid in builtin_guids:
+                      builtin_guid_refs[guid] += 1
+                  elif guid not in guid_to_path and guid != "0" * 32:
                       unresolved_guid_refs[guid] += 1
               for guid in (g.lower() for g in script_ref_re.findall(text)):
                   all_script_refs[guid] += 1
@@ -164,6 +173,8 @@ jobs:
               "guid_reference_occurrences": sum(all_guid_refs.values()),
               "unresolved_guid_reference_occurrences": sum(unresolved_guid_refs.values()),
               "unresolved_guid_count": len(unresolved_guid_refs),
+              "builtin_guid_reference_occurrences": sum(builtin_guid_refs.values()),
+              "builtin_guid_counts": builtin_guid_refs.most_common(),
               "unresolved_guid_samples": unresolved_guid_refs.most_common(100),
               "script_reference_occurrences": sum(all_script_refs.values()),
               "unresolved_script_reference_occurrences": missing_script_occurrences,
@@ -190,7 +201,8 @@ jobs:
               f"- Scene YAML files with structural errors: **{len(malformed_scenes)}**",
               f"- Build Settings scene entries: **{len(build_scenes)}**",
               f"- Unique asset GUIDs: **{len(guid_to_path)}**",
-              f"- Unresolved GUID references: **{sum(unresolved_guid_refs.values())}**",
+              f"- Unresolved GUID references (excluding Unity built-ins): **{sum(unresolved_guid_refs.values())}**",
+              f"- Known Unity built-in GUID references: **{sum(builtin_guid_refs.values())}**",
               f"- Unresolved script GUID references: **{missing_script_occurrences}**",
               "",
               "## Scene inventory",
