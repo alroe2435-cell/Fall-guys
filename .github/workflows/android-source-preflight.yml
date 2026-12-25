@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - ".github/workflows/android-source-preflight.yml"
+  release:
+    types: [published, edited]
   workflow_dispatch:
     inputs:
       release_tag:
