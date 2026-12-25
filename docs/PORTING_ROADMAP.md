@@ -126,3 +126,8 @@ ILSpy successfully decompiled all 102 Cpp2IL recovered assemblies into 9,425 C# 
 ## Decompiled code quality audit and ISIL follow-up (2026-12-25)
 
 A quality audit of the 9,425 C# files found 3,325 files with decompiler markers, 167,224 NoteDecompilerIssue markers and 285,555 IL conversion comments. The main hotspots are ClientGameManager.cs, FallGuysCharacterController.cs, ClientGameOverlayViewModel.cs, MotorAgent.cs and MotorFunctionMovement.cs. These are not all failed methods, but they identify the code that must be reviewed before building. A Cpp2IL ISIL dump pipeline is now running to inspect lower-level method instructions for the critical movement/physics/game-flow paths. See [the quality audit](DECOMPILED_CODE_QUALITY.md) and [the core code map](CORE_GAMEPLAY_CODE_MAP.md).
+
+
+## Unity-compatible C# output refinement (2026-12-25)
+
+The ILSpy pipeline now targets C# 7.3, matching the original Unity 2019.3 language level, rather than emitting latest-language syntax. A successful run produced the same 9,425 C# files across 102 assemblies. The next artifact also bundles recovered reference DLLs and fixes generated project-relative reference paths, so the code package can be inspected as a coherent workspace. This still does not guarantee that all projects compile in Unity; Cpp2IL placeholders and missing Unity/editor/backend dependencies remain.
