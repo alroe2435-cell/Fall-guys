@@ -104,3 +104,8 @@ A separate Cpp2IL workflow has been added to attempt approximate method-body rec
 ## Original client architecture discovered (2026-12-25)
 
 The IL2CPP type/method index has identified the original client assembly MT.FGClient.dll and core gameplay classes. ClientGameManager has 130 method declarations (127 native RVAs), including method names for round start/end/results, player spawn/unspawn, gameplay cameras, controller input/grabbing, team scores, physics pause/step and qualification. ClientGameOverlayViewModel has 141 methods covering objectives, countdowns, team scores, spectator state and in-game menus. Main menu, matchmaking, lobby and round-reveal UI systems are also identified. This provides concrete targets for native method recovery and prefab/script correlation, but no original method body is claimed until Cpp2IL/disassembly output is validated. See [the game-client index](GAME_CLIENT_IL2CPP_INDEX.md).
+
+
+## Major code recovery milestone (2026-12-25)
+
+The Cpp2IL method-recovery pipeline has now completed successfully. From the verified original Windows IL2CPP build it produced 102 managed assemblies and reported 49,781/49,784 methods successfully decompiled (about 99.994%). This is a major step beyond metadata-only stubs: the output assemblies now contain approximate recovered IL method bodies. The output is not original C# source, and the three skipped methods plus warnings still require review. See [the method recovery report](IL2CPP_METHOD_RECOVERY.md) and [the recovered C# workflow](.github/workflows/decompile-recovered-csharp.yml).
