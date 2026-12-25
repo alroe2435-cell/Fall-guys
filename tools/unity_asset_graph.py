@@ -74,6 +74,7 @@ write_csv(out/"script-guid-crosswalk.csv",script_rows,["source","script_guid","s
 
 prefab_hierarchy=[]
 prefab_components=[]
+prefab_script_rows=[]
 prefab_summaries=[]
 for p in sorted(assets.rglob("*.prefab")):
     content=serialized.get(p, p.read_text(errors="replace"))
@@ -107,11 +108,18 @@ for p in sorted(assets.rglob("*.prefab")):
             component_names.append(cname)
             ctext=chunks.get(component_id,"")
             sg=SCRIPT_GUID.search(ctext)
+            editor_class=field(ctext,"m_EditorClassIdentifier")
             if sg: script_guids.append(sg.group(1).lower())
             prefab_components.append({"prefab":rel(p),"game_object_id":go_id,"game_object_name":obj["name"],
                                       "component_file_id":component_id,"component_type":cname,
                                       "script_guid":sg.group(1).lower() if sg else "",
-                                      "script_asset_path":meta_guid.get(sg.group(1).lower(),"") if sg else ""})
+                                      "script_asset_path":meta_guid.get(sg.group(1).lower(),"") if sg else "",
+                                      "editor_class_identifier":editor_class})
+            if cid==114 and sg:
+                prefab_script_rows.append({"prefab":rel(p),"game_object_name":obj["name"],
+                                           "component_file_id":component_id,"script_guid":sg.group(1).lower(),
+                                           "script_asset_path":meta_guid.get(sg.group(1).lower(),""),
+                                           "editor_class_identifier":editor_class})
         prefab_hierarchy.append({"prefab":rel(p),"game_object_id":go_id,"game_object_name":obj["name"],
                                  "parent_game_object_id":parent_go if parent_go is not None else "",
                                  "parent_game_object_name":objects.get(parent_go,{}).get("name","") if parent_go is not None else "",
@@ -125,7 +133,33 @@ for p in sorted(assets.rglob("*.prefab")):
                              "names":" | ".join(names[:100])})
 write_csv(out/"prefab-hierarchy.csv",prefab_hierarchy)
 write_csv(out/"prefab-component-inventory.csv",prefab_components)
+write_csv(out/"prefab-script-class-map.csv",prefab_script_rows)
 write_csv(out/"prefab-deep-summary.csv",prefab_summaries)
+
+scene_script_rows=[]
+for p, content in serialized.items():
+    if p.suffix.lower() != ".unity": continue
+    docs=list(HEADER.finditer(content))
+    chunks=[]
+    for i,h in enumerate(docs):
+        end=docs[i+1].start() if i+1<len(docs) else len(content)
+        chunks.append((int(h.group(1)),content[h.start():end]))
+    object_names={int(re.search(r"^--- !u!1 &(-?\\d+)",chunk,re.M).group(1)):field(chunk,"m_Name")
+                  for cid,chunk in chunks if cid==1 and re.search(r"^--- !u!1 &(-?\\d+)",chunk,re.M)}
+    for cid,chunk in chunks:
+        if cid!=114: continue
+        sg=SCRIPT_GUID.search(chunk)
+        if not sg: continue
+        go_match=re.search(r"m_GameObject:\\s*\\{fileID:\\s*(-?\\d+)",chunk)
+        go_id=int(go_match.group(1)) if go_match else 0
+        editor_class=field(chunk,"m_EditorClassIdentifier")
+        scene_script_rows.append({"scene":rel(p),"game_object_name":object_names.get(go_id,""),
+                                  "game_object_id":go_id,"script_guid":sg.group(1).lower(),
+                                  "script_asset_path":meta_guid.get(sg.group(1).lower(),""),
+                                  "editor_class_identifier":editor_class})
+write_csv(out/"scene-script-class-map.csv",scene_script_rows)
+all_class_rows=[{"source_kind":"prefab",**r} for r in prefab_script_rows]+[{"source_kind":"scene",**r} for r in scene_script_rows]
+write_csv(out/"script-class-identifier-map.csv",all_class_rows)
 
 ui_tokens=("menu","settings","setting","customiser","customizer","lobby","store","hud","result","profile","title","character","screen","ingame")
 ui_rows=[r for r in prefab_summaries if any(t in r["prefab"].lower() for t in ui_tokens) or "_ui_" in r["prefab"].lower() or "mainmenu" in r["prefab"].lower()]
@@ -141,7 +175,7 @@ summary={
  "unresolved_dependency_occurrences":unresolved,"unity_builtin_reference_occurrences":builtin_refs,"script_reference_occurrences":len(script_rows),
  "unresolved_script_reference_occurrences":unresolved_scripts,
  "prefabs_analyzed":len(prefab_summaries),"prefab_gameobjects":len(prefab_hierarchy),
- "prefab_component_rows":len(prefab_components),"ui_prefab_candidates":len(ui_rows),
+ "prefab_component_rows":len(prefab_components),"prefab_script_components":len(prefab_script_rows),\n "scene_script_components":len(scene_script_rows),"script_class_identifiers":sum(bool(r["editor_class_identifier"]) for r in all_class_rows),"ui_prefab_candidates":len(ui_rows),
  "most_referenced_assets":[{"path":p,"references":n} for p,n in asset_edge_counts.most_common(100)],
  "most_referenced_scripts":[{"guid":g,"path":meta_guid.get(g,""),"references":n} for g,n in script_counts.most_common(100)],
  "limitations":[
