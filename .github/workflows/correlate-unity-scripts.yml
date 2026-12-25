@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/correlate-unity-scripts.yml"
       - "tools/unity_script_crosswalk.py"
+      - "tests/test_unity_script_crosswalk.py"
   workflow_dispatch:
     inputs:
       workspace_run_id:
@@ -29,6 +30,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Test script crosswalk parser
+        run: python3 tests/test_unity_script_crosswalk.py
 
       - name: Download unified reconstruction workspace
         env:
