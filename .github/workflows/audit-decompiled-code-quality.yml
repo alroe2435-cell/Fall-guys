@@ -36,8 +36,8 @@ jobs:
 
       - name: Download decompiled C# source
         env:
-          GH_TOKEN: \${{ github.token }}
-          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51794968399' }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51794968399' }}
         run: |
           set -euo pipefail
           mkdir -p decompiled-source report
