@@ -23,7 +23,7 @@ permissions:
 jobs:
   inventory:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Download the selected release asset
         env:
@@ -36,66 +36,149 @@ jobs:
           test -s "input/$ASSET"
           ls -lh "input/$ASSET"
 
-      - name: Inspect archive without extracting executable code
+      - name: Full archive inventory and Android readiness audit
         env:
           ASSET: ${{ github.event.inputs.asset_name || 'FG_070820.zip' }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, zipfile
+          import csv, hashlib, json, os, re, zipfile
+          from collections import Counter
           from pathlib import Path
 
           archive = Path("input") / os.environ["ASSET"]
           if not zipfile.is_zipfile(archive):
               raise SystemExit("The selected release asset is not a ZIP archive.")
 
-          wanted = {
+          all_entries = []
+          roots = Counter()
+          extensions = Counter()
+          categories = Counter()
+          android_candidates = []
+          managed_candidates = []
+          unity_version_candidates = []
+          key_names = {
               "GameAssembly.dll", "global-metadata.dat", "UnityPlayer.dll",
-              "Assembly-CSharp.dll"
+              "Assembly-CSharp.dll", "globalgamemanagers", "boot.config",
+              "libil2cpp.so", "libunity.so"
           }
-          rows = []
+          digest = hashlib.sha256()
+
           with zipfile.ZipFile(archive) as z:
               bad = z.testzip()
               if bad:
                   raise SystemExit(f"ZIP integrity check failed at: {bad}")
-              for info in z.infolist():
-                  if info.is_dir():
-                      continue
-                  name = info.filename
-                  base = name.replace("\\", "/").rsplit("/", 1)[-1]
-                  if (base in wanted or "il2cpp_data" in name.lower()
-                      or "managed" in name.lower()
-                      or "fallguys_data" in name.lower()):
-                      rows.append({
-                          "path": name,
-                          "size": info.file_size,
-                          "matched": base in wanted
+
+              infos = [i for i in z.infolist() if not i.is_dir()]
+              for info in infos:
+                  name = info.filename.replace("\\", "/")
+                  base = name.rsplit("/", 1)[-1]
+                  ext = Path(base).suffix.lower() or "[no extension]"
+                  root = name.split("/", 1)[0]
+                  low = name.lower()
+                  roots[root] += 1
+                  extensions[ext] += 1
+
+                  if "il2cpp_data" in low:
+                      categories["il2cpp_data"] += 1
+                  if "managed" in low or base.lower() in {
+                      "assembly-csharp.dll", "mscorlib.dll", "system.dll"
+                  }:
+                      categories["managed_or_managed_named"] += 1
+                      managed_candidates.append(name)
+                  if "sharedassets" in low or ext in {".assets", ".resource", ".resS".lower()}:
+                      categories["unity_asset_files"] += 1
+                  if "streamingassets" in low or "assetbundle" in low or ext == ".bundle":
+                      categories["bundles_or_streaming"] += 1
+
+                  if (base in key_names or low.endswith((".apk", ".aab", ".obb"))
+                      or "/arm64-v8a/" in low or "/armeabi-v7a/" in low
+                      or "/x86_64/" in low or base.lower() in {"libil2cpp.so", "libunity.so"}):
+                      android_candidates.append({
+                          "path": name, "size": info.file_size
                       })
 
-          digest = hashlib.sha256()
+                  all_entries.append({
+                      "path": name,
+                      "size": info.file_size,
+                      "extension": ext,
+                      "root": root
+                  })
+
+              # Read only small metadata/config files to identify the Unity version.
+              for info in infos:
+                  base = info.filename.replace("\\", "/").rsplit("/", 1)[-1].lower()
+                  if base in {"globalgamemanagers", "boot.config"} and info.file_size <= 64 * 1024 * 1024:
+                      data = z.read(info)
+                      text = data.decode("latin-1", errors="ignore")
+                      found = sorted(set(re.findall(r"20\d{2}\.\d+\.\d+[a-z]\d+", text)))
+                      if found:
+                          unity_version_candidates.extend(
+                              {"file": info.filename, "version": v} for v in found
+                          )
+
           with archive.open("rb") as stream:
               for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
                   digest.update(chunk)
 
-          report = {
+          summary = {
               "archive": archive.name,
               "archive_size": archive.stat().st_size,
               "sha256": digest.hexdigest(),
               "zip_integrity": "ok",
-              "matched_entries": rows,
-              "entry_count": len(rows)
+              "file_count": len(all_entries),
+              "top_level_roots": roots.most_common(),
+              "extension_counts": extensions.most_common(),
+              "categories": dict(categories),
+              "android_candidate_count": len(android_candidates),
+              "android_candidates": android_candidates,
+              "managed_candidate_count": len(managed_candidates),
+              "managed_candidates": managed_candidates,
+              "unity_version_candidates": unity_version_candidates,
+              "full_inventory": all_entries
           }
-          Path("report/inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-          with Path("report/inventory.txt").open("w", encoding="utf-8") as f:
-              f.write(f"Archive: {report['archive']}\nZIP integrity: OK\nMatched entries: {len(rows)}\n")
-              f.write(f"SHA-256: {report['sha256']}\n\n")
-              for row in rows:
-                  f.write(f"{row['size']:>12}  {row['path']}\n")
-          print(Path("report/inventory.txt").read_text())
+
+          Path("report/inventory-full.json").write_text(
+              json.dumps(summary, indent=2), encoding="utf-8"
+          )
+          with Path("report/inventory-full.csv").open("w", newline="", encoding="utf-8") as f:
+              writer = csv.DictWriter(f, fieldnames=["path", "size", "extension", "root"])
+              writer.writeheader()
+              writer.writerows(all_entries)
+
+          has_android_native = any(
+              x["path"].lower().endswith(("/libil2cpp.so", "/libunity.so"))
+              or "/arm64-v8a/" in x["path"].lower()
+              or "/armeabi-v7a/" in x["path"].lower()
+              for x in android_candidates
+          )
+          lines = [
+              f"Archive: {archive.name}",
+              f"ZIP integrity: OK",
+              f"Files inventoried: {len(all_entries)}",
+              f"SHA-256: {digest.hexdigest()}",
+              "",
+              "Top-level folders:",
+              *[f"  {name}: {count} files" for name, count in roots.most_common()],
+              "",
+              "Android native/build candidates:",
+              *([f"  {x['size']:>12}  {x['path']}" for x in android_candidates] or ["  NONE FOUND"]),
+              "",
+              "Managed-code candidates:",
+              *([f"  {x}" for x in managed_candidates] or ["  NONE FOUND"]),
+              "",
+              "Unity version strings:",
+              *([f"  {x['version']} in {x['file']}" for x in unity_version_candidates] or ["  NOT IDENTIFIED"]),
+              "",
+              "Android native payload present: " + ("YES" if has_android_native else "NO"),
+              "Note: Windows IL2CPP binaries are not Android binaries; this audit does not convert or execute them."
+          ]
+          Path("report/android-readiness.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
           PY
 
-      - name: Upload inventory report
+      - name: Upload complete inventory and Android audit
         uses: actions/upload-artifact@v4
         with:
-          name: fall-guys-build-inventory
+          name: fall-guys-android-readiness
           path: report/
           if-no-files-found: error
