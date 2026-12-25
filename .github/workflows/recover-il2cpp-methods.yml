@@ -53,9 +53,9 @@ jobs:
       - name: Download and verify original Windows game
         shell: pwsh
         env:
-          GH_TOKEN: \${{ github.token }}
-          TAG: \${{ inputs.release_tag || 'Fun' }}
-          ASSET: \${{ inputs.asset_name || 'FG_070820.zip' }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || 'Fun' }}
+          ASSET: ${{ inputs.asset_name || 'FG_070820.zip' }}
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force input, game, cpp2il-bin, cpp2il-output, report | Out-Null
