@@ -92,3 +92,8 @@ The static quality audit found 3,325 of 9,425 C# files contain decompiler marker
 ## Unity 2019-compatible source output
 
 The second ILSpy run successfully generated C# 7.3 output matching the original Unity 2019.3 language level. The current pipeline is being refined to bundle the recovered reference DLLs with the C# projects so their generated references remain resolvable. See [the source extraction notes](docs/DECOMPILED_CSHARP_SOURCE.md).
+
+
+## Low-level gameplay method dump
+
+A full Cpp2IL ISIL dump has been generated with native disassembly and intermediate instructions for 11,166 method/type text files. It is being indexed for the gameplay-critical methods so remaining decompiler placeholders can be resolved from instruction-level evidence. See [the ISIL report](docs/CPP2IL_ISIL_METHOD_DUMP.md).
