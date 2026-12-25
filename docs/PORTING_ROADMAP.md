@@ -77,3 +77,7 @@ The concrete Android configuration, device adaptation, rendering/performance wor
 ## Legacy asset reconstruction map
 
 The archive's confirmed asset groups, named Wwise audio banks, system-to-evidence matrix, implementation work breakdown, and completion definition are recorded in [docs/LEGACY_ASSET_MAP.md](LEGACY_ASSET_MAP.md). This is an evidence-based reconstruction blueprint; it does not claim a playable build or bypass the missing-source gate.
+
+## Original Season 1 round roster
+
+The verified launch-era 2020 roster contains 25 rounds: 9 Race, 5 Survival, 7 Team, and 4 Final. The round-by-round implementation checklist and source distinction from the later 2022 Free for All Season 1 are in [docs/SEASON_1_ROUND_ROSTER.md](SEASON_1_ROUND_ROSTER.md).
