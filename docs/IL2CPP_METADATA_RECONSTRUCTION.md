@@ -43,3 +43,14 @@ The generated report recorded:
 A focused manual inspection of the image table identified MT.FGClient.dll with 878 type definitions and Assembly-CSharp.dll with 129. The MT.FGClient metadata includes game-client types such as GameStateEvents, ClientGameOverlayViewModel, ClientQualificationOverlayViewModel, PlayerUtils, MainMenuViewModel, Prefab_UI_Lobby, Prefab_UI_Round_Reveal_Carousel, MatchmakingService and GamefuelContentService. These are concrete code-navigation leads, not recovered executable method bodies.
 
 The assembly-aware [game-client metadata index](GAME_CLIENT_IL2CPP_INDEX.md) now separates those game assemblies from Unity/.NET framework assemblies and maps method signatures to native RVAs.
+
+
+## Assembly-aware follow-up index (2026-12-25)
+
+A second analysis of dump.cs successfully generated [fall-guys-game-client-code-index](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794637295/artifacts/17851844401). It records 102 image/assembly records, 14,038 type declarations and 98,492 method RVA entries. Across the selected client assemblies it indexed 1,238 types, including 852 gameplay-related type candidates and 6,298 associated method entries.
+
+Selected assembly counts: MT.FGClient.dll 629 types; Assembly-CSharp-firstpass.dll 405; Assembly-CSharp.dll 129; FallGuys.Player.Protocol.Client.dll 60; FallGuys.Gateway.Protocol.Client.dll 13; FallGuys.GeneratedProtocol.dll 2.
+
+The most important discovery is MT.FGClient.dll's ClientGameManager (130 method declarations, 127 native RVAs). Its metadata names methods for starting/ending rounds, handling round results, spawning players, setting team scores, setting up gameplay cameras, toggling controller input/grabbing, and pausing/stepping physics. ClientGameOverlayViewModel contains 141 methods and covers in-game HUD state. See [the focused game-client index](GAME_CLIENT_IL2CPP_INDEX.md).
+
+Counts differ from the first raw-dump summary because the assembly-aware parser counts method declarations within method sections, while the first summary counts raw RVA/offset comment markers across the dump. The assembly-aware count is the more useful measure for navigation.
