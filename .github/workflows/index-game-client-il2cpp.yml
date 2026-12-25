@@ -1,0 +1,62 @@
+name: Index Fall Guys game-client IL2CPP metadata
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/index-game-client-il2cpp.yml"
+      - "tools/analyze_il2cpp_game_client.py"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the IL2CPP metadata artifact"
+        required: true
+        default: "51794109469"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-game-client-il2cpp-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout game-client metadata analyzer
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/analyze_il2cpp_game_client.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download verified IL2CPP metadata artifact
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51794109469' }}
+        run: |
+          set -euo pipefail
+          mkdir -p il2cpp-artifact report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-il2cpp-metadata-reconstruction --dir il2cpp-artifact
+          test -s il2cpp-artifact/il2cpp-output/dump.cs
+
+      - name: Build assembly-aware game-client and method index
+        run: |
+          set -euo pipefail
+          python3 tools/analyze_il2cpp_game_client.py il2cpp-artifact report
+          test -s report/game-client-index-summary.json
+          test -s report/game-client-type-index.csv
+          test -s report/game-client-method-rva-index.csv
+
+      - name: Upload focused game-client code index
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-game-client-code-index
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
