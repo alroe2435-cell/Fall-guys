@@ -1,0 +1,114 @@
+name: Validate recovered Fall Guys C# assemblies
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/validate-recovered-csharp-build.yml"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the portable C# bundle"
+        required: true
+        default: "51795829595"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-recovered-csharp-build-audit
+  cancel-in-progress: false
+
+jobs:
+  compile-check:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Download portable C# source bundle
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.source_run_id || '51795829595' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force bundle, report | Out-Null
+          gh run download $env:SOURCE_RUN_ID --repo $env:GITHUB_REPOSITORY --name fall-guys-decompiled-csharp-source --dir bundle
+          if (!(Test-Path bundle/decompiled-source/MT.FGClient/MT.FGClient.csproj)) { throw "MT.FGClient project missing." }
+          if (!(Test-Path bundle/cpp2il-artifact/cpp2il-output/UnityEngine.CoreModule.dll)) { throw "Recovered Unity reference assemblies missing." }
+
+      - name: Install .NET SDK and .NET Framework 4.0 reference assemblies
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Prepare recovered projects as library builds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $props = @'
+          <Project>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net40" Version="1.0.3" PrivateAssets="All" />
+            </ItemGroup>
+          </Project>
+          '@
+          Set-Content -Path bundle/Directory.Build.props -Value $props -Encoding UTF8
+          Get-ChildItem bundle/decompiled-source -Recurse -Filter *.csproj | ForEach-Object {
+            $content = Get-Content $_.FullName -Raw
+            $content = $content.Replace("<OutputType>Exe</OutputType>", "<OutputType>Library</OutputType>")
+            Set-Content -Path $_.FullName -Value $content -Encoding UTF8
+          }
+          dotnet --info | Set-Content report/dotnet-info.txt
+
+      - name: Compile-check core gameplay and protocol assemblies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $names = @(
+            "TheMultiplayerGuys.FGCommon",
+            "MT.FGClient",
+            "Assembly-CSharp",
+            "Assembly-CSharp-firstpass",
+            "FallGuys.Player.Protocol.Client",
+            "FallGuys.Gateway.Protocol.Client",
+            "FallGuys.GeneratedProtocol",
+            "Catapult.ClientSdk",
+            "Catapult.Protocol"
+          )
+          $results = @()
+          foreach ($name in $names) {
+            $project = "bundle/decompiled-source/$name/$name.csproj"
+            $log = "report/$name-build.log"
+            if (!(Test-Path $project)) {
+              $results += [pscustomobject]@{Assembly=$name;Restore="missing";Build="missing"}
+              continue
+            }
+            dotnet restore $project -p:RestoreIgnoreFailedSources=true *> $log
+            $restore = $LASTEXITCODE
+            if ($restore -eq 0) {
+              dotnet build $project --no-restore -c Release -v minimal *> $log
+              $build = $LASTEXITCODE
+            } else {
+              $build = -1
+            }
+            $results += [pscustomobject]@{Assembly=$name;Restore=$restore;Build=$build}
+          }
+          $results | Export-Csv report/compile-check-results.csv -NoTypeInformation
+          $success = @($results | Where-Object Build -eq 0).Count
+          $fail = @($results | Where-Object Build -ne 0).Count
+          "Projects attempted: $($results.Count)" | Set-Content report/compile-check-summary.txt
+          "Build successes: $success" | Add-Content report/compile-check-summary.txt
+          "Build failures or skips: $fail" | Add-Content report/compile-check-summary.txt
+          $results | Format-Table -AutoSize | Out-String | Add-Content report/compile-check-summary.txt
+
+      - name: Upload compile diagnostics only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-recovered-csharp-build-audit
+          path: report/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
