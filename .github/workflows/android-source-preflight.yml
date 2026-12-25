@@ -1,0 +1,124 @@
+name: Android Source Preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag containing the supplied Windows archive"
+        required: true
+        default: "Fun"
+      asset_name:
+        description: "Exact release asset filename"
+        required: true
+        default: "FG_070820.zip"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-source-preflight-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    name: Check Android port prerequisites
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download the exact release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p input report
+          gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --pattern "$ASSET_NAME" --dir input
+          test -s "input/$ASSET_NAME"
+          sha256sum "input/$ASSET_NAME" | tee report/archive-sha256.txt
+
+      - name: Inspect archive structure without executing binaries
+        env:
+          ARCHIVE: input/${{ inputs.asset_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, zipfile
+          from pathlib import PurePosixPath
+
+          archive = os.environ["ARCHIVE"]
+          report_dir = "report"
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP integrity failure: {bad}")
+              names = [n for n in z.namelist() if not n.endswith("/")]
+              lower = [n.lower() for n in names]
+
+          def has_prefix(prefix):
+              p = prefix.lower().rstrip("/") + "/"
+              return any(n.startswith(p) for n in lower)
+
+          unity_project = {
+              "Assets/": has_prefix("Assets"),
+              "ProjectSettings/": has_prefix("ProjectSettings"),
+              "Packages/manifest.json": any(n == "packages/manifest.json" for n in lower),
+          }
+          source_files = [n for n in names if n.lower().endswith(".cs")]
+          android_libs = [n for n in names if n.lower().endswith(".so") and
+                          ("android" in n.lower() or "/arm64-v8a/" in n.lower() or "/armeabi-v7a/" in n.lower())]
+          abi = {
+              "arm64-v8a": any("arm64-v8a" in n.lower() for n in android_libs),
+              "armeabi-v7a": any("armeabi-v7a" in n.lower() for n in android_libs),
+          }
+          windows_player = any(n.lower().endswith("gameassembly.dll") for n in names) and any(
+              n.lower().endswith("unityplayer.dll") for n in names)
+          result = {
+              "archive": os.path.basename(archive),
+              "zip_integrity": "PASS",
+              "file_count": len(names),
+              "unity_project_markers": unity_project,
+              "csharp_source_file_count": len(source_files),
+              "android_native_library_count": len(android_libs),
+              "android_abis": abi,
+              "windows_il2cpp_player_detected": windows_player,
+              "android_source_ready": all(unity_project.values()) and bool(source_files) and all(abi.values()),
+              "limitations": [
+                  "This is a structural preflight only; it does not decompile, execute, or modify game binaries.",
+                  "A passing structural check does not prove that the project builds or runs.",
+                  "Backend/server source and credentials must be supplied and authorized separately."
+              ]
+          }
+          with open(f"{report_dir}/android-source-preflight.json", "w") as f:
+              json.dump(result, f, indent=2)
+          lines = [
+              "# Android source preflight",
+              "",
+              f"- ZIP integrity: **{result['zip_integrity']}**",
+              f"- Files: **{len(names)}**",
+              f"- Unity project markers: `{json.dumps(unity_project)}`",
+              f"- C# source files: **{len(source_files)}**",
+              f"- Android native libraries: **{len(android_libs)}**",
+              f"- Android ABIs: `{json.dumps(abi)}`",
+              f"- Windows IL2CPP player detected: **{windows_player}**",
+              f"- Android source-ready structural gate: **{'PASS' if result['android_source_ready'] else 'BLOCKED'}**",
+              "",
+              "## Required next input",
+              "Supply an authorized editable Unity project (Assets, ProjectSettings, Packages and source) with Android build support for both arm64-v8a and armeabi-v7a. This report does not claim a build or runtime test.",
+              "",
+              "## Scope",
+              *[f"- {x}" for x in result["limitations"]],
+              ""
+          ]
+          with open(f"{report_dir}/ANDROID-SOURCE-PREFLIGHT.md", "w") as f:
+              f.write("\n".join(lines))
+          print("\n".join(lines))
+          PY
+
+      - name: Upload preflight report
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-source-preflight
+          path: report/
+          if-no-files-found: error
+          retention-days: 90
