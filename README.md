@@ -82,3 +82,8 @@ The whole-project scan has indexed 652 prefabs, 23,431 prefab GameObjects, 52,89
 ## Decompiled source milestone
 
 The verified pipeline generated 9,425 C# files across all 102 recovered assemblies (2.4 million lines). The core game assemblies include MT.FGClient and TheMultiplayerGuys.FGCommon, with recovered character-controller, movement, physics, network and game-session classes. [Download the decompiled C# artifact](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794968399/artifacts/17852391113) and review [the accuracy notes](docs/DECOMPILED_CSHARP_SOURCE.md) and [core gameplay map](docs/CORE_GAMEPLAY_CODE_MAP.md). This is approximate decompiled code, not the original source project.
+
+
+## Decompiled-code quality and critical-method follow-up
+
+The static quality audit found 3,325 of 9,425 C# files contain decompiler markers; this is why the recovered source is not yet treated as build-ready. The highest-risk files include ClientGameManager, FallGuysCharacterController, MotorAgent and MotorFunctionMovement. See [the quality audit](docs/DECOMPILED_CODE_QUALITY.md) and [the core gameplay code map](docs/CORE_GAMEPLAY_CODE_MAP.md).
