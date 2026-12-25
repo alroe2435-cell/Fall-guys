@@ -69,3 +69,7 @@ The automatic [Android Source Preflight run #1](https://github.com/alroe2435-cel
 The exact archive hash matched the earlier inventory: `8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874`. The report artifact is [available from run #1](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51782785762).
 
 **Next dependency:** an authorized editable Unity project with its source and Android build support for both ABIs. Until that input exists, producing an APK from this Windows-only IL2CPP archive would be misleading. This preflight is read-only; it does not execute, decompile, or modify protected binaries, and a successful workflow run is not a game build or runtime acceptance.
+
+## Android implementation specification
+
+The concrete Android configuration, device adaptation, rendering/performance work, and acceptance sequence are recorded in [docs/ANDROID_PORT_SPEC.md](ANDROID_PORT_SPEC.md). It is a preparation specification, not evidence of an Android build. Unity 2019.3 supports ARMv7 and ARM64 in principle, but each game's plugins and assets still require validation against the actual authorized project.
