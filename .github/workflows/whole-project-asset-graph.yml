@@ -55,6 +55,9 @@ jobs:
           test -s report/prefab-hierarchy.csv
           test -s report/prefab-component-inventory.csv
           test -s report/ui-prefab-deep-index.csv
+          test -s report/prefab-script-class-map.csv
+          test -s report/scene-script-class-map.csv
+          test -s report/script-class-identifier-map.csv
 
       - name: Upload complete asset graph
         uses: actions/upload-artifact@v4
