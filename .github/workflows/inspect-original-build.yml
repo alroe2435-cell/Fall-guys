@@ -1,0 +1,88 @@
+name: Inspect original Fall Guys build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Private release tag containing your game archive"
+        required: true
+        type: string
+      asset_name:
+        description: "Exact ZIP asset filename attached to that release"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the selected release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          ASSET: ${{ inputs.asset_name }}
+        run: |
+          mkdir -p input report
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir input
+          test -s "input/$ASSET"
+
+      - name: Inspect archive without extracting executable code
+        env:
+          ASSET: ${{ inputs.asset_name }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+
+          archive = Path("input") / os.environ["ASSET"]
+          if not zipfile.is_zipfile(archive):
+              raise SystemExit("The selected release asset is not a ZIP archive.")
+
+          wanted = {
+              "GameAssembly.dll", "global-metadata.dat", "UnityPlayer.dll",
+              "Assembly-CSharp.dll", "UnityPlayer.dll"
+          }
+          rows = []
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP integrity check failed at: {bad}")
+              for info in z.infolist():
+                  if info.is_dir():
+                      continue
+                  name = info.filename
+                  base = name.replace("\\", "/").rsplit("/", 1)[-1]
+                  if base in wanted or "il2cpp_data" in name.lower() or "managed" in name.lower() or "fallguys_data" in name.lower():
+                      rows.append({
+                          "path": name,
+                          "size": info.file_size,
+                          "matched": base in wanted
+                      })
+
+          report = {
+              "archive": archive.name,
+              "archive_size": archive.stat().st_size,
+              "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+              "zip_integrity": "ok",
+              "matched_entries": rows,
+              "entry_count": len(rows)
+          }
+          Path("report/inventory.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+          with Path("report/inventory.txt").open("w", encoding="utf-8") as f:
+              f.write(f"Archive: {report['archive']}\nZIP integrity: OK\nMatched entries: {len(rows)}\n")
+              f.write(f"SHA-256: {report['sha256']}\n\n")
+              for row in rows:
+                  f.write(f"{row['size']:>12}  {row['path']}\n")
+          print(Path("report/inventory.txt").read_text())
+          PY
+
+      - name: Upload inventory report
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-build-inventory
+          path: report/
+          if-no-files-found: error
