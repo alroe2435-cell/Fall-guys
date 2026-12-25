@@ -1,0 +1,71 @@
+name: Correlate Unity scripts with recovered IL2CPP types
+
+on:
+  workflow_dispatch:
+    inputs:
+      workspace_run_id:
+        description: "Successful unified reconstruction workspace run"
+        required: true
+        default: "51796559237"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-script-crosswalk
+  cancel-in-progress: false
+
+jobs:
+  correlate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download unified reconstruction workspace
+        env:
+          GH_TOKEN: \${{ github.token }}
+          RUN_ID: \${{ inputs.workspace_run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-full-reconstruction-workspace --dir workspace
+          test -d workspace/UnityProject/Assets
+          test -d workspace/RecoveredCSharp
+
+      - name: Correlate serialized script GUIDs with recovered types
+        run: |
+          set -euo pipefail
+          python3 tools/unity_script_crosswalk.py \
+            --unity workspace/UnityProject \
+            --csharp workspace/RecoveredCSharp \
+            --out report/script-crosswalk
+
+      - name: Write evidence and next-step documentation
+        run: |
+          set -euo pipefail
+          cat > report/script-crosswalk/README.md <<'EOF'
+          # Unity script GUID to recovered type crosswalk
+
+          This report joins MonoBehaviour script GUID references in exported Unity scenes/prefabs to AssetRipper script paths and candidate recovered C# types.
+
+          It is an evidence index, not a verified source reconstruction. Decompiled C# remains approximate. Do not edit a script based only on a class-name match; inspect the serialized component, matching type, method-level IL/ISIL, and runtime behavior.
+
+          ## Outputs
+          - unity-monobehaviour-script-crosswalk.csv: one row per serialized MonoBehaviour reference.
+          - script-guid-usage.csv: script GUID frequency and asset path.
+          - script-crosswalk-summary.json: counts and limitations.
+
+          ## Next gate
+          Prioritize rows tied to player controller, motor, physics, round objective, obstacles, menu/HUD and lobby prefabs. For each critical script, compare serialized fields, recovered method signatures and IL/ISIL before implementing a buildable replacement.
+          EOF
+
+      - name: Upload script crosswalk
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-unity-script-crosswalk
+          path: report/script-crosswalk/
+          if-no-files-found: error
+          retention-days: 30
