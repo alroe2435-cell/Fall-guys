@@ -17,3 +17,25 @@ The workflow decompiles all recovered assemblies from the supplied verified arch
 ## Workflow status
 
 The C# conversion workflow is now configured to process every recovered DLL using pinned ILSpy 11.3.0.10298 on an Ubuntu runner and to publish a source inventory alongside the decompiled projects. Because the repository is public, its Actions artifact is also publicly downloadable; redistribute the recovered source only if you have the necessary rights.
+
+
+## Verified C# output (2026-12-25)
+
+The all-assembly ILSpy run completed successfully: [run #51794968399](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794968399), artifact [fall-guys-decompiled-csharp-source](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51794968399/artifacts/17852391113) (14,463,227 bytes; retained until 2027-01-24).
+
+Inventory results:
+- 102 of 102 recovered assemblies processed;
+- 9,425 C# source files;
+- 2,428,611 source lines;
+- 78,507,944 bytes of C# text;
+- approximately 13,666 type declarations.
+
+Priority game-code assemblies:
+- TheMultiplayerGuys.FGCommon: 1,313 C# files;
+- MT.FGClient: 373 C# files;
+- Assembly-CSharp-firstpass: 371 C# files;
+- Assembly-CSharp: 48 C# files;
+- FallGuys.Player.Protocol.Client: 61 C# files;
+- FallGuys.Gateway.Protocol.Client: 14 C# files.
+
+The output includes concrete player/physics code such as FallGuysCharacterController, FallGuysCharacterControllerInput, MotorAgent, MotorFunctionMovement, MotorFunctionJump, MotorFunctionDive, MotorFunctionGrab, MotorFunctionRagdoll, PhysicsManager, PhysicsSimulator, GameManager and GameSession. See [the core gameplay code map](CORE_GAMEPLAY_CODE_MAP.md).
