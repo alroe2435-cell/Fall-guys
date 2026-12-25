@@ -82,3 +82,13 @@ The extraction recovered **zero editable C# source files**. IL2CPP gameplay logi
 ## Current status
 
 **No playable build exists in this repository yet.** Asset reconstruction has succeeded, but the project still lacks editable gameplay source and the backend/server implementation. No Android, iOS, Web, or PC runtime build has been tested. The scene/prefab integrity audit is now complete: all 46 scene YAML files pass structural checks, all 7,327 asset GUIDs resolve after excluding Unity built-ins, and all 37,487 script-reference occurrences resolve. The deep audit now also inventories all 652 prefabs, identifies UI-related prefab candidates, and extracts Unity project/render/lighting settings into machine-readable evidence. The Season 1 map distinguishes scene-name matches from asset-only and CMS/localization-only leads; none of these filename-level hits proves playable round logic. The next engineering gate is to correlate CMS round IDs, scene/prefab dependency graphs and objective configuration, then determine what gameplay behavior can be reconstructed lawfully and validated at runtime. See [the scene integrity report](EXTRACTED_UNITY_PROJECT.md) and [the Season 1 mapping](SEASON_1_ASSET_MAPPING.md). Preserve the exact original archive and hashes; do not substitute a clone or mark a platform ready based on successful extraction alone.
+
+
+## Expanded reconstruction pipelines (added 2026-12-25)
+
+Two additional cloud workflows have been added on main:
+
+- [Whole-project prefab/dependency graph](.github/workflows/whole-project-asset-graph.yml): scans all serialized project assets, builds GUID dependency edges, maps MonoBehaviour script GUIDs, reconstructs prefab GameObject/Transform parent links and component inventories, and creates a dedicated UI-prefab index. The first run is pending validation.
+- [IL2CPP metadata reconstruction](.github/workflows/extract-il2cpp-metadata.yml): reopens the SHA-256-verified original Windows archive and runs pinned Il2CppDumper v6.7.46 against GameAssembly.dll and global-metadata.dat. It aims to produce dump.cs, DummyDll metadata shells, native offsets, string literals and a gameplay-type index. Its first run is pending validation.
+
+These pipelines are intended to provide the broadest safe static reconstruction available from the supplied archive. They do not restore the original editable C# source or prove recovered method behavior. Any output must be checked against the actual artifact and logs before it is treated as a successful recovery.
