@@ -129,9 +129,12 @@ jobs:
           groups = {
               "scenes": [p for p in files if p.suffix.lower() == ".unity"],
               "prefabs": [p for p in files if p.suffix.lower() == ".prefab"],
-              "models": [p for p in files if p.suffix.lower() in {".fbx", ".obj", ".dae", ".blend"}],
-              "textures": [p for p in files if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".tga", ".dds", ".psd", ".exr", ".tif"}],
-              "audio": [p for p in files if p.suffix.lower() in {".wav", ".ogg", ".mp3", ".aiff", ".flac"}],
+              "external_model_files": [p for p in files if p.suffix.lower() in {".fbx", ".obj", ".dae", ".blend"}],
+              "mesh_assets": [p for p in files if p.parent.name == "Mesh"],
+              "textures": [p for p in files if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".tga", ".dds", ".psd", ".exr", ".tif", ".texture2d"}],
+              "audio": [p for p in files if p.suffix.lower() in {".wav", ".ogg", ".mp3", ".aiff", ".flac", ".bank"}],
+              "audio_banks": [p for p in files if p.suffix.lower() == ".bank"],
+              "unity_texture_objects": [p for p in files if p.suffix.lower() == ".texture2d"],
               "animations": [p for p in files if p.suffix.lower() in {".anim", ".controller", ".overridecontroller"}],
               "materials": [p for p in files if p.suffix.lower() == ".mat"],
               "scripts": [p for p in files if p.suffix.lower() == ".cs"],
@@ -165,6 +168,9 @@ jobs:
               f"- AssetRipper: **{report['asset_ripper_version']}**",
               f"- Unity project version: **{report['unity_project_version']}**",
               f"- Recovered asset files: **{len(files)}**",
+              f"- Unity mesh asset records: **{len(groups['mesh_assets'])}**",
+              f"- Audio bank files: **{len(groups['audio_banks'])}**",
+              f"- Unity Texture2D object files: **{len(groups['unity_texture_objects'])}**",
               "",
               "## Recovered content categories",
               *[f"- {k}: {v}" for k, v in report["recovered_categories"].items()],
@@ -187,7 +193,17 @@ jobs:
             kill "$(cat tool/assetripper.pid)" 2>/dev/null || true
           fi
 
-      - name: Upload extraction diagnostics only
+      - name: Upload reconstructed Unity asset project
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-reconstructed-unity-project
+          path: extracted/UnityProject/ExportedProject/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 1
+
+      - name: Upload extraction diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
