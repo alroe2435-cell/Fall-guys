@@ -69,6 +69,12 @@ Project Kudo publicly announced OG Fall Guys targets for PC, iOS, Android and br
 
 See [Project Kudo evidence and comparison](PROJECT_KUDO_COMPARISON.md).
 
+## Verified extraction milestone (2026-12-25)
+
+AssetRipper 2.0.0 successfully reconstructed a Unity 2019.3.14f1 asset project from the exact release archive. The exported project passed structural checks and contains 14,705 Assets files, 46 scenes, 652 prefabs, 3,376 mesh asset records, 1,464 texture exports/Texture2D objects, 50 audio banks, 231 animation/controller files, 685 materials, 116 shaders, and 52 assembly DLLs. The 1.71 GB reconstructed project is available as the Actions artifact linked in [the extraction report](EXTRACTED_UNITY_PROJECT.md).
+
+The extraction recovered **zero editable C# source files**. IL2CPP gameplay logic was not decompiled; exported assemblies are not original editable source. AssetRipper also logged MonoBehaviour layout mismatches for CinemachineShot and an invalid PS4PluginManager script ID, so some component data is incomplete.
+
 ## Current status
 
-**No playable build exists in this repository yet.** The existing workflows are archive/source audits, not game compilation or runtime testing. The immediate blocker is the absence of an authorized editable source/project or equivalent platform development materials. Preserve the original archive and all its hashes; do not fabricate source, substitute a clone, or mark a platform ready based on file-name matches.
+**No playable build exists in this repository yet.** Asset reconstruction has succeeded, but the project still lacks editable gameplay source and the backend/server implementation. No Android, iOS, Web, or PC runtime build has been tested. The next engineering work is a full scene/prefab/dependency audit and a precise Season 1 content map, followed by reconstruction of missing gameplay/service logic. Preserve the exact original archive and hashes; do not substitute a clone or mark a platform ready based on successful extraction alone.
