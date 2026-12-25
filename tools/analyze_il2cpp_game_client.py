@@ -101,7 +101,7 @@ assembly_counts={}
 for a in images:
     assembly_counts[a["assembly"]]=sum(1 for r in type_rows if r["assembly"]==a["assembly"])
 focus_summary={a:assembly_counts.get(a,0) for a in sorted(focus_assemblies)}
-high_value_terms=re.compile(r"ClientGameOverlayViewModel|ClientQualificationOverlayViewModel|GameStateEvents|PlayerUtils|PlayerController|FallGuy|Round|Episode|Matchmaking|MainMenu|Prefab_UI_Lobby|Prefab_UI_Round|GamefuelContent|CharacterCustomiser|Physics|Movement|Camera|Spawn",re.I)
+high_value_terms=re.compile(r"ClientGameManager|ClientGameState|GameManager|ClientGameOverlayViewModel|ClientQualificationOverlayViewModel|GameStateEvents|PlayerUtils|PlayerController|FallGuy|Round|Episode|Matchmaking|MainMenu|Prefab_UI_Lobby|Prefab_UI_Round|GamefuelContent|CharacterCustomiser|Physics|Movement|Camera|Spawn",re.I)
 high_value=[r for r in gameplay if high_value_terms.search(r["type_name"])]
 summary={
  "status":"ASSEMBLY_AWARE_IL2CPP_GAME_CLIENT_INDEX_COMPLETE",
