@@ -1,31 +1,55 @@
-# Fall Guys — Season 1 Legacy Port
+# Fall Guys — Season 1 Legacy, shared multi-platform project
 
-## Project target
-The intended game version for this project is **Fall Guys Season 1 Legacy**. Season 2 is not the target.
+## Target and fidelity rule
 
-The release archive `FG_070820.zip` is the currently audited input. The Season 1 Legacy designation is the project's target/version identification supplied for this work; the automated path-based archive audit does **not** independently prove the archive's season.
+The target is the **original 2020 Fall Guys: Ultimate Knockout Season 1**, not the later 2022 free-to-play relaunch that reused the Season 1 label.
+
+The required targets are developed together from one shared gameplay/source baseline wherever technically possible:
+- Android
+- iOS
+- Web / browser
+- PC
+
+Each platform may have its own build configuration, rendering/input adaptation, and packaging layer, but gameplay rules, movement, physics, round flow, UI state, assets, and online behavior must remain aligned. Platform-specific builds must identify the same source revision and game-content revision. Do not make Android the only active implementation and postpone the other targets.
+
+**One-to-one fidelity is the acceptance target.** A visually similar clone, partial prototype, or replacement game is not an acceptable completion.
 
 ## Current verified input
+
 - Archive: `FG_070820.zip` from release tag `Fun`
 - ZIP integrity: passed
 - Files inventoried: 262
 - Unity version string found: `2019.3.14f1`
 - Build layout: Windows PC Unity IL2CPP
 - Identified Windows components include `FallGuys_client.exe`, `GameAssembly.dll`, and `UnityPlayer.dll`
+- Archive SHA-256: `8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874`
 
-## Current blockers
-The audited ZIP does not contain the original Unity project structure (`Assets/`, `ProjectSettings/`, `Packages/`) or original C# source. It also contains no Android, iOS, or Web build payload and no server/backend implementation.
+## Current source limitation
 
-A Windows IL2CPP executable and its metadata are not interchangeable with Android, iOS, or Web binaries. Renaming or repackaging them cannot produce native builds for those platforms.
+The audited ZIP does not contain an editable Unity project (`Assets/`, `ProjectSettings/`, `Packages/`), original C# source, Android/iOS/Web player payloads, or server/backend implementation.
 
-## Platform order and Android requirements
-Android is the first delivery target. The Android build must support both `arm64-v8a` (64-bit ARM) and `armeabi-v7a` (32-bit ARM). iOS, Web, and PC port builds begin only after Android passes the documented install, launch, gameplay, lifecycle, and network acceptance gate.
+A Windows IL2CPP executable and its metadata are not interchangeable with Android, iOS, or Web binaries. Renaming or repackaging them cannot create native builds for those platforms. The archive is valuable original-build evidence and content inventory, but it is not a ready-to-build multi-platform project.
 
-The later targets are iOS, Web, and PC, using a shared authorized source baseline where technically possible. Cross-play is a goal, not a verified feature.
+## Shared-source and release requirements
 
-See [the porting roadmap](docs/PORTING_ROADMAP.md) for the acceptance criteria and current blockers.
+1. Establish one authorized editable source baseline and record its exact revision, Unity version, dependencies, and content hashes.
+2. Build Android, iOS, Web, and PC from that shared baseline; isolate only platform-specific adapters and packaging.
+3. Add automated parity checks so all platform artifacts report the same game revision and shared content manifest.
+4. Verify the original Season 1 round roster, menu/settings flow, movement, physics, animations, obstacles, camera, audio, results, and online match flow against reliable references.
+5. Test each target on its real runtime: Android devices, iOS devices, supported browsers, and PC.
+6. Do not claim multiplayer/cross-play until the authorized server/client integration is implemented and tested.
 
-## Next required input
-To proceed with a genuine multi-platform port, provide the authorized original Unity project (at minimum its project settings and assets, plus the source/code and platform plugins the project requires), or obtain the corresponding authorized platform builds and development materials from the rights holder.
+## Current repository state
 
-The repository's GitHub Actions workflows currently perform archive inventory and platform-readiness checks. They do not build or execute the game.
+The GitHub Actions workflows perform read-only archive inventory and source/platform readiness checks. They do not currently compile or run a game. Current status is **source investigation and port preparation**, not a playable port.
+
+See:
+- [Porting roadmap](docs/PORTING_ROADMAP.md)
+- [Legacy asset evidence map](docs/LEGACY_ASSET_MAP.md)
+- [Original 2020 Season 1 round roster](docs/SEASON_1_ROUND_ROSTER.md)
+- [Android implementation requirements](docs/ANDROID_PORT_SPEC.md)
+- [Project Kudo public-evidence comparison](docs/PROJECT_KUDO_COMPARISON.md)
+
+## Next blocking dependency
+
+The immediate technical dependency is an authorized editable game source/project or equivalent authorized platform development package. Until that exists, the current Windows-only archive cannot honestly produce the requested one-to-one multi-platform game. No approximate clone will be substituted and labeled as the original.
