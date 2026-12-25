@@ -1,6 +1,11 @@
 name: Android Source Preflight
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/android-source-preflight.yml"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -29,8 +34,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          ASSET_NAME: ${{ inputs.asset_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'Fun' }}
+          ASSET_NAME: ${{ inputs.asset_name || 'FG_070820.zip' }}
         run: |
           set -euo pipefail
           mkdir -p input report
@@ -40,7 +45,7 @@ jobs:
 
       - name: Inspect archive structure without executing binaries
         env:
-          ARCHIVE: input/${{ inputs.asset_name }}
+          ARCHIVE: input/${{ inputs.asset_name || 'FG_070820.zip' }}
         run: |
           python3 - <<'PY'
           import json, os, zipfile
