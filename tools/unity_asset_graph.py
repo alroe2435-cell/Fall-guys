@@ -175,7 +175,8 @@ summary={
  "unresolved_dependency_occurrences":unresolved,"unity_builtin_reference_occurrences":builtin_refs,"script_reference_occurrences":len(script_rows),
  "unresolved_script_reference_occurrences":unresolved_scripts,
  "prefabs_analyzed":len(prefab_summaries),"prefab_gameobjects":len(prefab_hierarchy),
- "prefab_component_rows":len(prefab_components),"prefab_script_components":len(prefab_script_rows),\n "scene_script_components":len(scene_script_rows),"script_class_identifiers":sum(bool(r["editor_class_identifier"]) for r in all_class_rows),"ui_prefab_candidates":len(ui_rows),
+ "prefab_component_rows":len(prefab_components),"prefab_script_components":len(prefab_script_rows),
+ "scene_script_components":len(scene_script_rows),"script_class_identifiers":sum(bool(r["editor_class_identifier"]) for r in all_class_rows),"ui_prefab_candidates":len(ui_rows),
  "most_referenced_assets":[{"path":p,"references":n} for p,n in asset_edge_counts.most_common(100)],
  "most_referenced_scripts":[{"guid":g,"path":meta_guid.get(g,""),"references":n} for g,n in script_counts.most_common(100)],
  "limitations":[
