@@ -146,3 +146,8 @@ The recovered C# source contains original round/mechanic classes for See Saw, Ti
 ## Method-level round logic and instruction index completed (2026-12-25)
 
 The ISIL index now covers 98,492 method blocks, with 95,145 native disassemblies and 11.7 million intermediate instruction rows. It identified 12,039 gameplay candidates and 250 round-specific method candidates. Specific code now exists for hoop scoring/entry/exit, fake-door generation and serialization, egg retrieval/nest behavior, tail-tag chasing/fleeing and Block Party movement/jump/dive behavior. The next step is joining these methods to scene/prefab script identifiers so each of the 25 Season 1 rounds is mapped accurately. See [the ISIL index](ISIL_METHOD_INDEX.md) and [Season 1 code evidence](SEASON_1_CODE_EVIDENCE.md).
+
+
+## Compile audit result: source is not build-ready (2026-12-25)
+
+The second compile audit retargeted the recovered projects to .NET Framework 4.8 and added reference assemblies/Unsafe/ValueTuple packages. All 9 projects restored, but 0/9 compiled. Errors include Cpp2IL-generated invalid pointer/ref conversions, unresolved backing-field patterns and IL2CPP-specific expressions. This confirms that the 9,425 C# files are valuable decompilation evidence but cannot yet be dropped into Unity as-is. The recovered IL DLLs and ISIL instructions must be used to repair the critical code, and Unity Editor import/build/runtime tests are still required. See [the compile audit](RECOVERED_CSHARP_BUILD_AUDIT.md).
