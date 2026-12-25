@@ -41,7 +41,7 @@ A Windows IL2CPP executable and its metadata are not interchangeable with Androi
 
 ## Current repository state
 
-The GitHub Actions workflows now perform archive audits and a successful AssetRipper export of a reconstructed Unity asset project. The latest extraction recovered 14,705 Assets files, 46 scenes, 652 prefabs, 3,376 mesh records, 1,464 texture objects/exports, 50 audio banks, and other resources. The exported project is available as a 30-day Actions artifact. The workflows still do not compile or run the game; current status is **asset reconstruction and source investigation**, not a playable port.
+The GitHub Actions workflows now perform archive audits, a successful AssetRipper export, and a scene/prefab integrity audit. The recovered project has 14,705 Assets files, 46 structurally valid scenes, 652 prefabs, 3,376 mesh records, 1,464 texture objects/exports, 50 audio banks, 231 animation/controller files, 685 materials, 116 shaders, and 52 assemblies. All 7,327 asset GUIDs and all 37,487 script-reference occurrences resolve after excluding Unity built-in references. The 1.71 GB project is available as a 30-day Actions artifact. This still does not restore original C# gameplay source or produce a playable build.
 
 See:
 - [Porting roadmap](docs/PORTING_ROADMAP.md)
@@ -50,6 +50,7 @@ See:
 - [Android implementation requirements](docs/ANDROID_PORT_SPEC.md)
 - [Project Kudo public-evidence comparison](docs/PROJECT_KUDO_COMPARISON.md)
 - [Verified Unity extraction results](docs/EXTRACTED_UNITY_PROJECT.md)
+- [Original Season 1 round-to-scene mapping](docs/SEASON_1_ASSET_MAPPING.md)
 
 ## Next blocking dependency
 
