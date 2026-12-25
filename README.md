@@ -62,3 +62,8 @@ The immediate technical dependency is an authorized editable game source/project
 ## Expanded reconstruction analysis
 
 The repository now contains dedicated workflows for [whole-project prefab/dependency reconstruction](.github/workflows/whole-project-asset-graph.yml) and [IL2CPP metadata reconstruction](.github/workflows/extract-il2cpp-metadata.yml). These are analysis pipelines, not proof of source recovery or a playable build. See [IL2CPP limitations](docs/IL2CPP_METADATA_RECONSTRUCTION.md) and [the asset graph](docs/WHOLE_PROJECT_ASSET_GRAPH.md).
+
+
+## Verified code-metadata milestone
+
+The IL2CPP metadata extraction now succeeds and has produced 103 DummyDll metadata shells, about 13,778 type declarations, 129,907 method RVA/offset markers and 18,190 string literals. See [the extraction report](docs/IL2CPP_METADATA_RECONSTRUCTION.md), [the game-client index](docs/GAME_CLIENT_IL2CPP_INDEX.md), and [the approximate method-recovery pipeline](.github/workflows/recover-il2cpp-methods.yml). These are reverse-engineering inputs, not the original editable C# source or a playable build.
