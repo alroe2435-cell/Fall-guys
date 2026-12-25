@@ -86,7 +86,7 @@ for p in sorted(assets.rglob("*.prefab")):
         cid=int(h.group(1)); fid=int(h.group(2))
         classes[fid]=cid; chunks[fid]=chunk
         if cid==1:
-            objects[fid]={"name":field(chunk,"m_Name"),"components":ref_ids(chunk.split("m_Component:",1)[1]) if "m_Component:" in chunk else []}
+            objects[fid]={"name":field(chunk,"m_Name"),"components":[int(x) for x in re.findall(r"- component:\s*\{fileID:\s*(-?\d+)", chunk)]}
         elif cid in (4,224):
             go_match=re.search(r"m_GameObject:\s*\{fileID:\s*(-?\d+)",chunk)
             parent_match=re.search(r"m_Father:\s*\{fileID:\s*(-?\d+)",chunk)
