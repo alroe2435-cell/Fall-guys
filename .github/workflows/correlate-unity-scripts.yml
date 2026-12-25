@@ -1,6 +1,11 @@
 name: Correlate Unity scripts with recovered IL2CPP types
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/correlate-unity-scripts.yml"
+      - "tools/unity_script_crosswalk.py"
   workflow_dispatch:
     inputs:
       workspace_run_id:
