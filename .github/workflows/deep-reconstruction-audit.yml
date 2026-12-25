@@ -55,6 +55,9 @@ jobs:
           test -s report/scene-deep-metrics.csv
           test -s report/scene-gameobjects.csv
           test -s report/scene-guid-dependencies.csv
+          test -s report/prefab-component-metrics.csv
+          test -s report/ui-prefab-candidates.csv
+          test -s report/project-render-settings.json
 
       - name: Upload complete reconstruction evidence
         uses: actions/upload-artifact@v4
