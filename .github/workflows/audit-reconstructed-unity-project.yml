@@ -1,0 +1,212 @@
+name: Audit reconstructed Fall Guys Unity project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/audit-reconstructed-unity-project.yml"
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Actions run ID that produced the reconstructed Unity project artifact"
+        required: true
+        default: "51787492231"
+        type: string
+      artifact_name:
+        description: "Exact artifact name to audit"
+        required: true
+        default: "fall-guys-reconstructed-unity-project"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-reconstructed-project-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download the reconstructed Unity project artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51787492231' }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name || 'fall-guys-reconstructed-unity-project' }}
+        run: |
+          set -euo pipefail
+          mkdir -p extracted report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT_NAME" --dir extracted
+          test -d extracted/Assets
+          test -d extracted/ProjectSettings
+          test -f extracted/Packages/manifest.json
+          du -sh extracted | tee report/extracted-project-size.txt
+
+      - name: Audit scene and prefab integrity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, json, re
+          from collections import Counter
+          from pathlib import Path
+
+          root = Path("extracted")
+          assets = root / "Assets"
+          scenes = sorted(assets.rglob("*.unity"))
+          prefabs = sorted(assets.rglob("*.prefab"))
+          metas = list(assets.rglob("*.meta"))
+
+          guid_re = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.MULTILINE)
+          guid_to_path = {}
+          for meta in metas:
+              match = guid_re.search(meta.read_text(encoding="utf-8", errors="ignore"))
+              if match:
+                  guid_to_path[match.group(1).lower()] = meta.with_suffix("").relative_to(root).as_posix()
+
+          header_re = re.compile(r"^--- !u!(\d+) &(\-?\d+)", re.MULTILINE)
+          name_re = re.compile(r"^  m_Name:\s*(.*)$", re.MULTILINE)
+          guid_ref_re = re.compile(r"\bguid:\s*([0-9a-fA-F]{32})")
+          script_ref_re = re.compile(r"m_Script:\s*\{[^}]*guid:\s*([0-9a-fA-F]{32})")
+
+          class_names = {
+              1: "GameObject", 4: "Transform", 20: "Camera", 23: "MeshRenderer",
+              33: "MeshFilter", 54: "Rigidbody", 65: "BoxCollider", 82: "AudioSource",
+              95: "Animator", 108: "Light", 114: "MonoBehaviour",
+              135: "SphereCollider", 136: "CapsuleCollider", 137: "SkinnedMeshRenderer",
+              224: "RectTransform"
+          }
+
+          scene_rows = []
+          all_guid_refs = Counter()
+          all_script_refs = Counter()
+          unresolved_guid_refs = Counter()
+          unresolved_script_refs = Counter()
+          class_totals = Counter()
+          missing_script_occurrences = 0
+          malformed_scenes = []
+
+          for scene in scenes:
+              text = scene.read_text(encoding="utf-8", errors="replace")
+              docs = header_re.findall(text)
+              classes = Counter(int(class_id) for class_id, _ in docs)
+              names = name_re.findall(text)
+              guid_refs = [g.lower() for g in guid_ref_re.findall(text)]
+              script_refs = [g.lower() for g in script_ref_re.findall(text)]
+              for guid in guid_refs:
+                  all_guid_refs[guid] += 1
+                  if guid not in guid_to_path and guid != "0" * 32:
+                      unresolved_guid_refs[guid] += 1
+              for guid in script_refs:
+                  all_script_refs[guid] += 1
+                  if guid not in guid_to_path:
+                      unresolved_script_refs[guid] += 1
+                      missing_script_occurrences += 1
+              if not docs or 1 not in classes:
+                  malformed_scenes.append(scene.relative_to(root).as_posix())
+              class_totals.update(classes)
+              scene_rows.append({
+                  "scene": scene.relative_to(root).as_posix(),
+                  "serialized_objects": len(docs),
+                  "game_objects": classes[1],
+                  "transforms": classes[4],
+                  "rect_transforms": classes[224],
+                  "mono_behaviours": classes[114],
+                  "mesh_filters": classes[33],
+                  "mesh_renderers": classes[23],
+                  "skinned_mesh_renderers": classes[137],
+                  "animators": classes[95],
+                  "rigidbodies": classes[54],
+                  "colliders": classes[65] + classes[135] + classes[136],
+                  "audio_sources": classes[82],
+                  "named_objects": len(names),
+                  "unique_script_guids": len(set(script_refs)),
+                  "unresolved_script_guids": len({g for g in script_refs if g not in guid_to_path})
+              })
+
+          for asset in [*prefabs, *assets.rglob("*.asset")]:
+              text = asset.read_text(encoding="utf-8", errors="replace")
+              for guid in (g.lower() for g in guid_ref_re.findall(text)):
+                  all_guid_refs[guid] += 1
+                  if guid not in guid_to_path and guid != "0" * 32:
+                      unresolved_guid_refs[guid] += 1
+              for guid in (g.lower() for g in script_ref_re.findall(text)):
+                  all_script_refs[guid] += 1
+                  if guid not in guid_to_path:
+                      unresolved_script_refs[guid] += 1
+                      missing_script_occurrences += 1
+
+          build_settings_path = root / "ProjectSettings/EditorBuildSettings.asset"
+          build_settings_text = build_settings_path.read_text(encoding="utf-8", errors="replace") if build_settings_path.exists() else ""
+          build_scenes = re.findall(r"\bpath:\s*([^\n]+)", build_settings_text)
+          package_manifest = json.loads((root / "Packages/manifest.json").read_text(encoding="utf-8"))
+
+          with Path("report/scene-metrics.csv").open("w", newline="", encoding="utf-8") as f:
+              writer = csv.DictWriter(f, fieldnames=list(scene_rows[0].keys()) if scene_rows else ["scene"])
+              writer.writeheader()
+              writer.writerows(scene_rows)
+
+          result = {
+              "project_version": (root / "ProjectSettings/ProjectVersion.txt").read_text(errors="replace").strip(),
+              "scene_count": len(scenes),
+              "prefab_count": len(prefabs),
+              "meta_file_count": len(metas),
+              "unique_asset_guid_count": len(guid_to_path),
+              "build_settings_scene_count": len(build_scenes),
+              "build_settings_scenes": build_scenes,
+              "scene_yaml_malformed_count": len(malformed_scenes),
+              "malformed_scenes": malformed_scenes,
+              "scene_serialized_object_total": sum(row["serialized_objects"] for row in scene_rows),
+              "scene_class_totals": {class_names.get(k, str(k)): v for k, v in class_totals.items()},
+              "scene_metrics": scene_rows,
+              "guid_reference_occurrences": sum(all_guid_refs.values()),
+              "unresolved_guid_reference_occurrences": sum(unresolved_guid_refs.values()),
+              "unresolved_guid_count": len(unresolved_guid_refs),
+              "unresolved_guid_samples": unresolved_guid_refs.most_common(100),
+              "script_reference_occurrences": sum(all_script_refs.values()),
+              "unresolved_script_reference_occurrences": missing_script_occurrences,
+              "unresolved_script_guid_count": len(unresolved_script_refs),
+              "unresolved_script_guid_samples": unresolved_script_refs.most_common(100),
+              "package_dependencies": package_manifest.get("dependencies", {}),
+              "assessment": "STRUCTURE_AUDITED_NOT_RUNTIME_VALIDATED",
+              "limitations": [
+                  "Unity YAML structural checks do not replace opening the project in the matching Unity editor.",
+                  "Missing script GUIDs and unresolved references may leave scene components incomplete.",
+                  "The project contains reconstructed assets and scenes, not recovered original C# gameplay source.",
+                  "No platform build or game runtime test was performed."
+              ]
+          }
+          Path("report/project-integrity-audit.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+          lines = [
+              "# Reconstructed Unity project integrity audit",
+              "",
+              f"- Unity version: **{result['project_version']}**",
+              f"- Scenes: **{len(scenes)}**",
+              f"- Prefabs: **{len(prefabs)}**",
+              f"- Scene serialized objects: **{result['scene_serialized_object_total']}**",
+              f"- Scene YAML files with structural errors: **{len(malformed_scenes)}**",
+              f"- Build Settings scene entries: **{len(build_scenes)}**",
+              f"- Unique asset GUIDs: **{len(guid_to_path)}**",
+              f"- Unresolved GUID references: **{sum(unresolved_guid_refs.values())}**",
+              f"- Unresolved script GUID references: **{missing_script_occurrences}**",
+              "",
+              "## Scene inventory",
+              *[f"- {row['scene']}: {row['game_objects']} GameObjects, {row['mono_behaviours']} MonoBehaviours, {row['mesh_renderers']} MeshRenderers" for row in scene_rows],
+              "",
+              "## Limitations",
+              *[f"- {x}" for x in result["limitations"]]
+          ]
+          Path("report/SCENE-INTEGRITY-AUDIT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("\n".join(lines))
+          PY
+
+      - name: Upload reconstructed project audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-scene-integrity-audit
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
