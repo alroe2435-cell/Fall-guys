@@ -62,7 +62,7 @@ jobs:
           set -uo pipefail
           mkdir -p decompiled-source report/per-assembly-logs
           : > report/decompile-status.csv
-          echo "assembly,status,cs_files" >> report/decompile-status.csv
+          echo "assembly,status,cs_files,language_version" >> report/decompile-status.csv
           shopt -s nullglob
           dlls=(cpp2il-artifact/cpp2il-output/*.dll)
           if [ "${#dlls[@]}" -eq 0 ]; then
@@ -75,13 +75,13 @@ jobs:
             out="decompiled-source/$name"
             mkdir -p "$out"
             log="report/per-assembly-logs/$name"
-            if tools/ilspy/ilspycmd --ignore-decompilation-errors --nested-directories -p -r cpp2il-artifact/cpp2il-output -o "$out" "$dll" >"$log.stdout.txt" 2>"$log.stderr.txt"; then
+            if tools/ilspy/ilspycmd --ignore-decompilation-errors --nested-directories -p -lv CSharp7_3 -r cpp2il-artifact/cpp2il-output -o "$out" "$dll" >"$log.stdout.txt" 2>"$log.stderr.txt"; then
               count="$(find "$out" -type f -name '*.cs' | wc -l)"
-              echo "$name,success,$count" >> report/decompile-status.csv
+              echo "$name,success,$count,CSharp7_3" >> report/decompile-status.csv
             else
               code=$?
               count="$(find "$out" -type f -name '*.cs' | wc -l)"
-              echo "$name,failed-$code,$count" >> report/decompile-status.csv
+              echo "$name,failed-$code,$count,CSharp7_3" >> report/decompile-status.csv
               failures=$((failures+1))
             fi
           done
