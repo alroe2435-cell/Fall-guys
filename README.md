@@ -41,7 +41,7 @@ A Windows IL2CPP executable and its metadata are not interchangeable with Androi
 
 ## Current repository state
 
-The GitHub Actions workflows perform read-only archive inventory and source/platform readiness checks. They do not currently compile or run a game. Current status is **source investigation and port preparation**, not a playable port.
+The GitHub Actions workflows now perform archive audits and a successful AssetRipper export of a reconstructed Unity asset project. The latest extraction recovered 14,705 Assets files, 46 scenes, 652 prefabs, 3,376 mesh records, 1,464 texture objects/exports, 50 audio banks, and other resources. The exported project is available as a 30-day Actions artifact. The workflows still do not compile or run the game; current status is **asset reconstruction and source investigation**, not a playable port.
 
 See:
 - [Porting roadmap](docs/PORTING_ROADMAP.md)
@@ -49,6 +49,7 @@ See:
 - [Original 2020 Season 1 round roster](docs/SEASON_1_ROUND_ROSTER.md)
 - [Android implementation requirements](docs/ANDROID_PORT_SPEC.md)
 - [Project Kudo public-evidence comparison](docs/PROJECT_KUDO_COMPARISON.md)
+- [Verified Unity extraction results](docs/EXTRACTED_UNITY_PROJECT.md)
 
 ## Next blocking dependency
 
