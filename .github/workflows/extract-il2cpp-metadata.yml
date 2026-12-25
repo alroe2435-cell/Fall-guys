@@ -1,0 +1,130 @@
+name: Extract Fall Guys IL2CPP metadata and code references
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/extract-il2cpp-metadata.yml"
+      - "tools/il2cpp_dump_report.py"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag containing the original Windows player archive"
+        required: true
+        default: "Fun"
+        type: string
+      asset_name:
+        description: "Exact original archive filename"
+        required: true
+        default: "FG_070820.zip"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fall-guys-il2cpp-metadata
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout analysis script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/il2cpp_dump_report.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download and verify original Windows build
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ github.token }}
+          TAG: \${{ inputs.release_tag || 'Fun' }}
+          ASSET: \${{ inputs.asset_name || 'FG_070820.zip' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force input, game, tool, il2cpp-output, report | Out-Null
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern $env:ASSET --dir input
+          $archive = Join-Path "input" $env:ASSET
+          if (!(Test-Path $archive)) { throw "Original release archive not found." }
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874"
+          "Archive SHA-256: $actual" | Tee-Object report/archive-sha256.txt
+          if ($actual -ne $expected) { throw "Archive hash mismatch; refusing to process a different build." }
+          Expand-Archive -LiteralPath $archive -DestinationPath game -Force
+          $gameAssembly = Get-ChildItem game -Recurse -File -Filter GameAssembly.dll | Select-Object -First 1
+          $metadata = Get-ChildItem game -Recurse -File -Filter global-metadata.dat | Select-Object -First 1
+          if (!$gameAssembly) { throw "GameAssembly.dll not found in verified archive." }
+          if (!$metadata) { throw "global-metadata.dat not found in verified archive." }
+          $gameAssembly.FullName | Set-Content report/gameassembly-path.txt
+          $metadata.FullName | Set-Content report/metadata-path.txt
+          "GameAssembly size: $($gameAssembly.Length) bytes" | Add-Content report/input-binaries.txt
+          "Metadata size: $($metadata.Length) bytes" | Add-Content report/input-binaries.txt
+
+      - name: Install .NET runtime
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+
+      - name: Download pinned Il2CppDumper release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-win-v6.7.46.zip"
+          Invoke-WebRequest -Uri $url -OutFile tool/Il2CppDumper.zip
+          Expand-Archive -LiteralPath tool/Il2CppDumper.zip -DestinationPath tool/Il2CppDumper -Force
+          $exe = Get-ChildItem tool/Il2CppDumper -Recurse -File -Filter Il2CppDumper.exe | Select-Object -First 1
+          if (!$exe) { throw "Il2CppDumper.exe missing from pinned release archive." }
+          $exe.FullName | Set-Content tool/dumper-path.txt
+          Get-ChildItem tool/Il2CppDumper -Recurse -File | Get-FileHash -Algorithm SHA256 |
+            Format-Table -AutoSize | Out-String | Set-Content report/dumper-package-hashes.txt
+
+      - name: Restore IL2CPP type, method, field and native offset metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = (Get-Content tool/dumper-path.txt -Raw).Trim()
+          $gameAssembly = (Get-Content report/gameassembly-path.txt -Raw).Trim()
+          $metadata = (Get-Content report/metadata-path.txt -Raw).Trim()
+          $out = (Resolve-Path il2cpp-output).Path
+          $q = [char]34
+          $command = $q + $exe + $q + " " + $q + $gameAssembly + $q + " " + $q + $metadata + $q + " " + $q + $out + $q + " < NUL"
+          $p = Start-Process -FilePath $env:ComSpec -ArgumentList @("/c", $command) -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $PWD "report/il2cpp-dumper.stdout.txt") -RedirectStandardError (Join-Path $PWD "report/il2cpp-dumper.stderr.txt")
+          if (!$p.WaitForExit(2400000)) {
+            $p.Kill()
+            throw "Il2CppDumper exceeded the 40-minute analysis limit."
+          }
+          "Il2CppDumper exit code: $($p.ExitCode)" | Set-Content report/il2cpp-dumper-exit.txt
+          Get-ChildItem il2cpp-output -Recurse -File | Select-Object FullName,Length |
+            Format-Table -AutoSize | Out-String | Set-Content report/raw-output-files.txt
+          $dump = Get-ChildItem il2cpp-output -Recurse -File -Filter dump.cs | Select-Object -First 1
+          $dlls = Get-ChildItem il2cpp-output -Recurse -File -Filter *.dll
+          if (!$dump -and $dlls.Count -eq 0) {
+            Get-Content report/il2cpp-dumper.stdout.txt -ErrorAction SilentlyContinue
+            Get-Content report/il2cpp-dumper.stderr.txt -ErrorAction SilentlyContinue
+            throw "No dump.cs or DummyDll output was generated. Inspect the attached logs."
+          }
+
+      - name: Build metadata and gameplay-type index
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python tools/il2cpp_dump_report.py il2cpp-output report
+          if (!(Test-Path report/il2cpp-extraction-summary.json)) { throw "IL2CPP summary missing." }
+
+      - name: Upload IL2CPP metadata, dummy assemblies and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-il2cpp-metadata-reconstruction
+          path: |
+            il2cpp-output/
+            report/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
