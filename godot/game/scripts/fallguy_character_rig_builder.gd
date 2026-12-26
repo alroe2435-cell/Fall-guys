@@ -5,6 +5,8 @@ extends Node3D
 ## and weights. AnimationController curves are extracted separately and applied
 ## in a later step; this builder does not claim animation parity yet.
 
+const DATA = preload("res://game/core/original_character_controller_data.gd")
+
 @export_file("*.json") var rig_graph_path := "res://game/data/fallguy-prefab-rig-graph.json"
 @export_file("*.json") var mesh_manifest_path := "res://game/data/unity-yaml-mesh-export-report.json"
 
@@ -116,6 +118,12 @@ func _create_object_node(object_id: int) -> Node3D:
 		body.linear_damp = float(rb.get("drag", 0.0))
 		body.angular_damp = float(rb.get("angular_drag", 0.05))
 		body.gravity_scale = 1.0 if bool(rb.get("use_gravity", 1)) else 0.0
+		if str(object_data.get("name", "")) == "FallGuy":
+			body.mass = DATA.PLAYER_MASS
+			body.angular_damp = DATA.PLAYER_ANGULAR_DRAG
+			body.gravity_scale = DATA.GRAVITY_SCALE
+			body.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+			body.center_of_mass = DATA.PLAYER_CAPSULE_CENTER
 		_stats["rigidbodies"] += 1
 	_building.erase(object_id)
 	return node
