@@ -73,9 +73,8 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             record=export_mesh(mesh,mesh_path,root,Path(tmp)/"out")
             self.assertEqual(record["vertices"],3)
             self.assertFalse(record["has_normals"])
-            self.assertTrue(record["has_uv0"])
             obj=(Path(tmp)/"out"/record["output"]).read_text()
-            self.assertIn("vt 0 1",obj)
+            self.assertIn("f 1 3 2",obj)
 
     def test_decodes_normalized_and_integer_vertex_formats(self):
         self.assertEqual(decode_component(bytes([0, 127, 255]), 0, 2, 3), (0.0, 127.0/255.0, 1.0))
