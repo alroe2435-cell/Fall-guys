@@ -92,7 +92,7 @@ class UnityYamlMeshExportTests(unittest.TestCase):
                 struct.pack("<2f",1,0),
                 struct.pack("<2f",0,1),
             ])
-            vertex_bytes=positions+uvs
+            vertex_bytes=positions+bytes(12)+uvs
             text=(
                 "--- !u!43 &4300000\nMesh:\n"
                 "  m_Name: SeparateStreams\n  m_IndexFormat: 0\n"
