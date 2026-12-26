@@ -15,6 +15,8 @@ on:
       - "tests/test_unity_animation_inspection.py"
       - "godot/game/scripts/unity_scene_runtime_builder.gd"
       - "godot/tests/test_seesaw_scene_builder_real.gd"
+      - "godot/game/scripts/fallguy_character_rig_builder.gd"
+      - "godot/tests/test_fallguy_character_rig_real.gd"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
@@ -103,6 +105,8 @@ jobs:
           mkdir -p godot/game/data godot/game/assets/original_meshes
           cp report/godot-import/meshes/*.obj godot/game/assets/original_meshes/
           cp report/godot-import/seesaw-scene-graph.json godot/game/data/
+          cp report/godot-import/fallguy-prefab-rig-graph.json godot/game/data/
+          cp report/godot-import/fallguy-animation-controller.json godot/game/data/
           cp report/godot-import/unity-yaml-mesh-export-report.json godot/game/data/
 
       - name: Install Godot for real stage integration test
@@ -120,6 +124,7 @@ jobs:
           set -euo pipefail
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder_real.gd
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_real.gd
 
       - name: Upload Godot-importable source assets and provenance
         uses: actions/upload-artifact@v4
