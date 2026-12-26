@@ -15,7 +15,8 @@ func _initialize() -> void:
 	_assert(stats.get("colliders") == 2, "both original box colliders reconstructed")
 	_assert(stats.get("rigidbodies") == 2, "both Unity rigidbodies reconstructed")
 	_assert(stats.get("hinge_joints") == 1, "connected Unity hinge joint reconstructed")
-	_assert(builder.get_node_or_null("OriginalHinge_59") is HingeJoint3D, "hinge joint node exists")
+	var hinge_node := builder.find_child("OriginalHinge_59", true, false)
+	_assert(hinge_node is HingeJoint3D, "hinge joint node exists")
 	if failures == 0:
 		print("PASS: original See Saw scene builder tests")
 		quit(0)
