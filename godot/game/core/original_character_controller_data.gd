@@ -22,6 +22,9 @@ const CARRY_TRIGGER_CENTER := Vector3(0.0, 1.0004377, -0.15)
 const CLOSE_CHARACTERS_TRIGGER_RADIUS := 6.0
 const LEFT_HAND_TRIGGER_RADIUS := 1.0
 const LEFT_HAND_TRIGGER_HEIGHT := 2.4
+# Center spawn derived from the original See Saw 100-player start-position grid.
+const SEESAW_SPAWN_POSITION := Vector3(1.0, 0.0, 15.5)
+const SEESAW_FINISH_POSITION := Vector3(0.0, 2.6, -333.0)
 
 const NORMAL_MAX_SPEED := 9.5
 const GET_UP_MAX_SPEED := 9.5
