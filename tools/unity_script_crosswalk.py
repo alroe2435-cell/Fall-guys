@@ -193,15 +193,19 @@ def main():
     write_csv(a.out/"unity-monobehaviour-script-crosswalk.csv",records)
     write_csv(a.out/"script-guid-usage.csv",[{"script_guid":g,"asset_path":guid_to_path.get(g,""),"serialized_component_references":n} for g,n in usage.most_common()])
     write_csv(a.out/"assembly-type-inventory.csv",[{"assembly":asm,"recovered_type_count":len(ts),"type_names":";".join(sorted({x["name"] for x in ts})),"unity_file_ids":";".join(str(x["unity_file_id"]) for x in ts)} for asm,ts in sorted(types_by_assembly.items())])
+    unmatched=[{k:r[k] for k in ("container","game_object","script_guid","script_asset_path","script_file_id","match_status")}
+               for r in records if r["match_status"] not in ("dll_fileid_exact_type_match","script_asset_and_type_name_match")]
     summary={"status":"EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED",
              "unity_script_meta_guids":len(guid_to_path),"recovered_csharp_files_scanned":len(cs_files),
              "recovered_type_names":len(type_index),"serialized_monobehaviour_components":serialized,
              "components_with_script_guid":len(records),"unique_script_guids_referenced":len(usage),
              "components_with_exact_dll_fileid_type_match":statuses.get("dll_fileid_exact_type_match",0),
              "components_by_match_status":dict(statuses),
+             "exact_identity_method":"signed_int32_le(MD4(b's\\x00\\x00\\x00' + UTF8(namespace + metadata_type_name))[0:4]); generic metadata names retain backtick arity.",
+             "unmatched_script_references":unmatched,
              "assembly_references":{asm:{"component_references":count,"recovered_type_candidates":len(types_by_assembly.get(asm,[]))} for asm,count in assembly_usage.most_common()},
-             "limitations":["Unity MonoBehaviour references to managed DLLs identify an assembly plus a script fileID; assembly-level type lists are candidates, not exact component-to-class matches.",
-                            "DLL fileIDs are matched using the documented deterministic Unity MonoScript MD4 identity; unmatched IDs remain unresolved rather than being guessed.",
+             "limitations":["An exact DLL fileID hash match identifies the serialized MonoScript type; it does not prove that decompiled method bodies are correct or that the component works at runtime.",
+                            "Any unmatched script reference is reported explicitly; no class-name guess is substituted.",
                             "Cpp2IL/ILSpy C# is decompiled approximation, not original source.",
                             "Unity Editor import, compilation, gameplay and Android builds are not tested."]}
     (a.out/"script-crosswalk-summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
