@@ -1,0 +1,55 @@
+name: Convert original Unity assets for Godot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/export_unity_assets_for_godot.py"
+      - "tests/test_unity_asset_export.py"
+      - ".github/workflows/godot-asset-conversion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  convert-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned UnityPy
+        run: |
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.25.4"
+
+      - name: Test conversion utilities
+        run: python3 -m unittest discover -s tests -p 'test_unity_asset_export.py' -v
+
+      - name: Download verified AssetRipper project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/unity-project report/godot-import
+          gh run download 51787492231 --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-reconstructed-unity-project --dir input/unity-project
+          test -n "$(find input/unity-project -type f -print -quit)"
+
+      - name: Export Unity meshes textures audio and fonts
+        run: |
+          set -euo pipefail
+          ASSETS_ROOT="$(find input/unity-project -type d -name Assets -print -quit)"
+          test -n "$ASSETS_ROOT"
+          python3 tools/export_unity_assets_for_godot.py \
+            --assets-root "$ASSETS_ROOT" \
+            --output report/godot-import
+
+      - name: Upload Godot-importable source assets and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-godot-converted-assets
+          path: report/godot-import/
+          if-no-files-found: error
+          retention-days: 30
