@@ -65,8 +65,41 @@ const PLAYER_GRAB_BREAK_TIME := 1.2
 const PLAYER_GRAB_REGRAB_DELAY := 2.0
 const PLAYER_GRABBEE_INVULNERABILITY_WINDOW := 1.5
 
+const STAGGER_FORCE := 0.8
+const DYNAMIC_COLLISION_STUN_FORCE := 10.0
+const ANY_COLLISION_STUN_FORCE := 28.0
+const MIN_STUN_TIME := 0.1
+const MAX_GROUNDED_STUN_TIME := 5.0
+const STUNNED_MOVEMENT_DELAY := 0.2
+const STUNNED_MOVEMENT_ACCELERATION := 5.5
+const GET_UP_DELAY := 0.0
+const GET_UP_ROLLOVER_ROTATION_SPEED := 4.0
+const GET_UP_STAND_UPRIGHT_ROTATION_SPEED := 3.0
+const GET_UP_JUMP_INTERRUPT_TIME := 0.2
+
 # Each point: [time, value, in_slope, out_slope]
 const CURVES := {
+	"normal_velocity_scaling": [
+		[-0.0051574707, 4.5128784, -0.044731468, -0.044731468],
+		[0.50622374, 4.4900036, -0.040681742, -0.040681742],
+		[0.99731445, 1.3966796, 0.0010469315, 0.0010469315]
+	],
+	"rolling_velocity_scaling": [
+		[0.0, 6.5, -2.1897, -2.1897],
+		[0.99316406, 4.3252687, 0.0010469315, 0.0010469315]
+	],
+	"aerial_velocity_scaling": [
+		[0.0, 1.436676, 0.0, 0.0],
+		[0.99731445, 1.436676, 0.0010469315, 0.0010469315]
+	],
+	"ragdoll_ground_drag": [
+		[0.0, 1.1986953, 0.0, 0.0],
+		[1.0, 1.1986953, 0.0, 0.0]
+	],
+	"ragdoll_aerial_drag": [
+		[0.0, 0.35237187, 0.0, 0.0],
+		[1.0, 0.35237187, 0.0, 0.0]
+	],
 	"normal_drag": [
 		[0.0, 5.5, -0.4992078, -0.4992078],
 		[1.0015869, 5.0, -0.4992078, -0.4992078]
@@ -92,6 +125,10 @@ const CURVES := {
 		[-0.0008277893, 0.0, 3.8337903, 3.8337903],
 		[0.16013214, 0.85672647, 2.4114976, 2.4114976],
 		[0.4, 1.0, 0.26671386, 0.26671386]
+	],
+	"dive_get_up_turn": [
+		[-0.0043525696, 1.0, 0.0, 0.0],
+		[0.6, 1.0, 0.0, 0.0]
 	]
 }
 
