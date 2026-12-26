@@ -11,6 +11,7 @@ extends Node3D
 var _objects_by_id: Dictionary = {}
 var _transform_to_object: Dictionary = {}
 var _nodes_by_id: Dictionary = {}
+var _component_to_object: Dictionary = {}
 var _mesh_by_source: Dictionary = {}
 var _building: Dictionary = {}
 var _stats: Dictionary = {}
@@ -33,6 +34,8 @@ func build_original_character() -> Dictionary:
 		"skin_errors": 0,
 		"colliders": 0,
 		"rigidbodies": 0,
+		"joints": 0,
+		"skipped_joints": 0,
 		"status": "NOT_BUILT"
 	}
 	if not FileAccess.file_exists(rig_graph_path) or not FileAccess.file_exists(mesh_manifest_path):
@@ -50,6 +53,8 @@ func build_original_character() -> Dictionary:
 		var transform_id := int(object_data.get("transform_file_id", 0))
 		if transform_id != 0:
 			_transform_to_object[transform_id] = object_id
+		for rigidbody_data in object_data.get("rigidbodies", []):
+			_component_to_object[int(rigidbody_data.get("component_file_id", 0))] = object_id
 
 	for object_id in _objects_by_id.keys():
 		_create_object_node(int(object_id))
@@ -67,6 +72,7 @@ func build_original_character() -> Dictionary:
 			if not skin_result:
 				_stats["skin_errors"] += 1
 
+	_add_configurable_joints(graph.get("objects", []))
 	_stats["game_objects"] = _objects_by_id.size()
 	_stats["status"] = "CHARACTER_HIERARCHY_AND_SKIN_BUILT_WITH_ANIMATION_PENDING"
 	return _stats
@@ -230,6 +236,78 @@ func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictiona
 	_stats["skinned_meshes"] += 1
 	_stats["skin_vertices"] += vertex_weights.size()
 	return true
+
+func _add_configurable_joints(objects: Array) -> void:
+	for object_data in objects:
+		var object_id := int(object_data.get("file_id", 0))
+		var body_a: Node3D = _nodes_by_id.get(object_id)
+		if body_a == null:
+			continue
+		for joint_data in object_data.get("joints", []):
+			if String(joint_data.get("type", "")) != "ConfigurableJoint":
+				continue
+			var connected_component_id := int(joint_data.get("connected_body_file_id", 0))
+			var connected_object_id := int(_component_to_object.get(connected_component_id, 0))
+			var body_b: Node3D = _nodes_by_id.get(connected_object_id)
+			if not (body_a is RigidBody3D) or (connected_component_id != 0 and (body_b == null or not (body_b is RigidBody3D))):
+				_stats["skipped_joints"] += 1
+				continue
+			var joint := Generic6DOFJoint3D.new()
+			joint.name = "OriginalConfigurableJoint_" + str(joint_data.get("component_file_id", 0))
+			add_child(joint)
+			joint.node_a = joint.get_path_to(body_a)
+			joint.node_b = joint.get_path_to(body_b) if body_b != null else NodePath("")
+			var anchor := _vector3_from_unity(joint_data.get("anchor", {}), true)
+			var axis_local := _vector3_from_unity(joint_data.get("axis", {"x":1,"y":0,"z":0}), true).normalized()
+			var secondary_local := _vector3_from_unity(joint_data.get("secondary_axis", {"x":0,"y":1,"z":0}), true).normalized()
+			var x_axis := (body_a.global_basis * axis_local).normalized()
+			var y_axis := (body_a.global_basis * secondary_local).normalized()
+			if x_axis.length_squared() < 0.9:
+				x_axis = Vector3.RIGHT
+			if y_axis.length_squared() < 0.9 or absf(x_axis.dot(y_axis)) > 0.99:
+				y_axis = Vector3.UP if absf(x_axis.dot(Vector3.UP)) < 0.99 else Vector3.FORWARD
+			var z_axis := x_axis.cross(y_axis).normalized()
+			y_axis = z_axis.cross(x_axis).normalized()
+			joint.global_transform = Transform3D(Basis(x_axis, y_axis, z_axis), body_a.to_global(anchor))
+			_apply_linear_joint_axis(joint, "x", int(joint_data.get("x_motion", 0)), float((joint_data.get("linear_limit") or {}).get("limit", 0.0)))
+			_apply_linear_joint_axis(joint, "y", int(joint_data.get("y_motion", 0)), float((joint_data.get("linear_limit") or {}).get("limit", 0.0)))
+			_apply_linear_joint_axis(joint, "z", int(joint_data.get("z_motion", 0)), float((joint_data.get("linear_limit") or {}).get("limit", 0.0)))
+			var low_x := float((joint_data.get("low_angular_x_limit") or {}).get("limit", 0.0))
+			var high_x := float((joint_data.get("high_angular_x_limit") or {}).get("limit", 0.0))
+			var limit_y := absf(float((joint_data.get("angular_y_limit") or {}).get("limit", 0.0)))
+			var limit_z := absf(float((joint_data.get("angular_z_limit") or {}).get("limit", 0.0)))
+			_apply_angular_joint_axis(joint, "x", int(joint_data.get("angular_x_motion", 0)), low_x, high_x)
+			_apply_angular_joint_axis(joint, "y", int(joint_data.get("angular_y_motion", 0)), -limit_y, limit_y)
+			_apply_angular_joint_axis(joint, "z", int(joint_data.get("angular_z_motion", 0)), -limit_z, limit_z)
+			var linear_spring: Dictionary = joint_data.get("linear_limit_spring", {})
+			for suffix in ["x", "y", "z"]:
+				_set_joint_spring(joint, "linear_spring_" + suffix, float(linear_spring.get("spring", 0.0)), float(linear_spring.get("damper", 0.0)))
+			var angular_x_spring: Dictionary = joint_data.get("angular_x_limit_spring", {})
+			var angular_yz_spring: Dictionary = joint_data.get("angular_yz_limit_spring", {})
+			_set_joint_spring(joint, "angular_spring_x", float(angular_x_spring.get("spring", 0.0)), float(angular_x_spring.get("damper", 0.0)))
+			_set_joint_spring(joint, "angular_spring_y", float(angular_yz_spring.get("spring", 0.0)), float(angular_yz_spring.get("damper", 0.0)))
+			_set_joint_spring(joint, "angular_spring_z", float(angular_yz_spring.get("spring", 0.0)), float(angular_yz_spring.get("damper", 0.0)))
+			joint.set_meta("unity_component_file_id", int(joint_data.get("component_file_id", 0)))
+			_stats["joints"] += 1
+
+func _apply_linear_joint_axis(joint: Generic6DOFJoint3D, axis: String, motion: int, limit: float) -> void:
+	var enabled := motion != 2
+	joint.set("linear_limit_" + axis + "/enabled", enabled)
+	joint.set("linear_limit_" + axis + "/lower_distance", -limit if motion == 1 else 0.0)
+	joint.set("linear_limit_" + axis + "/upper_distance", limit if motion == 1 else 0.0)
+
+func _apply_angular_joint_axis(joint: Generic6DOFJoint3D, axis: String, motion: int, lower: float, upper: float) -> void:
+	var enabled := motion != 2
+	joint.set("angular_limit_" + axis + "/enabled", enabled)
+	joint.set("angular_limit_" + axis + "/lower_angle", lower if motion == 1 else 0.0)
+	joint.set("angular_limit_" + axis + "/upper_angle", upper if motion == 1 else 0.0)
+
+func _set_joint_spring(joint: Generic6DOFJoint3D, property_prefix: String, stiffness: float, damping: float) -> void:
+	if stiffness <= 0.0 and damping <= 0.0:
+		return
+	joint.set(property_prefix + "/enabled", true)
+	joint.set(property_prefix + "/stiffness", stiffness)
+	joint.set(property_prefix + "/damping", damping)
 
 func _build_skeleton_bones(skeleton: Skeleton3D, skeleton_root_id: int, bone_ids: Array) -> bool:
 	var required: Dictionary = {}
