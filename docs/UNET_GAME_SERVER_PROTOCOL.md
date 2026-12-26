@@ -21,7 +21,7 @@ The recovered client inventory identifies:
 
 ## Evidence and exact wire identifiers
 
-The metadata dump contains the EnumGameMessageType values, and the constructor ISIL contains the numeric _gmt assignment for each concrete GameMessage class. The extractor joins these two independent evidence sources. It also extracts declared payload fields from the IL2CPP metadata and preserves the native Serialize/Deserialize bodies from ISIL.
+The metadata dump contains the complete EnumGameMessageType values, and the constructor ISIL contains the numeric message ID passed to GameMessageBase or its shared motor-message base. The extractor joins these two independent evidence sources, including inherited motor-task message IDs. It also extracts declared payload fields from the IL2CPP metadata and preserves the native Serialize/Deserialize bodies from ISIL. The GMT_NUM_TYPES value is a sentinel, not a wire message.
 
 The base message reader reads the leading message-type byte and checks the value against the 33-entry enum range. The base serializer writes the message type before derived payload serialization. The factory creates the concrete pooled message and invokes its Deserialize method.
 

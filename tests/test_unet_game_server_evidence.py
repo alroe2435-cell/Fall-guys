@@ -12,7 +12,7 @@ Method: System.Void .ctor()
 Disassembly:
   ret
 ISIL:
-  0 Move this._gmt (FG.Common.EnumGameMessageType), 15
+  0 CallVoid GameMessageBase..ctor, this @ rcx (FG.Common.GameMessageServerStartGame), 15
 Method: System.Void Serialize(UnityEngine.Networking.NetworkWriter writer)
 Disassembly:
   call 0x1234

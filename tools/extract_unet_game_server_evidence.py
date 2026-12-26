@@ -107,11 +107,13 @@ def extract_message_ids(methods):
     for signature, body in methods:
         if method_name(signature) != ".ctor":
             continue
-        for value in re.findall(
+        patterns = [
             r"Move this\._gmt\s+\(FG\.Common\.EnumGameMessageType\),\s*(\d+)",
-            body
-        ):
-            values.add(int(value))
+            r"CallVoid [^\n]*\.\.ctor,\s*this @ rcx\s+\([^)]*\),\s*(\d+)",
+        ]
+        for pattern in patterns:
+            for value in re.findall(pattern, body):
+                values.add(int(value))
     return sorted(values)
 
 
@@ -181,8 +183,11 @@ def main():
     for type_name, ids in class_to_ids.items():
         for message_id in ids:
             id_to_class.setdefault(message_id, []).append(type_name)
+    message_rows = [row for row in enum_rows if row["enum_name"] != "GMT_NUM_TYPES"]
     for row in enum_rows:
-        row["class_types_from_constructor"] = id_to_class.get(row["id"], [])
+        row["class_types_from_constructor"] = (
+            [] if row["enum_name"] == "GMT_NUM_TYPES" else id_to_class.get(row["id"], [])
+        )
 
     (args.out / "unet-game-message-catalog.json").write_text(
         json.dumps({"message_enum": enum_rows, "types": catalog}, indent=2),
@@ -195,7 +200,8 @@ def main():
         f"- Priority game/network types found: {len(catalog)} of {len(TARGETS)}",
         f"- Methods catalogued: {total_methods}",
         f"- Relevant method bodies preserved: {len(selected)}",
-        f"- Message enum values recovered: {len(enum_rows)}",
+        f"- Enum constants recovered: {len(enum_rows)}",
+        f"- Actual wire message IDs: {len(message_rows)} (sentinel GMT_NUM_TYPES is excluded)",
         f"- Message classes with constructor ID assignments: {len(class_to_ids)}",
         f"- Missing priority types: {len(missing)}", "",
         "## Recovered wire message ID enum", "",
@@ -245,7 +251,8 @@ def main():
         "relevant_method_bodies": len(selected),
         "message_enum_values": len(enum_rows),
         "message_classes_with_constructor_ids": len(class_to_ids),
-        "unmapped_message_ids": [row["id"] for row in enum_rows if not row["class_types_from_constructor"]],
+        "wire_message_ids": len(message_rows),
+        "unmapped_message_ids": [row["id"] for row in message_rows if not row["class_types_from_constructor"]],
         "missing_priority_types": missing,
         "limitations": [
             "Windows x64 client native disassembly/ISIL and metadata only",
