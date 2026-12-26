@@ -16,7 +16,7 @@ on:
       workspace_run_id:
         description: "Successful unified reconstruction workspace run"
         required: true
-        default: "51997911448"
+        default: "51997157068"
         type: string
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
       - name: Download unified reconstruction workspace
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id || inputs.workspace_run_id || '51997911448' }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.workspace_run_id || '51997157068' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-full-reconstruction-workspace --dir workspace
