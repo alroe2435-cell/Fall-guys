@@ -222,7 +222,7 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
     bindposes = mesh.get("m_BindPose") or []
     blend_shapes = (mesh.get("m_Shapes") or {}).get("shapes") or []
     skin_data = None
-    if bindposes or mesh.get("m_BoneNameHashes") or mesh.get("m_BoneWeights"):
+    if bindposes or mesh.get("m_BoneNameHashes") or mesh.get("m_BoneWeights") or mesh.get("m_CompressedMesh"):
         skin_data = {
             "bind_poses": bindposes,
             "bone_name_hashes": mesh.get("m_BoneNameHashes") or [],
