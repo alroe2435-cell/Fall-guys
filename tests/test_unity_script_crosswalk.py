@@ -34,13 +34,14 @@ class ScriptCrosswalkTest(unittest.TestCase):
             (src/"PlayerController.cs").write_text("namespace Game.Player;\npublic class PlayerController { }\n")
             result=self.run_tool(root,unity,csharp,out)
             summary=json.loads((out/"script-crosswalk-summary.json").read_text())
-            rows=list(csv.DictReader((out/"unity-monobehaviour-script-crosswalk.csv").open()))
+            with (out/"unity-monobehaviour-script-crosswalk.csv").open(newline="",encoding="utf-8") as f:
+                rows=list(csv.DictReader(f))
             self.assertEqual(summary["components_by_match_status"]["script_asset_and_type_name_match"],1)
             self.assertEqual(rows[0]["game_object"],"Player")
             self.assertEqual(rows[0]["candidate_assemblies"],"Game.Runtime")
             self.assertIn("EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED",result.stdout)
 
-    def test_dll_guid_maps_to_assembly_candidates_without_claiming_exact_type(self):
+    def test_dll_guid_and_file_id_resolve_exact_type(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); unity=root/"UnityProject"; assets=unity/"Assets"/"Plugins"
             assets.mkdir(parents=True); csharp=root/"RecoveredCSharp"/"MT.FGClient"
