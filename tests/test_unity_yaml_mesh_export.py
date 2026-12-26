@@ -165,6 +165,34 @@ class UnityYamlMeshExportTests(unittest.TestCase):
                 self.assertTrue(all(0.0 <= weight <= 1.0 for weight in weights))
                 self.assertEqual(indices,[0,1,2,3])
 
+    def test_preserves_compressed_skin_data_even_without_legacy_bone_arrays(self):
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"Assets"
+            root.mkdir()
+            mesh_path=root/"compressed_skin.asset"
+            vertices=b"".join([
+                struct.pack("<3f",0,0,0),
+                struct.pack("<3f",1,0,0),
+                struct.pack("<3f",0,1,0),
+            ])
+            text=(
+                "--- !u!43 &4300000\\nMesh:\\n"
+                "  m_Name: CompressedSkin\\n  m_IndexFormat: 0\\n"
+                "  m_SubMeshes:\\n  - firstByte: 0\\n    indexCount: 3\\n    topology: 0\\n    baseVertex: 0\\n"
+                "  m_IndexBuffer: 000001000200\\n"
+                "  m_CompressedMesh:\\n    m_Weights: {m_NumItems: 12, m_Range: 1.0, m_Start: 0.0, m_Data: 01020304}\\n"
+                "  m_VertexData:\\n    m_VertexCount: 3\\n    m_Streams:\\n    - {offset: 0, stride: 12}\\n"
+                "    m_Channels:\\n    - {stream: 0, offset: 0, format: 0, dimension: 3}\\n"
+                "    m_DataSize: 36\\n    _typelessdata: "+vertices.hex()+"\\n"
+            )
+            mesh_path.write_text(text)
+            mesh=load_mesh_yaml(mesh_path)
+            record=export_mesh(mesh,mesh_path,root,Path(tmp)/"out")
+            self.assertIsNotNone(record["skin_data"])
+            self.assertEqual(record["skin_data"]["compressed_mesh"]["m_Weights"]["m_NumItems"],12)
+            self.assertEqual(record["skin_data"]["vertex_bone_weights"],[])
+
     def test_decodes_normalized_and_integer_vertex_formats(self):
         self.assertEqual(decode_component(bytes([0, 127, 255]), 0, 2, 3), (0.0, 127.0/255.0, 1.0))
         self.assertEqual(decode_component(bytes([0, 2, 255]), 0, 6, 3), (0.0, 2.0, 255.0))
