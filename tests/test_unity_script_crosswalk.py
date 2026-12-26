@@ -57,10 +57,11 @@ class ScriptCrosswalkTest(unittest.TestCase):
             (src/"ClientGameManager.cs").write_text("namespace FGClient;\npublic class ClientGameManager { }\n")
             self.run_tool(root,unity,root/"RecoveredCSharp",out)
             summary=json.loads((out/"script-crosswalk-summary.json").read_text())
-            rows=list(csv.DictReader((out/"unity-monobehaviour-script-crosswalk.csv").open()))
+            with (out/"unity-monobehaviour-script-crosswalk.csv").open(newline="",encoding="utf-8") as f:
+                rows=list(csv.DictReader(f))
             self.assertEqual(int(rows[0]["script_file_id"]),crosswalk.unity_dll_script_file_id("FGClient","ClientGameManager"))
             self.assertEqual(rows[0]["assembly_name"],"MT.FGClient")
-            self.assertEqual(rows[0]["match_status"],"dll_fileid_exact_type_match")
+            self.assertEqual(rows[0]["match_status"],"dll_fileid_exact_type_match",msg=f"row={rows[0]} summary={summary}")
             self.assertEqual(rows[0]["recovered_type_candidates"],"1")
             self.assertEqual(rows[0]["candidate_type_names"],"ClientGameManager")
             self.assertEqual(summary["assembly_references"]["MT.FGClient"]["recovered_type_candidates"],1)
