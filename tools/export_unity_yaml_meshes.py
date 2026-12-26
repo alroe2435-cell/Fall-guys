@@ -222,18 +222,30 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
             "root_bone_name_hash": mesh.get("m_RootBoneNameHash"),
             "legacy_bone_weights": mesh.get("m_BoneWeights") or [],
             "variable_bone_count_weights": mesh.get("m_VariableBoneCountWeights") or {},
+            "compressed_mesh": mesh.get("m_CompressedMesh") or {},
+            "vertex_channels": [
+                {
+                    "stream": int(ch.get("stream") or 0),
+                    "offset": int(ch.get("offset") or 0),
+                    "format": int(ch.get("format") or 0),
+                    "dimension": int(ch.get("dimension") or 0),
+                }
+                for ch in channels if isinstance(ch, dict)
+            ],
         }
         weight_channel = channels[12] if len(channels) > 12 else None
         index_channel = channels[13] if len(channels) > 13 else None
+        valid_weight_channel = isinstance(weight_channel, dict) and 0 < int(weight_channel.get("dimension") or 0) <= 4 and int(weight_channel.get("format") or 0) in (0, 1, 2, 3, 4, 5)
+        valid_index_channel = isinstance(index_channel, dict) and 0 < int(index_channel.get("dimension") or 0) <= 4 and int(index_channel.get("format") or 0) in (6, 7, 8, 9, 10, 11)
         vertex_weights = []
         vertex_indices = []
-        for vertex_index in range(vertex_count):
-            weights = read_channel(weight_channel, vertex_index) if isinstance(weight_channel, dict) else None
-            indices_for_vertex = read_channel(index_channel, vertex_index) if isinstance(index_channel, dict) else None
-            if weights is not None:
-                vertex_weights.append(list(weights))
-            if indices_for_vertex is not None:
-                vertex_indices.append([int(round(value)) for value in indices_for_vertex])
+        if valid_weight_channel and valid_index_channel:
+            for vertex_index in range(vertex_count):
+                weights = read_channel(weight_channel, vertex_index)
+                indices_for_vertex = read_channel(index_channel, vertex_index)
+                if weights is not None and indices_for_vertex is not None:
+                    vertex_weights.append(list(weights))
+                    vertex_indices.append([int(round(value)) for value in indices_for_vertex])
         skin_data["vertex_bone_weights"] = vertex_weights if len(vertex_weights) == vertex_count else []
         skin_data["vertex_bone_indices"] = vertex_indices if len(vertex_indices) == vertex_count else []
     return {
