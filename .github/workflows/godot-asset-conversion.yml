@@ -17,6 +17,8 @@ on:
       - "godot/tests/test_seesaw_scene_builder_real.gd"
       - "godot/game/scripts/fallguy_character_rig_builder.gd"
       - "godot/tests/test_fallguy_character_rig_real.gd"
+      - "godot/tests/test_season1_gameplay_scene.gd"
+      - "godot/game/scripts/season1_gameplay.gd"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
@@ -125,6 +127,7 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder_real.gd
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_real.gd
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
 
       - name: Upload Godot-importable source assets and provenance
         if: always()
