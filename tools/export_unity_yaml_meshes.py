@@ -141,12 +141,15 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
     out = output_root / "meshes" / f"{stem}.obj"
     out.parent.mkdir(parents=True, exist_ok=True)
     lines = [f"# Source Unity asset: {rel}", f"# Unity Mesh: {name}", f"# GUID: {guid or 'unavailable'}"]
+    def fmt(value: float) -> str:
+        return "0" if abs(value) < 1e-12 else f"{value:.9g}"
+
     for x, y, z in positions:
-        lines.append(f"v {x:.9g} {y:.9g} {z:.9g}")
+        lines.append(f"v {fmt(x)} {fmt(y)} {fmt(z)}")
     for u, v in uvs:
-        lines.append(f"vt {u:.9g} {v:.9g}")
+        lines.append(f"vt {fmt(u)} {fmt(v)}")
     for x, y, z in normals:
-        lines.append(f"vn {x:.9g} {y:.9g} {z:.9g}")
+        lines.append(f"vn {fmt(x)} {fmt(y)} {fmt(z)}")
 
     triangle_count = 0
     for sub_index, sub in enumerate(mesh.get("m_SubMeshes") or []):
