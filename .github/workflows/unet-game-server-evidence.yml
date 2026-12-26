@@ -1,0 +1,59 @@
+name: Extract original Fall Guys Unity UNet game-server evidence
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/unet-game-server-evidence.yml"
+      - "tools/extract_unet_game_server_evidence.py"
+      - "tests/test_unet_game_server_evidence.py"
+      - "docs/UNET_GAME_SERVER_PROTOCOL.md"
+  workflow_dispatch:
+    inputs:
+      isil_run_id:
+        description: "Successful original ISIL dump workflow run"
+        required: true
+        default: "51795376076"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-unet-game-server-evidence
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test UNet evidence parser
+        run: python3 tests/test_unet_game_server_evidence.py
+      - name: Download original ISIL dump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.isil_run_id || '51795376076' }}
+        run: |
+          set -euo pipefail
+          mkdir -p input report/unet-game-server-evidence
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-cpp2il-isil-method-dump --dir input
+          test -d input/isil-output/IsilDump
+      - name: Extract UNet game-message and replication evidence
+        run: |
+          set -euo pipefail
+          python3 tools/extract_unet_game_server_evidence.py \
+            --isil-root input/isil-output/IsilDump \
+            --out report/unet-game-server-evidence
+          test -s report/unet-game-server-evidence/UNET-GAME-SERVER-EVIDENCE.md
+          test -s report/unet-game-server-evidence/unet-game-server-evidence-summary.json
+      - name: Upload UNet game-server evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-unet-game-server-evidence
+          path: report/unet-game-server-evidence/
+          if-no-files-found: error
+          retention-days: 90
