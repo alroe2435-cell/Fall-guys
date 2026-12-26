@@ -1,11 +1,9 @@
 name: Build Fall Guys Season 1 Android APK
 
+# Legacy Godot export retained for reference/manual diagnostics only.
+# The active reconstruction target is Unity; this workflow must not auto-build Godot APKs.
 on:
-  workflow_run:
-    workflows:
-      - Convert original Unity assets for Godot (YAML mesh export v4)
-    types:
-      - completed
+  workflow_dispatch:
 
 permissions:
   contents: read
