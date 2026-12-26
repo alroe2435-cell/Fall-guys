@@ -63,6 +63,8 @@ class UnityYamlMeshExportTests(unittest.TestCase):
                 "    m_Channels:\n"
                 "    - {stream: 0, offset: 0, format: 0, dimension: 3}\n"
                 "    - {stream: 0, offset: 12, format: 1, dimension: 52}\n"
+                "    - {stream: 0, offset: 20, format: 1, dimension: 4}\n"
+                "    - {stream: 0, offset: 0, format: 0, dimension: 0}\n"
                 "    - {stream: 0, offset: 28, format: 1, dimension: 2}\n"
                 "    _typelessdata: "+vertex_bytes.hex()+"\n"
             )
