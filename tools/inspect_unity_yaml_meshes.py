@@ -21,13 +21,16 @@ def main() -> int:
         if "m_VertexData:" not in text or "m_IndexBuffer:" not in text:
             continue
         files.append(path.relative_to(args.assets_root).as_posix())
-        if len(samples)<5:
+        relative_path=path.relative_to(args.assets_root).as_posix()
+        if len(samples)<5 or path.name=="Body.asset":
             lines=text.splitlines()
             starts=[i for i,line in enumerate(lines) if line.startswith("--- !u!43 ")]
             for start in starts[:1]:
                 end=min(len(lines),start+240)
+                if path.name=="Body.asset":
+                    end=next((i+1 for i in range(start,end) if "_typelessdata:" in lines[i]),end)
                 samples.append({
-                    "path":path.relative_to(args.assets_root).as_posix(),
+                    "path":relative_path,
                     "text":"\n".join(lines[start:end])[:18000]
                 })
     report={
