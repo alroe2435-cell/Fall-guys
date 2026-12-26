@@ -8,12 +8,13 @@ on:
       - "tools/build_unified_reconstruction.py"
       - "tools/unity_script_crosswalk.py"
       - "tests/test_unity_script_crosswalk.py"
+      - "docs/UNITY_RETURN_PLAN.md"
   workflow_dispatch:
     inputs:
       workspace_run_id:
         description: "Successful unified reconstruction workspace run"
         required: true
-        default: "51796559237"
+        default: "51997157068"
         type: string
 
 permissions:
@@ -39,7 +40,7 @@ jobs:
       - name: Download the verified unified source workspace
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.workspace_run_id || '51796559237' }}
+          SOURCE_RUN_ID: ${{ inputs.workspace_run_id || '51997157068' }}
         run: |
           set -euo pipefail
           mkdir -p workspace report
