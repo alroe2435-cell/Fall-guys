@@ -11,6 +11,8 @@ on:
       - "tests/test_unity_yaml_mesh_export.py"
       - "tools/inspect_unity_scene_for_godot.py"
       - "tests/test_unity_scene_inspection.py"
+      - "godot/game/scripts/unity_scene_runtime_builder.gd"
+      - "godot/tests/test_seesaw_scene_builder_real.gd"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
@@ -86,6 +88,30 @@ jobs:
             --assets-root "$ASSETS_ROOT" \
             --scene-name "FallGuy.prefab" \
             --output report/godot-import/fallguy-prefab-rig-graph.json
+
+      - name: Inject original stage data and meshes into Godot project
+        run: |
+          set -euo pipefail
+          mkdir -p godot/game/data godot/game/assets/original_meshes
+          cp report/godot-import/meshes/*.obj godot/game/assets/original_meshes/
+          cp report/godot-import/seesaw-scene-graph.json godot/game/data/
+          cp report/godot-import/unity-yaml-mesh-export-report.json godot/game/data/
+
+      - name: Install Godot for real stage integration test
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import original stage meshes and instantiate the reconstructed level
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder_real.gd
 
       - name: Upload Godot-importable source assets and provenance
         uses: actions/upload-artifact@v4
