@@ -7,6 +7,8 @@ on:
       - "tools/export_unity_assets_for_godot.py"
       - "tools/inspect_unity_yaml_meshes.py"
       - "tests/test_unity_yaml_mesh_inspection.py"
+      - "tools/export_unity_yaml_meshes.py"
+      - "tests/test_unity_yaml_mesh_export.py"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
@@ -24,10 +26,13 @@ jobs:
 
       - name: Install pinned UnityPy
         run: |
-          python3 -m pip install --disable-pip-version-check "UnityPy==1.25.4"
+          python3 -m pip install --disable-pip-version-check "UnityPy==1.25.4" "PyYAML==6.0.2"
 
       - name: Test conversion utilities
         run: python3 -m unittest discover -s tests -p 'test_unity_asset_export.py' -v
+
+      - name: Test Unity YAML mesh converter
+        run: python3 -m unittest discover -s tests -p 'test_unity_yaml_mesh_export.py' -v
 
       - name: Download verified AssetRipper project
         env:
@@ -55,6 +60,14 @@ jobs:
           python3 tools/inspect_unity_yaml_meshes.py \
             --assets-root "$ASSETS_ROOT" \
             --output report/godot-import/mesh-yaml-inspection.json
+
+      - name: Export Unity YAML mesh buffers to OBJ
+        run: |
+          set -euo pipefail
+          ASSETS_ROOT="$(find input/unity-project -type d -name Assets -print -quit)"
+          python3 tools/export_unity_yaml_meshes.py \
+            --assets-root "$ASSETS_ROOT" \
+            --output report/godot-import
 
       - name: Upload Godot-importable source assets and provenance
         uses: actions/upload-artifact@v4
