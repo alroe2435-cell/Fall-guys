@@ -19,6 +19,7 @@ on:
       - "godot/tests/test_fallguy_character_rig_real.gd"
       - "godot/tests/test_season1_gameplay_scene.gd"
       - "godot/game/scripts/season1_gameplay.gd"
+      - "godot/game/scripts/original_fallguy_player_controller.gd"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
