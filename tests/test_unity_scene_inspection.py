@@ -5,6 +5,34 @@ from tools.inspect_unity_scene_for_godot import inspect_scene
 
 
 class UnitySceneInspectionTests(unittest.TestCase):
+    def test_preserves_mono_behaviour_script_reference_and_serialized_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "Assets"
+            scripts = root / "Scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "SeeSawBehaviour.cs").write_text("// reconstructed type reference\\n")
+            script_guid = "abcdef0123456789abcdef0123456789"
+            (scripts / "SeeSawBehaviour.cs.meta").write_text(
+                "fileFormatVersion: 2\\nguid: " + script_guid + "\\n"
+            )
+            scene = root / "FallGuy_SeeSaw_100.unity"
+            scene.write_text(
+                "--- !u!1 &1\\nGameObject:\\n  m_Name: MovingPlatform\\n"
+                "  m_IsActive: 1\\n  m_Component:\\n  - component: {fileID: 4}\\n"
+                "  - component: {fileID: 114}\\n"
+                "--- !u!4 &4\\nTransform:\\n  m_GameObject: {fileID: 1}\\n"
+                "  m_LocalPosition: {x: 0, y: 0, z: 0}\\n  m_Father: {fileID: 0}\\n"
+                "--- !u!114 &114\\nMonoBehaviour:\\n  m_GameObject: {fileID: 1}\\n"
+                "  m_Enabled: 1\\n  m_Script: {fileID: 11500000, guid: " + script_guid + ", type: 3}\\n"
+                "  movementSpeed: 2.5\\n  initialOffset: {x: 1, y: 0, z: 0}\\n"
+            )
+            report = inspect_scene(scene, root)
+            behaviour = report["objects"][0]["mono_behaviours"][0]
+            self.assertEqual(behaviour["component_file_id"], 114)
+            self.assertEqual(behaviour["script"]["resolved_asset_path"], "Scripts/SeeSawBehaviour.cs")
+            self.assertEqual(behaviour["serialized_fields"]["movementSpeed"], 2.5)
+            self.assertEqual(behaviour["serialized_fields"]["initialOffset"], {"x": 1, "y": 0, "z": 0})
+
     def test_extracts_transform_mesh_skinning_animator_colliders_and_joint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "Assets"
