@@ -1,0 +1,14 @@
+{
+  "objects": [
+    {"file_id":1,"name":"FallGuy","active":1,"transform_file_id":4,"parent_transform_file_id":0,"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},"mesh_references":[],"skinned_renderers":[],"colliders":[],"rigidbodies":[],"component_types":["Transform"]},
+    {"file_id":2,"name":"Character","active":1,"transform_file_id":5,"parent_transform_file_id":4,"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},"mesh_references":[],"skinned_renderers":[],"colliders":[],"rigidbodies":[],"component_types":["Transform"]},
+    {"file_id":3,"name":"SKELETON","active":1,"transform_file_id":6,"parent_transform_file_id":5,"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},"mesh_references":[],"skinned_renderers":[],"colliders":[],"rigidbodies":[],"component_types":["Transform"]},
+    {"file_id":4,"name":"Root","active":1,"transform_file_id":7,"parent_transform_file_id":6,"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},"mesh_references":[],"skinned_renderers":[],"colliders":[],"rigidbodies":[],"component_types":["Transform"]},
+    {"file_id":5,"name":"Head","active":1,"transform_file_id":8,"parent_transform_file_id":7,"position":{"x":0,"y":1,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},"mesh_references":[],"skinned_renderers":[],"colliders":[],"rigidbodies":[],"component_types":["Transform"]},
+    {"file_id":6,"name":"GEO","active":1,"transform_file_id":9,"parent_transform_file_id":5,"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},"mesh_references":[],"skinned_renderers":[],"colliders":[],"rigidbodies":[],"component_types":["Transform"]},
+    {"file_id":7,"name":"Body","active":1,"transform_file_id":10,"parent_transform_file_id":9,"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0,"w":1},"scale":{"x":1,"y":1,"z":1},
+      "mesh_references":[{"component_type":"SkinnedMeshRenderer","component_file_id":137,"mesh":{"file_id":4300000,"guid":"0123456789abcdef0123456789abcdef","resolved_asset_path":"Mesh/Body.asset"}}],
+      "skinned_renderers":[{"component_file_id":137,"mesh":{"file_id":4300000,"guid":"0123456789abcdef0123456789abcdef","resolved_asset_path":"Mesh/Body.asset"},"root_bone_transform_file_id":7,"bone_transform_file_ids":[7,8]}],
+      "colliders":[],"rigidbodies":[],"component_types":["Transform","SkinnedMeshRenderer"]}
+  ]
+}
