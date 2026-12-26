@@ -1,0 +1,67 @@
+name: Unified Fall Guys Season 1 reconstruction pass
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/unified-season1-reconstruction.yml"
+      - "tools/build_unified_reconstruction.py"
+      - "tools/unity_script_crosswalk.py"
+      - "tests/test_unity_script_crosswalk.py"
+  workflow_dispatch:
+    inputs:
+      workspace_run_id:
+        description: "Successful unified reconstruction workspace run"
+        required: true
+        default: "51796559237"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-unified-season1-reconstruction
+  cancel-in-progress: false
+
+jobs:
+  reconstruct:
+    name: Correlate original gameplay, movement and round evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout reconstruction tools
+        uses: actions/checkout@v4
+
+      - name: Test serialized Unity script parser
+        run: python3 tests/test_unity_script_crosswalk.py
+
+      - name: Download the verified unified source workspace
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.workspace_run_id || '51796559237' }}
+        run: |
+          set -euo pipefail
+          mkdir -p workspace report
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-full-reconstruction-workspace --dir workspace
+          test -d workspace/UnityProject/Assets
+          test -d workspace/RecoveredCSharp
+
+      - name: Correlate player movement, physics, game flow and round components
+        run: |
+          set -euo pipefail
+          python3 tools/build_unified_reconstruction.py
+          test -s report/unified-reconstruction/UNIFIED-RECONSTRUCTION-REPORT.md
+          test -s report/unified-reconstruction/critical-component-candidates.csv
+          test -s report/unified-reconstruction/recovered-source-audit.csv
+          test -s report/unified-reconstruction/unified-reconstruction-summary.json
+
+      - name: Upload one unified reconstruction evidence bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-unified-season1-reconstruction
+          path: report/unified-reconstruction/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
