@@ -7,6 +7,10 @@ on:
       - ".github/workflows/correlate-unity-scripts.yml"
       - "tools/unity_script_crosswalk.py"
       - "tests/test_unity_script_crosswalk.py"
+  workflow_run:
+    workflows: ["Unified Fall Guys Season 1 reconstruction pass"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       workspace_run_id:
@@ -25,6 +29,7 @@ concurrency:
 
 jobs:
   correlate:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -37,7 +42,7 @@ jobs:
       - name: Download unified reconstruction workspace
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.workspace_run_id || '51997911448' }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.workspace_run_id || '51997911448' }}
         run: |
           set -euo pipefail
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-full-reconstruction-workspace --dir workspace
