@@ -28,7 +28,9 @@ def main() -> int:
             for start in starts[:1]:
                 end=min(len(lines),start+240)
                 if path.name=="Body.asset":
-                    end=next((i+1 for i in range(start,end) if "_typelessdata:" in lines[i]),end)
+                    vertex_start=next((i for i in range(start,len(lines)) if lines[i].lstrip().startswith("m_VertexData:")),start)
+                    vertex_end=next((i+1 for i in range(vertex_start,len(lines)) if "_typelessdata:" in lines[i]),min(len(lines),vertex_start+160))
+                    start,end=vertex_start,vertex_end
                 samples.append({
                     "path":relative_path,
                     "text":"\n".join(lines[start:end])[:18000]
