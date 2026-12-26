@@ -158,12 +158,19 @@ def main():
       "- The prior decompiled-source compile audit compiled 0/9 selected projects.",
       "- Unity Editor import and Android packaging/runtime have not been validated.",
       "- Online backend compatibility is not established.","",
+      "## Scene GameRules identifiers",""]
+    for item in game_rules:
+        lines.append(f"- {item['scene']} -> {item['internal_round_id']} (serialized object: {item['game_object']})")
+    lines.extend(["",
+      "These are internal serialized identifiers. They are evidence for scene classification, not automatic proof of equivalence to an official Season 1 round name.","",
       "## Outputs",
-      "- script-crosswalk/: complete serialized MonoBehaviour evidence join.",
+      "- script-crosswalk/: exact serialized MonoBehaviour-to-type evidence join and unresolved-reference list.",
       "- critical-component-candidates.csv: player, movement, physics, game-flow and round-related component leads.",
+      "- scene-game-rules.csv: exact GameRules components and internal identifiers by scene.",
+      "- scene-critical-components.csv: important recovered component types by scene.",
       "- recovered-source-audit.csv: critical source files, method counts and decompiler issue markers.",
-      "- unified-reconstruction-summary.json: machine-readable gate status.","",
-      "No replacement physics or round rules are invented. Preserve original gameplay and use lower lighting/shadow quality only if a measured platform constraint requires it."]
+      "- unified-reconstruction-summary.json: machine-readable gate status and scene-level inventory.","",
+      "No replacement physics or round rules are invented. Preserve original gameplay and use lower lighting/shadow quality only if a measured platform constraint requires it."])
     (OUT/"UNIFIED-RECONSTRUCTION-REPORT.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     print(json.dumps({k:result[k] for k in ("status","workspace_inputs","critical_component_candidates","scene_game_rules_count","source_audit","release_gates")},indent=2))
 if __name__=="__main__": main()
