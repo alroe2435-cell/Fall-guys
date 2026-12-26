@@ -138,7 +138,7 @@ jobs:
             echo "Unity CI activation credentials are configured (values are not printed)."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Unity Editor import was not run: configure an authorized UNITY_LICENSE secret (or UNITY_EMAIL and UNITY_PASSWORD) in repository Actions secrets."
+            echo "::error::Unity Editor import blocked: configure an authorized UNITY_LICENSE secret (or UNITY_EMAIL and UNITY_PASSWORD) in repository Actions secrets."\n  exit 1
           fi
 
       - name: Import project and run EditMode compilation/tests
