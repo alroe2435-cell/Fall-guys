@@ -1,0 +1,20 @@
+; Temporary Godot reconstruction track for Fall Guys Season 1 Legacy.
+; This project intentionally contains no invented gameplay constants or replacement assets.
+config_version=5
+
+[application]
+config/name="Fall Guys Season 1 Legacy Reconstruction"
+run/main_scene="res://game/scenes/reconstruction_boot.tscn"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+
+[physics]
+3d/default_gravity=9.8
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
