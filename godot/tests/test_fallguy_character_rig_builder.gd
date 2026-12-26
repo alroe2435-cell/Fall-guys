@@ -16,6 +16,8 @@ func _initialize() -> void:
 	_assert(stats.get("skinned_meshes") == 1, "skinned body mesh reconstructed")
 	_assert(stats.get("skin_vertices") == 3, "all source vertices receive skin weights")
 	_assert(stats.get("skin_errors") == 0, "no skin reconstruction errors")
+	_assert(stats.get("rigidbodies") == 2, "ragdoll rigidbodies reconstructed")
+	_assert(stats.get("joints") == 1, "ConfigurableJoint reconstructed")
 	var body_node := builder.find_child("Body__7", true, false)
 	var mesh_instance := body_node.find_child("OriginalSkinnedMesh", true, false) if body_node != null else null
 	_assert(mesh_instance is MeshInstance3D, "body skinned MeshInstance exists")
