@@ -10,7 +10,7 @@ GUID_LINE = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.M)
 SCRIPT_REF = re.compile(r"m_Script:\s*\{[^}]*fileID:\s*(-?\d+)[^}]*guid:\s*([0-9a-fA-F]{32})", re.S)
 NAME = re.compile(r"^  m_Name:\s*(.*)$", re.M)
 GAME_OBJECT_REF = re.compile(r"m_GameObject:\s*\{[^}]*fileID:\s*(-?\d+)", re.S)
-CLASS_DECL = re.compile(r"\b(class|struct|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)")
+CLASS_DECL = re.compile(r"\b(class|struct|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*<([^>{}]*)>)?")
 NAMESPACE = re.compile(r"^\s*namespace\s+([A-Za-z_][A-Za-z0-9_.]*)", re.M)
 ASSEMBLY = re.compile(r"<AssemblyName>(.*?)</AssemblyName>", re.S)
 
@@ -74,7 +74,7 @@ def _md4(data: bytes) -> bytes:
 
 def unity_dll_script_file_id(namespace: str, metadata_name: str) -> int:
     """Compute Unity's deterministic MonoScript local ID for a type in a DLL."""
-    payload = b"s\\x00\\x00\\x00" + namespace.encode("utf-8") + metadata_name.encode("utf-8")
+    payload = b"s\x00\x00\x00" + namespace.encode("utf-8") + metadata_name.encode("utf-8")
     return struct.unpack("<i", _md4(payload)[:4])[0]
 
 def main():
@@ -175,7 +175,7 @@ def main():
             owner_name=component_owner.get(fid,go_names.get(goid,""))
             usage[guid]+=1; statuses[status]+=1
             if is_managed_assembly: assembly_usage[asset_stem]+=1
-            candidates=assembly_candidates if is_managed_assembly else exact_candidates
+            candidates=exact_candidates
             records.append({"container":p.relative_to(a.unity).as_posix(),
                  "component_file_id":fid,"game_object":owner_name,
                  "script_file_id":script_file_id,"script_guid":guid,
