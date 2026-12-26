@@ -15,6 +15,8 @@ func _initialize() -> void:
 	_assert(MOTOR.can_perform_grab(false, 0.0), "grab available when cooldown is clear")
 	_assert(not MOTOR.can_perform_grab(true, 0.0), "grab blocked while already performing")
 	_assert(not MOTOR.can_perform_grab(false, 0.01), "grab blocked during cooldown")
+	_assert(not MOTOR.dive_force_ready(0.089), "dive force waits for original 0.09s delay")
+	_assert(MOTOR.dive_force_ready(0.09), "dive force activates at original 0.09s delay")
 	var jump_velocity: Vector3 = MOTOR.apply_jump_velocity(Vector3.ZERO)
 	_assert(is_equal_approx(jump_velocity.y, 15.0), "jump uses original 15 vertical force")
 	var grabbed_jump: Vector3 = MOTOR.apply_jump_velocity(Vector3.ZERO, true)
