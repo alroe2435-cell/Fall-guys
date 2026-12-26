@@ -53,11 +53,27 @@ def load_mesh_yaml(path: Path) -> dict | None:
 
 
 def decode_component(data: bytes, offset: int, fmt: int, dimension: int) -> tuple[float, ...]:
-    if fmt == 0:
-        return struct.unpack_from("<" + "f" * dimension, data, offset)
-    if fmt == 1:
-        return tuple(float(x) for x in struct.unpack_from("<" + "e" * dimension, data, offset))
-    raise ValueError(f"Unsupported vertex channel format {fmt}; only Float32/Float16 are safe for this export")
+    formats = {
+        0: ("f", 1.0, 0.0),
+        1: ("e", 1.0, 0.0),
+        2: ("B", 1.0 / 255.0, 0.0),
+        3: ("b", 1.0 / 127.0, 0.0),
+        4: ("H", 1.0 / 65535.0, 0.0),
+        5: ("h", 1.0 / 32767.0, 0.0),
+        6: ("B", 1.0, 0.0),
+        7: ("b", 1.0, 0.0),
+        8: ("H", 1.0, 0.0),
+        9: ("h", 1.0, 0.0),
+        10: ("I", 1.0, 0.0),
+        11: ("i", 1.0, 0.0),
+    }
+    if fmt not in formats:
+        raise ValueError(f"Unsupported vertex channel format {fmt}")
+    code, scale, bias = formats[fmt]
+    values = struct.unpack_from("<" + code * dimension, data, offset)
+    if fmt in (3, 5):
+        return tuple(max(-1.0, float(value) * scale) for value in values)
+    return tuple(float(value) * scale + bias for value in values)
 
 
 def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: Path) -> dict | None:
@@ -100,7 +116,7 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         fmt = int(channel.get("format") or 0)
         stream_index = int(channel.get("stream") or 0)
         stride = stream_strides.get(stream_index, 0)
-        if dimension <= 0 or stride <= 0 or fmt not in (0, 1):
+        if dimension <= 0 or stride <= 0 or fmt not in FORMAT_SIZE:
             return None
         stream_offset = 0
         if stream_index < len(streams) and isinstance(streams[stream_index], dict):
@@ -191,6 +207,28 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     bindposes = mesh.get("m_BindPose") or []
     blend_shapes = (mesh.get("m_Shapes") or {}).get("shapes") or []
+    skin_data = None
+    if bindposes or mesh.get("m_BoneNameHashes") or mesh.get("m_BoneWeights"):
+        skin_data = {
+            "bind_poses": bindposes,
+            "bone_name_hashes": mesh.get("m_BoneNameHashes") or [],
+            "root_bone_name_hash": mesh.get("m_RootBoneNameHash"),
+            "legacy_bone_weights": mesh.get("m_BoneWeights") or [],
+            "variable_bone_count_weights": mesh.get("m_VariableBoneCountWeights") or {},
+        }
+        weight_channel = channels[12] if len(channels) > 12 else None
+        index_channel = channels[13] if len(channels) > 13 else None
+        vertex_weights = []
+        vertex_indices = []
+        for vertex_index in range(vertex_count):
+            weights = read_channel(weight_channel, vertex_index) if isinstance(weight_channel, dict) else None
+            indices_for_vertex = read_channel(index_channel, vertex_index) if isinstance(index_channel, dict) else None
+            if weights is not None:
+                vertex_weights.append(list(weights))
+            if indices_for_vertex is not None:
+                vertex_indices.append([int(round(value)) for value in indices_for_vertex])
+        skin_data["vertex_bone_weights"] = vertex_weights if len(vertex_weights) == vertex_count else []
+        skin_data["vertex_bone_indices"] = vertex_indices if len(vertex_indices) == vertex_count else []
     return {
         "name": name,
         "source_path": rel,
@@ -202,6 +240,7 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         "has_uv0": len(uvs) == vertex_count,
         "has_skin_bindposes": bool(bindposes),
         "has_blend_shapes": bool(blend_shapes),
+        "skin_data": skin_data,
         "output": out.relative_to(output_root).as_posix(),
         "output_bytes": out.stat().st_size,
         "output_sha256": sha256(out),
