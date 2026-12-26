@@ -139,6 +139,9 @@ jobs:
           name: fall-guys-season1-android-apk
           path: build
 
+      - name: Install screenshot inspection dependency
+        run: python3 -m pip install --disable-pip-version-check Pillow
+
       - name: Install and launch on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -164,12 +167,27 @@ jobs:
             if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV" emulator-logcat.txt; then
               exit 1
             fi
+            adb exec-out screencap -p > emulator-screen.png
+            python3 - <<'PY'
+            from PIL import Image, ImageStat
+            image = Image.open("emulator-screen.png").convert("RGB")
+            stats = ImageStat.Stat(image)
+            mean_brightness = sum(stats.mean) / 3
+            pixels = list(image.resize((120, 240)).getdata())
+            visible_pixels = sum(1 for r, g, b in pixels if max(r, g, b) > 24)
+            visible_ratio = visible_pixels / len(pixels)
+            print({"screen_size": image.size, "mean_brightness": mean_brightness, "visible_ratio": visible_ratio})
+            if mean_brightness < 3 or visible_ratio < 0.02:
+                raise SystemExit("The launched game did not render a visible frame; possible black screen.")
+            PY
 
       - name: Upload emulator startup logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fall-guys-season1-emulator-logs
-          path: emulator-logcat.txt
+          path: |
+            emulator-logcat.txt
+            emulator-screen.png
           if-no-files-found: warn
           retention-days: 14
