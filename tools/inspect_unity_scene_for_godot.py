@@ -100,7 +100,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             if comp["class_id"] in (33,137):
                 mesh_ref=ref_info(payload.get("m_Mesh"),guid_index)
                 if mesh_ref:
-                    mesh_refs.append({"component_type":comp["type"],"mesh":mesh_ref})
+                    mesh_refs.append({"component_type":comp["type"],"component_file_id":comp["file_id"],"mesh":mesh_ref})
                 if comp["class_id"]==137:
                     skinned_renderers.append({
                         "mesh":mesh_ref,
@@ -114,6 +114,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
                     })
             elif comp["class_id"]==95:
                 animators.append({
+                    "component_file_id":comp["file_id"],
                     "avatar":ref_info(payload.get("m_Avatar"),guid_index),
                     "controller":ref_info(payload.get("m_Controller"),guid_index),
                     "apply_root_motion":payload.get("m_ApplyRootMotion"),
@@ -124,11 +125,13 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             elif comp["class_id"] in (23,25):
                 renderers.append({
                     "type":comp["type"],
+                    "component_file_id":comp["file_id"],
                     "materials":[ref_info(x,guid_index) for x in (payload.get("m_Materials") or [])],
                 })
             elif comp["class_id"] in (64,65,135,136):
                 colliders.append({
                     "type":comp["type"],
+                    "component_file_id":comp["file_id"],
                     "enabled":payload.get("m_Enabled",1),
                     "is_trigger":payload.get("m_IsTrigger",0),
                     "center":payload.get("m_Center"),
@@ -142,6 +145,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             elif comp["class_id"]==59:
                 joints.append({
                     "type":comp["type"],
+                    "component_file_id":comp["file_id"],
                     "connected_body_file_id":(payload.get("m_ConnectedBody") or {}).get("fileID"),
                     "anchor":payload.get("m_Anchor"),
                     "axis":payload.get("m_Axis"),
@@ -177,6 +181,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
                 })
             elif comp["class_id"]==54:
                 rigidbodies.append({
+                    "component_file_id":comp["file_id"],
                     "mass":payload.get("m_Mass"),
                     "drag":payload.get("m_Drag"),
                     "angular_drag":payload.get("m_AngularDrag"),
