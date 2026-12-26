@@ -1,0 +1,41 @@
+name: Godot temporary reconstruction preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  godot-headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          echo "/tmp/godot" >> "$GITHUB_PATH"
+
+      - name: Import and parse project
+        run: |
+          set -euo pipefail
+          Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
+
+      - name: Run round-session regression tests
+        run: |
+          set -euo pipefail
+          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_round_session.gd
