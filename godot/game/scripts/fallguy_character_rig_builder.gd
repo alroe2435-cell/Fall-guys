@@ -427,13 +427,6 @@ func _bone_name_for_transform(transform_id: int) -> String:
 	var object_data: Dictionary = _objects_by_id[object_id]
 	return _safe_node_name(str(object_data.get("name", "Bone"))) + "__" + str(transform_id)
 
-func _transform_from_object(object_data: Dictionary) -> Transform3D:
-	var p := _vector3_from_unity(object_data.get("position", {}), true)
-	var s := _vector3_from_unity(object_data.get("scale", {"x":1,"y":1,"z":1}), false)
-	var r: Dictionary = object_data.get("rotation", {"x":0,"y":0,"z":0,"w":1})
-	var q := Quaternion(-float(r.get("x",0.0)), -float(r.get("y",0.0)), float(r.get("z",0.0)), float(r.get("w",1.0))).normalized()
-	return Transform3D(Basis(q).scaled(s), p)
-
 func _matrix_to_transform(matrix: Dictionary) -> Transform3D:
 	var x_axis := Vector3(float(matrix.get("e00",1.0)), float(matrix.get("e10",0.0)), -float(matrix.get("e20",0.0)))
 	var y_axis := Vector3(float(matrix.get("e01",0.0)), float(matrix.get("e11",1.0)), -float(matrix.get("e21",0.0)))
