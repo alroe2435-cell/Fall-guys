@@ -107,13 +107,14 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         if dimension <= 0 or dimension > 4 or fmt not in FORMAT_SIZE:
             continue
         end = int(channel.get("offset") or 0) + FORMAT_SIZE[fmt] * dimension
-        if stream_strides.get(stream_index, 0) <= 0:
+        if not streams or stream_strides.get(stream_index, 0) <= 0:
             stream_strides[stream_index] = max(stream_strides.get(stream_index, 0), end)
     if not streams:
         cursor = 0
         for stream_index in sorted(stream_strides):
             stream_offsets[stream_index] = cursor
             cursor += stream_strides[stream_index] * vertex_count
+            cursor = (cursor + 15) & ~15
     data_size = int(vertex_data.get("m_DataSize") or len(raw))
     if data_size > 0 and not streams and sum(stream_strides.values()) * vertex_count > data_size:
         raise ValueError("Inferred Unity vertex streams exceed m_DataSize")
