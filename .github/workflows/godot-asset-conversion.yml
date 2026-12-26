@@ -24,6 +24,7 @@ on:
       - "godot/game/scripts/original_fallguy_player_controller.gd"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
+      - ".github/workflows/build-season1-android-apk.yml"
   workflow_dispatch:
 
 concurrency:
