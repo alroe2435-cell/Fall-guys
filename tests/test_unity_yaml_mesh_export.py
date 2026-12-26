@@ -20,6 +20,8 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             text=(
                 "--- !u!43 &4300000\nMesh:\n"
                 "  m_Name: Triangle\n"
+                "  m_BindPose:\n  - {e00: 1.0, e01: 0.0, e02: 0.0, e03: 0.0}\n"
+                "  m_BoneNameHashes: [123456]\n"
                 "  m_IndexFormat: 0\n"
                 "  m_SubMeshes:\n  - firstByte: 0\n    indexCount: 3\n    topology: 0\n    baseVertex: 0\n"
                 "  m_IndexBuffer: 000001000200\n"
