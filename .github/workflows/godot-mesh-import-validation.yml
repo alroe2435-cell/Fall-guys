@@ -55,7 +55,7 @@ jobs:
           from pathlib import Path
           root=Path("godot/game/assets/original_meshes")
           objs=list(root.glob("*.obj"))
-          imported=list(Path("godot/.godot/imported").glob("*.mesh"))
+          imported=list(Path("godot/.godot/imported").glob("*"))
           report={
               "source_obj_count":len(objs),
               "godot_imported_mesh_cache_count":len(imported),
@@ -63,7 +63,7 @@ jobs:
               "source_report":"godot/game/assets/original_meshes/unity-yaml-mesh-export-report.json",
               "status":"GODOT_OBJ_IMPORT_VALIDATED"
           }
-          Path("godot-mesh-import-validation.json").write_text(json.dumps(report,indent=2)+"\\n")
+          Path("godot-mesh-import-validation.json").write_text(json.dumps(report,indent=2)+"\n")
           print(json.dumps(report,indent=2))
           PY
 
