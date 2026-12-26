@@ -91,14 +91,15 @@ func _create_object_node(object_id: int) -> Node3D:
 	var object_data: Dictionary = _objects_by_id[object_id]
 	var parent_transform_id := int(object_data.get("parent_transform_file_id", 0))
 	var parent_object_id := int(_transform_to_object.get(parent_transform_id, 0))
-	var parent_node: Node = self
-	if parent_object_id != 0 and parent_object_id != object_id and _objects_by_id.has(parent_object_id):
-		parent_node = _create_object_node(parent_object_id)
-
 	var rigidbodies: Array = object_data.get("rigidbodies", [])
 	var colliders: Array = object_data.get("colliders", [])
+	var is_rigidbody := not rigidbodies.is_empty()
+	var parent_node: Node = self
+	if not is_rigidbody and parent_object_id != 0 and parent_object_id != object_id and _objects_by_id.has(parent_object_id):
+		parent_node = _create_object_node(parent_object_id)
+
 	var node: Node3D
-	if not rigidbodies.is_empty():
+	if is_rigidbody:
 		node = RigidBody3D.new()
 	elif not colliders.is_empty():
 		node = StaticBody3D.new()
@@ -109,7 +110,10 @@ func _create_object_node(object_id: int) -> Node3D:
 	node.name = _safe_node_name(raw_name) + "__" + str(object_id)
 	parent_node.add_child(node)
 	_nodes_by_id[object_id] = node
-	_apply_unity_transform(node, object_data)
+	if is_rigidbody:
+		node.transform = _global_transform_for_object(object_data)
+	else:
+		_apply_unity_transform(node, object_data)
 
 	if not bool(object_data.get("active", 1)):
 		node.visible = false
@@ -129,6 +133,39 @@ func _create_object_node(object_id: int) -> Node3D:
 
 	_building.erase(object_id)
 	return node
+
+func _global_transform_for_object(object_data: Dictionary) -> Transform3D:
+	var chain: Array = []
+	var current: Dictionary = object_data
+	var visited: Dictionary = {}
+	while not current.is_empty():
+		var current_id := int(current.get("file_id", 0))
+		if visited.has(current_id):
+			break
+		visited[current_id] = true
+		chain.push_front(current)
+		var parent_transform_id := int(current.get("parent_transform_file_id", 0))
+		var parent_object_id := int(_transform_to_object.get(parent_transform_id, 0))
+		if parent_object_id == 0 or not _objects_by_id.has(parent_object_id):
+			break
+		current = _objects_by_id[parent_object_id]
+	var result := Transform3D.IDENTITY
+	for item in chain:
+		result = result * _transform_from_object(item)
+	return result
+
+func _transform_from_object(object_data: Dictionary) -> Transform3D:
+	var position := _vector3_from_unity(object_data.get("position", {}), true)
+	var scale := _vector3_from_unity(object_data.get("scale", {"x":1,"y":1,"z":1}), false)
+	var rotation_data: Dictionary = object_data.get("rotation", {"x":0,"y":0,"z":0,"w":1})
+	var unity_quaternion := Quaternion(
+		float(rotation_data.get("x", 0.0)),
+		float(rotation_data.get("y", 0.0)),
+		float(rotation_data.get("z", 0.0)),
+		float(rotation_data.get("w", 1.0))
+	)
+	var godot_quaternion := Quaternion(-unity_quaternion.x, -unity_quaternion.y, unity_quaternion.z, unity_quaternion.w).normalized()
+	return Transform3D(Basis(godot_quaternion).scaled(scale), position)
 
 func _apply_unity_transform(node: Node3D, object_data: Dictionary) -> void:
 	var position := _vector3_from_unity(object_data.get("position", {}), true)
