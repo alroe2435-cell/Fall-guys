@@ -26,6 +26,8 @@ class UnitySceneInspectionTests(unittest.TestCase):
             self.assertEqual(report["game_object_count"],1)
             self.assertEqual(report["transform_count"],1)
             self.assertEqual(report["objects"][0]["name"],"FloorObject")
+            self.assertEqual(report["objects"][0]["transform_file_id"],4)
+            self.assertEqual(report["objects"][0]["position"],{"x":1,"y":2,"z":3})
             mesh=report["objects"][0]["mesh_references"][0]["mesh"]
             self.assertEqual(mesh["resolved_asset_path"],"Mesh/Floor.asset")
             self.assertEqual(report["unresolved_mesh_guids"],[])
