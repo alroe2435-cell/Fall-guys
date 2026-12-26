@@ -1,0 +1,43 @@
+import tempfile
+import unittest
+from pathlib import Path
+from tools.export_unity_yaml_meshes import load_mesh_yaml, export_mesh
+
+
+class UnityYamlMeshExportTests(unittest.TestCase):
+    def test_decodes_simple_triangle_mesh_and_writes_obj(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"Assets"
+            root.mkdir()
+            mesh_path=root/"triangle.asset"
+            # Three float3 positions, 36-byte vertex stream and three uint16 indices.
+            import struct
+            vertices=b"".join([
+                struct.pack("<3f",0,0,0),
+                struct.pack("<3f",1,0,0),
+                struct.pack("<3f",0,1,0),
+            ])
+            text=(
+                "--- !u!43 &4300000\nMesh:\n"
+                "  m_Name: Triangle\n"
+                "  m_IndexFormat: 0\n"
+                "  m_SubMeshes:\n  - firstByte: 0\n    indexCount: 3\n    topology: 0\n    baseVertex: 0\n"
+                "  m_IndexBuffer: 000001000200\n"
+                "  m_VertexData:\n    m_VertexCount: 3\n    m_Streams:\n    - offset: 0\n      stride: 12\n"
+                "    m_Channels:\n    - stream: 0\n      offset: 0\n      format: 0\n      dimension: 3\n"
+                "    - stream: 0\n      offset: 0\n      format: 0\n      dimension: 0\n"
+                "    m_DataSize: 36\n    _typelessdata: "+vertices.hex()+"\n"
+            )
+            mesh_path.write_text(text)
+            mesh=load_mesh_yaml(mesh_path)
+            self.assertIsNotNone(mesh)
+            output=Path(tmp)/"out"
+            record=export_mesh(mesh,mesh_path,root,output)
+            self.assertEqual(record["vertices"],3)
+            self.assertEqual(record["triangles"],1)
+            obj=(output/record["output"]).read_text()
+            self.assertIn("v 0 0 0",obj)
+            self.assertIn("f 1 3 2",obj)
+
+if __name__=="__main__":
+    unittest.main()
