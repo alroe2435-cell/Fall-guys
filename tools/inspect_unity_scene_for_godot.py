@@ -90,6 +90,9 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
         animators=[]
         colliders=[]
         rigidbodies=[]
+        joints=[]
+        lights=[]
+        audio_sources=[]
         renderers=[]
         for comp in comp_refs:
             payload=comp["data"]
@@ -122,7 +125,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
                     "type":comp["type"],
                     "materials":[ref_info(x,guid_index) for x in (payload.get("m_Materials") or [])],
                 })
-            elif comp["class_id"] in (65,135,136):
+            elif comp["class_id"] in (64,65,135,136):
                 colliders.append({
                     "type":comp["type"],
                     "enabled":payload.get("m_Enabled",1),
@@ -132,6 +135,44 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
                     "radius":payload.get("m_Radius"),
                     "height":payload.get("m_Height"),
                     "direction":payload.get("m_Direction"),
+                    "mesh":ref_info(payload.get("m_Mesh"),guid_index) if comp["class_id"]==64 else None,
+                    "convex":payload.get("m_Convex") if comp["class_id"]==64 else None,
+                })
+            elif comp["class_id"]==59:
+                joints.append({
+                    "type":comp["type"],
+                    "connected_body_file_id":(payload.get("m_ConnectedBody") or {}).get("fileID"),
+                    "anchor":payload.get("m_Anchor"),
+                    "axis":payload.get("m_Axis"),
+                    "use_spring":payload.get("m_UseSpring"),
+                    "spring":payload.get("m_Spring"),
+                    "use_motor":payload.get("m_UseMotor"),
+                    "motor":payload.get("m_Motor"),
+                    "use_limits":payload.get("m_UseLimits"),
+                    "limits":payload.get("m_Limits"),
+                    "break_force":payload.get("m_BreakForce"),
+                    "break_torque":payload.get("m_BreakTorque"),
+                    "enable_collision":payload.get("m_EnableCollision"),
+                })
+            elif comp["class_id"]==108:
+                lights.append({
+                    "type":payload.get("m_Type"),
+                    "color":payload.get("m_Color"),
+                    "intensity":payload.get("m_Intensity"),
+                    "range":payload.get("m_Range"),
+                    "spot_angle":payload.get("m_SpotAngle"),
+                    "enabled":payload.get("m_Enabled",1),
+                    "shadow_type":payload.get("m_Shadows",{}),
+                })
+            elif comp["class_id"]==82:
+                audio_sources.append({
+                    "clip":ref_info(payload.get("m_audioClip") or payload.get("m_Clip"),guid_index),
+                    "volume":payload.get("m_Volume"),
+                    "pitch":payload.get("m_Pitch"),
+                    "loop":payload.get("Loop"),
+                    "play_on_awake":payload.get("m_PlayOnAwake"),
+                    "spatial_blend":payload.get("SpatialBlend"),
+                    "mute":payload.get("Mute"),
                 })
             elif comp["class_id"]==54:
                 rigidbodies.append({
@@ -157,6 +198,9 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             "renderers":renderers,
             "colliders":colliders,
             "rigidbodies":rigidbodies,
+            "joints":joints,
+            "lights":lights,
+            "audio_sources":audio_sources,
             "component_types":[c["type"] for c in comp_refs],
         })
     counts=Counter(doc["type"] for doc in docs)
