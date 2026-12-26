@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p workspace report
-          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \\
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name fall-guys-full-reconstruction-workspace --dir workspace
           test -d workspace/UnityProject/Assets
           test -d workspace/UnityProject/ProjectSettings
@@ -123,7 +123,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p workspace
-          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \\
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name fall-guys-full-reconstruction-workspace --dir workspace
           test -d workspace/UnityProject/Assets
           test -s workspace/UnityProject/ProjectSettings/ProjectVersion.txt
