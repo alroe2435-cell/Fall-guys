@@ -1,6 +1,6 @@
 # Original Fall Guys online backend reconstruction
 
-**Status:** client-side protocol evidence is being indexed; no compatible backend or live multiplayer is implemented.
+**Status:** client-side protocol evidence is indexed; no compatible backend or live multiplayer is implemented.
 
 ## What the original client requires
 
@@ -14,13 +14,31 @@ The recovered client metadata identifies:
 
 These are client-side systems. Their presence does not supply the service implementation that accepts login, allocates sessions, simulates authoritative rounds, persists inventory or returns store data.
 
+## Latest verified online-client evidence
+
+GitHub Actions run [#51977152197](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51977152197) completed successfully and produced artifact [fall-guys-online-client-evidence](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51977152197/artifacts/17923625917).
+
+The extractor scanned 11,157 ISIL files, selected 300 candidate types, catalogued 2,288 methods, and preserved 900 relevant native method bodies. All 12 priority client/service type files were found.
+
+The method evidence establishes these client-side flows:
+- MatchmakingService.JoinMatchmakingSolo constructs a JoinMatchmakingCommand carrying QoS results and the matchmaking-entry code, then sends it through the Catapult RemoteServiceBase request path with a RequestSenderWithErrorHandling policy.
+- MatchmakingService.GetMatchmakingIdentity sends a GetMatchmakingIdentityQuery and returns a MatchmakingIdentityTokenDto result.
+- MatchmakingService.CreateGameEntryToken constructs a command containing the game-server IP and port.
+- StateMatchmaking has separate QoS, solo, party, cancellation, success and failure paths.
+- FG_NetworkManager maintains connection state and message queues, dispatches inbound messages, broadcasts/sends game messages and schedules ping messages.
+- NetworkTimeManager tracks remote timestamps and round-trip time, and smooths/extrapolates remote simulation time.
+- ClientGameManager handles server messages for round start/end, spawn/unspawn, qualification progress, player progress, transform snapshots, motor-agent state and game-time synchronization.
+- GamefuelContentService and StoreRemoteService remain separate content/store request paths; the latter queries stores, refreshes cached store data and sends purchase requests.
+
+These are client method findings from Windows x64 native disassembly/ISIL. They do not establish a live endpoint, valid credentials, an available server, or complete server-side semantics.
+
 ## Public protocol research and limits
 
 The public [FallGuys.Protocol repository](https://github.com/klukule/FallGuys.Protocol) describes protobuf structures used by client/server communication, but its README explicitly says it contains protocol structures only—not server or proxy code.
 
 The public [CatapultServer.Proxy repository](https://github.com/klukule/CatapultServer.Proxy) describes a traffic-inspection/proxy tool and explicitly says it is not a custom server.
 
-The public [Fall Guys Server Changer repository](https://github.com/repinek/fallguys-server-changer) describes endpoint redirection, but explicitly says it is not a ready-to-go private server. Its README lists support beginning with particular later legacy/modern builds; it does not establish compatibility with this project's exact August 2020 v1.00 client.
+The public [Fall Guys Server Changer repository](https://github.com/repinek/fallguys-server-changer) describes endpoint redirection, but explicitly says it is not a ready-to-go private server. Its README lists support beginning with particular later legacy/modern builds; it does not establish compatibility with this project's exact archived client build. The archive filename FG_070820.zip and Unity version 2019.3.14f1 do not, by themselves, prove an exact game version number. That version must be verified independently before selecting any server protocol.
 
 These projects are useful technical references, not an available production backend and not proof of compatibility with the supplied build.
 
