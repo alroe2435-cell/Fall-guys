@@ -96,14 +96,67 @@ def main() -> int:
             "excerpts": selected,
         })
 
+    # Preserve complete, bounded method evidence for the player motor. ISIL is
+    # a recovered representation, not original C# source.
+    selected_methods = {
+        "MotorFunctionMovement": (
+            "GetTargetVelocity", "ApplyNormalMovement", "ApplyMovementDirect",
+            "UpdateVelocityDirect", "DetermineNewVelocity", "UpdateVelocity",
+            "SlowToStop", "get_TurnSpeed", "get_MaxSpeed", "GetVelocityScaleCurve",
+        ),
+        "MotorFunctionJump": ("CanJump", "get_JumpForce", "CalculateSlopeAdjustedVertical"),
+        "MotorFunctionDive": ("CanDive",),
+        "MotorFunctionGrab": (
+            "get_CanPerformGrabAction", "StartGrabCooldown", "OnUpdate",
+            "CheckValidGrabTarget", "IsValidTarget",
+        ),
+        "MotorFunctionRagdoll": ("SetRagdollPhysicsMaterial", "RestoreDefaultPhysicsMaterial"),
+        "FallGuysCharacterController": (
+            "FixedUpdate", "UpdateGravity", "ApplyExternalForce", "ApplyPushingVelocity",
+            "CalculateMovingObjectInheritedVelocity", "WasCollisionLandingFromJump",
+        ),
+    }
+    method_evidence = []
+    for path in args.isil_root.rglob("*.txt"):
+        type_name = path.stem
+        wanted = selected_methods.get(type_name)
+        if not wanted:
+            continue
+        text = extract_text(path)
+        starts = list(re.finditer(r"^Method: ", text, re.MULTILINE))
+        for index, match in enumerate(starts):
+            end = starts[index + 1].start() if index + 1 < len(starts) else len(text)
+            block = text[match.start():end]
+            header = block.splitlines()[0].strip()
+            if not any(term in header for term in wanted):
+                continue
+            pieces = block.split("ISIL:", 1)
+            disassembly = pieces[0].split("Disassembly:", 1)[-1].strip()
+            isil = pieces[1].strip() if len(pieces) > 1 else ""
+            method_evidence.append({
+                "source_path": path.relative_to(args.isil_root).as_posix(),
+                "method": header.removeprefix("Method: ").strip(),
+                "disassembly": disassembly[:18000],
+                "isil": isil[:24000],
+            })
+
+    serialized_controller_data = []
+    for path in args.unity_root.rglob("CharacterControllerData.asset"):
+        serialized_controller_data.append({
+            "source_path": path.relative_to(args.unity_root).as_posix(),
+            "serialized_text": extract_text(path)[:50000],
+        })
+
     report = {
-        "schema": "fall-guys-player-physics-evidence/v1",
+        "schema": "fall-guys-player-physics-evidence/v2",
         "status": "EVIDENCE_ONLY_NOT_RECONSTRUCTED_PHYSICS",
         "policy": "Do not invent numerical movement constants or claim fidelity from class names alone.",
         "unity_files_scanned": sum(1 for p in args.unity_root.rglob("*") if p.is_file()),
         "isil_files_scanned": sum(1 for p in args.isil_root.rglob("*") if p.is_file()),
         "unity_hits": unity_hits,
         "isil_hits": isil_hits,
+        "selected_method_evidence": method_evidence,
+        "serialized_character_controller_data": serialized_controller_data,
         "follow_up": [
             "Resolve CharacterControllerData serialized fields and referenced GUIDs.",
             "Extract complete method bodies for movement, jump, dive, grab and ragdoll.",
