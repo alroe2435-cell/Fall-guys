@@ -12,7 +12,7 @@ The recovered client metadata identifies:
 - gateway/player protocol client assemblies and generated protocol types;
 - separate content/store services for CMS, remote time and purchases.
 
-These are client-side systems. Their presence does not supply the service implementation that accepts login, allocates sessions, simulates authoritative rounds, persists inventory or returns store data.
+These are client-side systems. Their presence does not supply the service implementation that accepts login, allocates sessions, simulates authoritative rounds, persists inventory or returns store data. The online architecture has at least two distinct network layers: Catapult gateway/player-service requests and the Unity UNet game-session transport.
 
 ## Latest verified online-client evidence
 
@@ -40,15 +40,19 @@ The public [CatapultServer.Proxy repository](https://github.com/klukule/Catapult
 
 The public [Fall Guys Server Changer repository](https://github.com/repinek/fallguys-server-changer) describes endpoint redirection, but explicitly says it is not a ready-to-go private server. Its README lists support beginning with particular later legacy/modern builds; it does not establish compatibility with this project's exact archived client build. The archive filename FG_070820.zip and Unity version 2019.3.14f1 do not, by themselves, prove an exact game version number. That version must be verified independently before selecting any server protocol.
 
+The protocol repository contains matching fully qualified message types visible in the recovered client evidence. Its source defines JoinMatchmakingCommand with protobuf fields CompanionIdentities (tag 1), QosResults (tag 2) and EntryCode (tag 3); CreateGameEntryTokenCommand with ServerIp (1), ServerPort (2), CompanionIdentities (3) and QosResults (4); and MatchFoundResponse with server address/IP/port and entry-token fields. This confirms a useful client/protocol contract overlap, but it does not prove the whole archived build uses this exact protocol revision. The repository is MIT-licensed; any reused code must retain its copyright and license notice.
+
+Crucially, the protocol repository README says its protobuf structures cover most client/server communication except the Unity UNet-based game servers themselves. Therefore, a complete private backend would need both the Catapult-style gateway/service layer and a compatible Unity UNet game-session server.
+
 These projects are useful technical references, not an available production backend and not proof of compatibility with the supplied build.
 
 ## Required server-side components
 
 A faithful online implementation needs compatible, authorized server-side components for:
 1. login/session identity and secure token validation;
-2. gateway and protobuf request/response contracts;
+2. gateway/login services and protobuf request/response contracts, version-matched to the client;
 3. matchmaking queues, region selection, party/lobby lifecycle and cancellation;
-4. game-session allocation and authoritative match state;
+4. game-session allocation plus a compatible Unity UNet game-server transport and authoritative match state;
 5. synchronized player movement, snapshots, time and reconnect handling;
 6. round selection, start/end/results, qualification and elimination;
 7. player inventory, cosmetics, currency and progression persistence;
