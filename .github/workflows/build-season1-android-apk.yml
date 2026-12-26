@@ -35,11 +35,21 @@ jobs:
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/fallguys-assets godot/game/data godot/game/assets/original_meshes
+          mkdir -p /tmp/fallguys-assets godot/game/data godot/game/assets/original_meshes godot/game/assets/original_textures godot/game/assets/original_audio godot/game/assets/original_fonts
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name fall-guys-godot-converted-assets --dir /tmp/fallguys-assets
           test -n "$(find /tmp/fallguys-assets/meshes -name '*.obj' -print -quit)"
           cp /tmp/fallguys-assets/meshes/*.obj godot/game/assets/original_meshes/
+          for asset_dir in textures audio fonts; do
+            if [ -d "/tmp/fallguys-assets/$asset_dir" ]; then
+              case "$asset_dir" in
+                textures) target="original_textures" ;;
+                audio) target="original_audio" ;;
+                fonts) target="original_fonts" ;;
+              esac
+              cp -a "/tmp/fallguys-assets/$asset_dir/." "godot/game/assets/$target/"
+            fi
+          done
           cp /tmp/fallguys-assets/seesaw-scene-graph.json godot/game/data/
           cp /tmp/fallguys-assets/fallguy-prefab-rig-graph.json godot/game/data/
           cp /tmp/fallguys-assets/fallguy-animation-controller.json godot/game/data/
