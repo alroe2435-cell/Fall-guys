@@ -20,6 +20,9 @@ ROUND_TERMS=("SeeSaw","DoorDash","TipToe","BlockParty","JumpClub","TailTag","Fal
              "FruitChute","Hex","RoyalFumble","Hoarders","PerfectMatch","SlimeClimb",
              "Whirlygig","GateCrash","DizzyHeights","HitParade","TeamTailTag")
 UNITY_HEADER=re.compile(r"^--- !u!(\\d+) &(\\-?\\d+)",re.M)
+UNITY_BUILTIN_FIELDS={"m_ObjectHideFlags","m_CorrespondingSourceObject","m_PrefabInstance",
+                      "m_PrefabAsset","m_GameObject","m_Enabled","m_EditorHideFlags",
+                      "m_Script","m_Name","m_EditorClassIdentifier"}
 
 def read_serialized_component_fields(scene_file, component_file_id):
     try:
