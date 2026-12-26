@@ -123,3 +123,48 @@ jobs:
             godot/build/apk-sha256.txt
           if-no-files-found: error
           retention-days: 30
+
+  emulator-smoke:
+    needs: android-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fall-guys-season1-android-apk
+          path: build
+
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            for attempt in $(seq 1 60); do
+              booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+              if [ "$booted" = "1" ]; then break; fi
+              sleep 2
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb install -r build/FallGuys-Season1-Legacy.apk
+            adb shell monkey -p com.fallguys.season1legacy 1
+            sleep 30
+            adb logcat -d > emulator-logcat.txt
+            adb shell pidof com.fallguys.season1legacy
+            if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV" emulator-logcat.txt; then
+              exit 1
+            fi
+
+      - name: Upload emulator startup logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-season1-emulator-logs
+          path: emulator-logcat.txt
+          if-no-files-found: warn
+          retention-days: 14
