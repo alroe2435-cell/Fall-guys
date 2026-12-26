@@ -18,9 +18,10 @@ permissions:
   actions: read
   checks: write
 
+# A newer validation must replace a stuck licensing attempt, not wait behind it.
 concurrency:
   group: fall-guys-unity-import-validation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   inspect-workspace:
@@ -107,11 +108,9 @@ jobs:
   unity-editor-import:
     name: Unity 2019.3.14f1 Editor import and compilation check
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 35
     env:
       UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -128,26 +127,26 @@ jobs:
           test -d workspace/UnityProject/Assets
           test -s workspace/UnityProject/ProjectSettings/ProjectVersion.txt
 
-      - name: Report whether Unity CI credentials are configured
+      - name: Validate offline Unity license secret
         id: license
         shell: bash
         run: |
           set -euo pipefail
-          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; }; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "Unity CI activation credentials are configured (values are not printed)."
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::error::Unity Editor import blocked: configure an authorized UNITY_LICENSE secret (or UNITY_EMAIL and UNITY_PASSWORD) in repository Actions secrets."\n  exit 1
+          if [ -z "${UNITY_LICENSE:-}" ]; then
+            echo "::error::UNITY_LICENSE is empty. Add the complete Unity .ulf license file contents as the UNITY_LICENSE Actions secret. Email/password activation is intentionally disabled because it can hang on Unity licensing service timeouts."
+            exit 1
           fi
+          if ! printf '%s' "$UNITY_LICENSE" | grep -q '<'; then
+            echo "::error::UNITY_LICENSE does not look like a Unity .ulf XML license file. Re-export the complete .ulf file contents and replace the secret."
+            exit 1
+          fi
+          echo "Unity offline license secret is present and has XML structure; secret contents are not printed."
 
       - name: Import project and run EditMode compilation/tests
-        if: steps.license.outputs.available == 'true'
+        timeout-minutes: 25
         uses: game-ci/unity-test-runner@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: workspace/UnityProject
           unityVersion: 2019.3.14f1
@@ -156,7 +155,7 @@ jobs:
           githubToken: ${{ github.token }}
 
       - name: Upload Unity Editor import diagnostics
-        if: always() && steps.license.outputs.available == 'true'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fall-guys-unity-editor-import-diagnostics
