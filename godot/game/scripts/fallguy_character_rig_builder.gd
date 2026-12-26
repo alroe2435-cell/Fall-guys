@@ -96,6 +96,8 @@ func _create_object_node(object_id: int) -> Node3D:
 	var node: Node3D
 	if not rigidbodies.is_empty():
 		node = RigidBody3D.new()
+		if StringName(str(object_data.get("name", ""))) == &"FallGuy":
+			node.set_script(load("res://game/scripts/original_fallguy_player_controller.gd"))
 	elif not colliders.is_empty():
 		node = StaticBody3D.new()
 	else:
