@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           mkdir -p input/csharp
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name fall-guys-cpp2il-recovered-csharp --dir input/csharp
+            --name fall-guys-decompiled-csharp-source --dir input/csharp
           test -d input/csharp/decompiled-source
 
       - name: Download native disassembly and ISIL evidence
