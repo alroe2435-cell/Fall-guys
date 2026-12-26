@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Convert AssetRipper Unity YAML Mesh documents into OBJ with provenance.
+
+Only meshes whose vertex/index buffers can be decoded unambiguously are exported.
+Unity skinning/bind poses/blend shapes are detected and explicitly flagged;
+OBJ cannot preserve them, so such exports remain geometry-only evidence.
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import re
+import struct
+from pathlib import Path
+import yaml
+
+
+FORMAT_SIZE = {0: 4, 1: 2, 2: 1, 3: 1, 4: 2, 5: 2, 6: 1, 7: 1, 8: 2, 9: 2, 10: 4, 11: 4}
+
+
+def safe_name(value: str) -> str:
+    value = re.sub(r"[^A-Za-z0-9._-]+", "_", value.strip())
+    return value.strip("._")[:100] or "mesh"
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_mesh_yaml(path: Path) -> dict | None:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if not re.search(r"^--- !u!43 ", text, re.MULTILINE):
+        return None
+    text = re.sub(r"^%.*\n", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^--- !u!43 &\d+", "---", text, flags=re.MULTILINE)
+    doc = yaml.safe_load(text)
+    if not isinstance(doc, dict) or not isinstance(doc.get("Mesh"), dict):
+        return None
+    return doc["Mesh"]
+
+
+def decode_component(data: bytes, offset: int, fmt: int, dimension: int) -> tuple[float, ...]:
+    if fmt == 0:
+        return struct.unpack_from("<" + "f" * dimension, data, offset)
+    if fmt == 1:
+        return tuple(float(x) for x in struct.unpack_from("<" + "e" * dimension, data, offset))
+    raise ValueError(f"Unsupported vertex channel format {fmt}; only Float32/Float16 are safe for this export")
+
+
+def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: Path) -> dict | None:
+    vertex_data = mesh.get("m_VertexData") or {}
+    raw_hex = vertex_data.get("_typelessdata") or ""
+    index_hex = mesh.get("m_IndexBuffer") or ""
+    vertex_count = int(vertex_data.get("m_VertexCount") or 0)
+    if not raw_hex or not index_hex or vertex_count <= 0:
+        return None
+    raw = bytes.fromhex(raw_hex)
+    index_raw = bytes.fromhex(index_hex)
+    channels = vertex_data.get("m_Channels") or []
+    streams = vertex_data.get("m_Streams") or []
+
+    stream_strides = {}
+    for stream_index, stream in enumerate(streams):
+        if isinstance(stream, dict):
+            stream_strides[stream_index] = int(stream.get("stride") or 0)
+    for channel in channels:
+        if not isinstance(channel, dict):
+            continue
+        stream_index = int(channel.get("stream") or 0)
+        dimension = int(channel.get("dimension") or 0)
+        fmt = int(channel.get("format") or 0)
+        if dimension <= 0 or fmt not in FORMAT_SIZE:
+            continue
+        end = int(channel.get("offset") or 0) + FORMAT_SIZE[fmt] * dimension
+        stream_strides[stream_index] = max(stream_strides.get(stream_index, 0), end)
+
+    position_channel = channels[0] if len(channels) > 0 else None
+    normal_channel = channels[1] if len(channels) > 1 else None
+    uv_channel = channels[4] if len(channels) > 4 else None
+    if not isinstance(position_channel, dict) or int(position_channel.get("dimension") or 0) < 3:
+        return None
+
+    def read_channel(channel: dict | None, vertex_index: int):
+        if not isinstance(channel, dict):
+            return None
+        dimension = int(channel.get("dimension") or 0)
+        fmt = int(channel.get("format") or 0)
+        stream_index = int(channel.get("stream") or 0)
+        stride = stream_strides.get(stream_index, 0)
+        if dimension <= 0 or stride <= 0 or fmt not in (0, 1):
+            return None
+        stream_offset = 0
+        if stream_index < len(streams) and isinstance(streams[stream_index], dict):
+            stream_offset = int(streams[stream_index].get("offset") or 0)
+        offset = stream_offset + vertex_index * stride + int(channel.get("offset") or 0)
+        return decode_component(raw, offset, fmt, dimension)
+
+    positions = []
+    normals = []
+    uvs = []
+    for index in range(vertex_count):
+        pos = read_channel(position_channel, index)
+        if pos is None or len(pos) < 3:
+            raise ValueError("Position channel could not be decoded")
+        positions.append((pos[0], pos[1], -pos[2]))
+        normal = read_channel(normal_channel, index)
+        if normal is not None and len(normal) >= 3:
+            normals.append((normal[0], normal[1], -normal[2]))
+        uv = read_channel(uv_channel, index)
+        if uv is not None and len(uv) >= 2:
+            uvs.append((uv[0], 1.0 - uv[1]))
+
+    index_format = int(mesh.get("m_IndexFormat") or 0)
+    index_width = 2 if index_format == 0 else 4 if index_format == 1 else 0
+    if index_width == 0 or len(index_raw) % index_width:
+        raise ValueError(f"Unsupported index format {index_format}")
+    indices = list(struct.unpack("<" + ("H" if index_width == 2 else "I") * (len(index_raw) // index_width), index_raw))
+
+    name = safe_name(str(mesh.get("m_Name") or source_path.stem))
+    meta_path = source_path.with_suffix(source_path.suffix + ".meta")
+    guid = None
+    if meta_path.exists():
+        match = re.search(r"^guid:\s*([0-9a-fA-F]{32})\s*$", meta_path.read_text(encoding="utf-8", errors="replace"), re.MULTILINE)
+        if match:
+            guid = match.group(1).lower()
+    rel = source_path.relative_to(assets_root).as_posix()
+    stem = f"{name}_{sha256(source_path)[:10]}"
+    out = output_root / "meshes" / f"{stem}.obj"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    lines = [f"# Source Unity asset: {rel}", f"# Unity Mesh: {name}", f"# GUID: {guid or 'unavailable'}"]
+    for x, y, z in positions:
+        lines.append(f"v {x:.9g} {y:.9g} {z:.9g}")
+    for u, v in uvs:
+        lines.append(f"vt {u:.9g} {v:.9g}")
+    for x, y, z in normals:
+        lines.append(f"vn {x:.9g} {y:.9g} {z:.9g}")
+
+    triangle_count = 0
+    for sub_index, sub in enumerate(mesh.get("m_SubMeshes") or []):
+        if int(sub.get("topology") or 0) != 0:
+            continue
+        first_byte = int(sub.get("firstByte") or 0)
+        index_count = int(sub.get("indexCount") or 0)
+        base_vertex = int(sub.get("baseVertex") or 0)
+        start = first_byte // index_width
+        face_indices = indices[start:start + index_count]
+        if len(face_indices) != index_count:
+            raise ValueError("Submesh index range exceeds the index buffer")
+        lines.append(f"g submesh_{sub_index}")
+        for i in range(0, len(face_indices) - 2, 3):
+            tri = [int(face_indices[i + k]) + base_vertex for k in range(3)]
+            if any(v < 0 or v >= vertex_count for v in tri):
+                raise ValueError("Submesh references a vertex outside the vertex buffer")
+            # Z reflection changes handedness; reverse winding.
+            tri = [tri[0], tri[2], tri[1]]
+            refs = []
+            for v in tri:
+                one = v + 1
+                if len(uvs) == vertex_count and len(normals) == vertex_count:
+                    refs.append(f"{one}/{one}/{one}")
+                elif len(uvs) == vertex_count:
+                    refs.append(f"{one}/{one}")
+                elif len(normals) == vertex_count:
+                    refs.append(f"{one}//{one}")
+                else:
+                    refs.append(str(one))
+            lines.append("f " + " ".join(refs))
+            triangle_count += 1
+
+    if triangle_count == 0:
+        return None
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    bindposes = mesh.get("m_BindPose") or []
+    blend_shapes = (mesh.get("m_Shapes") or {}).get("shapes") or []
+    return {
+        "name": name,
+        "source_path": rel,
+        "source_guid": guid,
+        "vertices": vertex_count,
+        "triangles": triangle_count,
+        "submeshes": len(mesh.get("m_SubMeshes") or []),
+        "has_skin_bindposes": bool(bindposes),
+        "has_blend_shapes": bool(blend_shapes),
+        "output": out.relative_to(output_root).as_posix(),
+        "output_bytes": out.stat().st_size,
+        "output_sha256": sha256(out),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--assets-root", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    exported = []
+    skipped = 0
+    errors = []
+    for path in args.assets_root.rglob("*.asset"):
+        try:
+            mesh = load_mesh_yaml(path)
+            if mesh is None:
+                continue
+            record = export_mesh(mesh, path, args.assets_root, args.output)
+            if record:
+                exported.append(record)
+            else:
+                skipped += 1
+        except Exception as exc:
+            errors.append({"source_path":path.relative_to(args.assets_root).as_posix(),"error":f"{type(exc).__name__}: {exc}"[:500]})
+    report = {
+        "schema":"fall-guys-unity-yaml-mesh-export/v1",
+        "status":"GEOMETRY_EXPORTED_WITH_RIG_LIMITATIONS" if exported else "NO_GEOMETRY_EXPORTED",
+        "source_assets_root":str(args.assets_root),
+        "exported_mesh_count":len(exported),
+        "skipped_mesh_count":skipped,
+        "error_count":len(errors),
+        "meshes":exported,
+        "errors":errors[:500],
+        "limitations":[
+            "OBJ exports geometry only; bind poses, bone weights, skinning, blend shapes and animation are not preserved.",
+            "Submesh material slots are represented as groups, not reconstructed Unity materials.",
+            "Unity scene transforms, prefabs, colliders and round logic remain to be reconstructed.",
+            "Coordinate conversion reflects Z and reverses triangle winding; visual validation is still required.",
+        ],
+    }
+    (args.output/"unity-yaml-mesh-export-report.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps({"exported_mesh_count":len(exported),"skipped_mesh_count":skipped,"error_count":len(errors),"status":report["status"]},indent=2))
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())
