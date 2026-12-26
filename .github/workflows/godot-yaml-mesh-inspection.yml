@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Install YAML parser for mesh stream diagnostics
+        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
       - name: Test YAML mesh inspection
         run: python3 -m unittest discover -s tests -p 'test_unity_yaml_mesh_inspection.py' -v
       - name: Download AssetRipper Unity project
