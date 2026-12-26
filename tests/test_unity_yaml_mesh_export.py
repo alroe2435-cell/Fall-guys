@@ -177,14 +177,14 @@ class UnityYamlMeshExportTests(unittest.TestCase):
                 struct.pack("<3f",0,1,0),
             ])
             text=(
-                "--- !u!43 &4300000\\nMesh:\\n"
-                "  m_Name: CompressedSkin\\n  m_IndexFormat: 0\\n"
-                "  m_SubMeshes:\\n  - firstByte: 0\\n    indexCount: 3\\n    topology: 0\\n    baseVertex: 0\\n"
-                "  m_IndexBuffer: 000001000200\\n"
-                "  m_CompressedMesh:\\n    m_Weights: {m_NumItems: 12, m_Range: 1.0, m_Start: 0.0, m_Data: 01020304}\\n"
-                "  m_VertexData:\\n    m_VertexCount: 3\\n    m_Streams:\\n    - {offset: 0, stride: 12}\\n"
-                "    m_Channels:\\n    - {stream: 0, offset: 0, format: 0, dimension: 3}\\n"
-                "    m_DataSize: 36\\n    _typelessdata: "+vertices.hex()+"\\n"
+                "--- !u!43 &4300000\nMesh:\n"
+                "  m_Name: CompressedSkin\n  m_IndexFormat: 0\n"
+                "  m_SubMeshes:\n  - firstByte: 0\n    indexCount: 3\n    topology: 0\n    baseVertex: 0\n"
+                "  m_IndexBuffer: 000001000200\n"
+                "  m_CompressedMesh:\n    m_Weights: {m_NumItems: 12, m_Range: 1.0, m_Start: 0.0, m_Data: 01020304}\n"
+                "  m_VertexData:\n    m_VertexCount: 3\n    m_Streams:\n    - {offset: 0, stride: 12}\n"
+                "    m_Channels:\n    - {stream: 0, offset: 0, format: 0, dimension: 3}\n"
+                "    m_DataSize: 36\n    _typelessdata: "+vertices.hex()+"\n"
             )
             mesh_path.write_text(text)
             mesh=load_mesh_yaml(mesh_path)
@@ -217,17 +217,17 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             weight_data=pack([15,16,31,31],5)
             index_data=pack([0,1,2,3],2)
             text=(
-                "--- !u!43 &4300000\\nMesh:\\n"
-                "  m_Name: CompressedSkin\\n  m_IndexFormat: 0\\n"
-                "  m_BindPose:\\n  - {e00: 1.0}\\n"
-                "  m_SubMeshes:\\n  - firstByte: 0\\n    indexCount: 3\\n    topology: 0\\n    baseVertex: 0\\n"
-                "  m_IndexBuffer: 000001000200\\n"
-                "  m_CompressedMesh:\\n"
-                "    m_Weights: {m_NumItems: 4, m_BitSize: 5, m_Range: 31.0, m_Start: 0.0, m_Data: "+weight_data+"}\\n"
-                "    m_BoneIndices: {m_NumItems: 4, m_BitSize: 2, m_Data: "+index_data+"}\\n"
-                "  m_VertexData:\\n    m_VertexCount: 3\\n    m_Streams:\\n    - {offset: 0, stride: 12}\\n"
-                "    m_Channels:\\n    - {stream: 0, offset: 0, format: 0, dimension: 3}\\n"
-                "    m_DataSize: 36\\n    _typelessdata: "+vertices.hex()+"\\n"
+                "--- !u!43 &4300000\nMesh:\n"
+                "  m_Name: CompressedSkin\n  m_IndexFormat: 0\n"
+                "  m_BindPose:\n  - {e00: 1.0}\n"
+                "  m_SubMeshes:\n  - firstByte: 0\n    indexCount: 3\n    topology: 0\n    baseVertex: 0\n"
+                "  m_IndexBuffer: 000001000200\n"
+                "  m_CompressedMesh:\n"
+                "    m_Weights: {m_NumItems: 4, m_BitSize: 5, m_Range: 31.0, m_Start: 0.0, m_Data: "+weight_data+"}\n"
+                "    m_BoneIndices: {m_NumItems: 4, m_BitSize: 2, m_Data: "+index_data+"}\n"
+                "  m_VertexData:\n    m_VertexCount: 3\n    m_Streams:\n    - {offset: 0, stride: 12}\n"
+                "    m_Channels:\n    - {stream: 0, offset: 0, format: 0, dimension: 3}\n"
+                "    m_DataSize: 36\n    _typelessdata: "+vertices.hex()+"\n"
             )
             mesh_path.write_text(text)
             mesh=load_mesh_yaml(mesh_path)
