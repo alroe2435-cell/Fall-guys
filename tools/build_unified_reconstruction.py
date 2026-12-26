@@ -19,6 +19,25 @@ ROUND_TERMS=("SeeSaw","DoorDash","TipToe","BlockParty","JumpClub","TailTag","Fal
              "Jinxed","RocknRoll","JumpShowdown","EggGrab","Hoops","Rollout","FallMountain",
              "FruitChute","Hex","RoyalFumble","Hoarders","PerfectMatch","SlimeClimb",
              "Whirlygig","GateCrash","DizzyHeights","HitParade","TeamTailTag")
+UNITY_HEADER=re.compile(r"^--- !u!(\\d+) &(\\-?\\d+)",re.M)
+
+def read_serialized_component_fields(scene_file, component_file_id):
+    try:
+        text=scene_file.read_text(encoding="utf-8",errors="replace")
+    except OSError:
+        return {}
+    hits=list(UNITY_HEADER.finditer(text))
+    for i,h in enumerate(hits):
+        if h.group(1)!="114" or h.group(2)!=str(component_file_id):
+            continue
+        block=text[h.start():hits[i+1].start() if i+1<len(hits) else len(text)]
+        fields={}
+        for line in block.splitlines():
+            m=re.match(r"^  ([A-Za-z_][A-Za-z0-9_]*):\\s*(.*)$",line)
+            if m and not m.group(1).startswith("m_"):
+                fields[m.group(1)]=m.group(2).strip()
+        return fields
+    return {}
 
 def main():
     for p in (UNITY/"Assets", CSHARP):
@@ -63,14 +82,20 @@ def main():
         go=r.get("game_object","")
         if not go.startswith("PB_GameRules_"):
             continue
+        component_file_id=r.get("component_file_id","")
+        scene_file=UNITY/r["container"]
+        serialized_fields=read_serialized_component_fields(scene_file,component_file_id)
         game_rules.append({"scene":r["container"],"internal_round_id":go[len("PB_GameRules_"):],
-                           "game_object":go,"script_file_id":r.get("script_file_id",""),
+                           "game_object":go,"component_file_id":component_file_id,
+                           "script_file_id":r.get("script_file_id",""),
                            "script_guid":r.get("script_guid",""),
                            "match_status":r.get("match_status",""),
+                           "serialized_field_names":";".join(sorted(serialized_fields)),
+                           "serialized_fields":serialized_fields,
                            "source_file":r.get("candidate_source_files","")})
     game_rules.sort(key=lambda r:(r["scene"],r["internal_round_id"]))
     with (OUT/"scene-game-rules.csv").open("w",newline="",encoding="utf-8") as f:
-        fields=["scene","internal_round_id","game_object","script_file_id","script_guid","match_status","source_file"]
+        fields=["scene","internal_round_id","game_object","component_file_id","script_file_id","script_guid","match_status","serialized_field_names","serialized_fields","source_file"]
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(game_rules)
 
     components_by_scene=defaultdict(lambda:{"critical_component_count":0,"priority_terms":set(),"script_types":set()})
@@ -162,7 +187,7 @@ def main():
     for item in game_rules:
         lines.append(f"- {item['scene']} -> {item['internal_round_id']} (serialized object: {item['game_object']})")
     lines.extend(["",
-      "These are internal serialized identifiers. They are evidence for scene classification, not automatic proof of equivalence to an official Season 1 round name.","",
+      "These are internal serialized identifiers. The CSV also preserves top-level serialized GameRules field values for follow-up mapping; identifiers are not automatic proof of equivalence to an official Season 1 round name.","",
       "## Outputs",
       "- script-crosswalk/: exact serialized MonoBehaviour-to-type evidence join and unresolved-reference list.",
       "- critical-component-candidates.csv: player, movement, physics, game-flow and round-related component leads.",
