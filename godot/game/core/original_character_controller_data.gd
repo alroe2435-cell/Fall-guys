@@ -119,8 +119,10 @@ static func evaluate_curve(curve_name: String, x: float) -> float:
 		var h10 := t3 - 2.0 * t2 + t
 		var h01 := -2.0 * t3 + 3.0 * t2
 		var h11 := t3 - t2
-		return h00 * float(a[1]) \
-			+ h10 * duration * float(a[3]) \
-			+ h01 * float(b[1]) \
+		return (
+			h00 * float(a[1])
+			+ h10 * duration * float(a[3])
+			+ h01 * float(b[1])
 			+ h11 * duration * float(b[2])
+		)
 	return float(points[points.size() - 1][1])
