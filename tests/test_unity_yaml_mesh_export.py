@@ -193,6 +193,56 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             self.assertEqual(record["skin_data"]["compressed_mesh"]["m_Weights"]["m_NumItems"],12)
             self.assertEqual(record["skin_data"]["vertex_bone_weights"],[])
 
+    def test_decodes_compressed_mesh_skin_weights_and_bone_indices(self):
+        import struct
+        def pack(values, bits):
+            output = bytearray((len(values) * bits + 7) // 8)
+            cursor = 0
+            for value in values:
+                for bit in range(bits):
+                    if (value >> bit) & 1:
+                        output[cursor // 8] |= 1 << (cursor % 8)
+                    cursor += 1
+            return output.hex()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"Assets"
+            root.mkdir()
+            mesh_path=root/"compressed_skin.asset"
+            vertices=b"".join([
+                struct.pack("<3f",0,0,0),
+                struct.pack("<3f",1,0,0),
+                struct.pack("<3f",0,1,0),
+            ])
+            weight_data=pack([15,16,31,31],5)
+            index_data=pack([0,1,2,3],2)
+            text=(
+                "--- !u!43 &4300000\\nMesh:\\n"
+                "  m_Name: CompressedSkin\\n  m_IndexFormat: 0\\n"
+                "  m_BindPose:\\n  - {e00: 1.0}\\n"
+                "  m_SubMeshes:\\n  - firstByte: 0\\n    indexCount: 3\\n    topology: 0\\n    baseVertex: 0\\n"
+                "  m_IndexBuffer: 000001000200\\n"
+                "  m_CompressedMesh:\\n"
+                "    m_Weights: {m_NumItems: 4, m_BitSize: 5, m_Range: 31.0, m_Start: 0.0, m_Data: "+weight_data+"}\\n"
+                "    m_BoneIndices: {m_NumItems: 4, m_BitSize: 2, m_Data: "+index_data+"}\\n"
+                "  m_VertexData:\\n    m_VertexCount: 3\\n    m_Streams:\\n    - {offset: 0, stride: 12}\\n"
+                "    m_Channels:\\n    - {stream: 0, offset: 0, format: 0, dimension: 3}\\n"
+                "    m_DataSize: 36\\n    _typelessdata: "+vertices.hex()+"\\n"
+            )
+            mesh_path.write_text(text)
+            mesh=load_mesh_yaml(mesh_path)
+            record=export_mesh(mesh,mesh_path,root,Path(tmp)/"out")
+            skin=record["skin_data"]
+            self.assertEqual(len(skin["vertex_bone_weights"]),3)
+            self.assertEqual(len(skin["vertex_bone_indices"]),3)
+            self.assertAlmostEqual(skin["vertex_bone_weights"][0][0],15/31)
+            self.assertAlmostEqual(skin["vertex_bone_weights"][0][1],16/31)
+            self.assertEqual(skin["vertex_bone_indices"][0],[0,1,0,0])
+            self.assertEqual(skin["vertex_bone_indices"][1],[2,0,0,0])
+            self.assertEqual(skin["vertex_bone_indices"][2],[3,0,0,0])
+            for row in skin["vertex_bone_weights"]:
+                self.assertAlmostEqual(sum(row),1.0,places=5)
+
     def test_decodes_normalized_and_integer_vertex_formats(self):
         self.assertEqual(decode_component(bytes([0, 127, 255]), 0, 2, 3), (0.0, 127.0/255.0, 1.0))
         self.assertEqual(decode_component(bytes([0, 2, 255]), 0, 6, 3), (0.0, 2.0, 255.0))
