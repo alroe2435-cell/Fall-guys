@@ -31,7 +31,7 @@ TARGETS = [
     "FG_NetworkID",
 ]
 NETWORK_METHOD = re.compile(
-    r"(serializ|deserializ|readmessage|createfrommessagereader|processmessage|"
+    r"(seriali[sz]|deseriali[sz]|readmessage|createfrommessagereader|processmessage|processdueinboundmessages|processdue|"
     r"peekandhandle|handleandfree|send|receive|broadcast|ping|pong|spawn|"
     r"unspawn|register|unregister|transform|snapshot|replicat|timestamp|"
     r"connection|disconnect|ready|startgame|endround|qualification|"
