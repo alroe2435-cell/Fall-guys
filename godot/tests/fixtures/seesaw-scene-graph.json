@@ -1,0 +1,36 @@
+{
+  "objects": [
+    {
+      "file_id": 1,
+      "name": "SeesawBodyA",
+      "active": 1,
+      "transform_file_id": 4,
+      "parent_transform_file_id": 0,
+      "position": {"x": 0, "y": 0, "z": 0},
+      "rotation": {"x": 0, "y": 0, "z": 0, "w": 1},
+      "scale": {"x": 1, "y": 1, "z": 1},
+      "mesh_references": [{"mesh": {"guid": "0000000000000000e000000000000000", "file_id": 10202}}],
+      "colliders": [{"type": "BoxCollider", "enabled": 1, "is_trigger": 0, "center": {"x": 0, "y": 0, "z": 0}, "size": {"x": 2, "y": 0.2, "z": 1}}],
+      "rigidbodies": [{"component_file_id": 53, "mass": 10, "drag": 0.1, "angular_drag": 0.05, "use_gravity": 1, "is_kinematic": 0}],
+      "joints": [{"component_file_id": 59, "connected_body_file_id": 54, "anchor": {"x": 0, "y": 0, "z": 0}, "axis": {"x": 0, "y": 1, "z": 0}, "use_spring": 1, "spring": {"spring": 100, "damper": 10, "targetPosition": 0}, "use_motor": 0, "use_limits": 0}],
+      "lights": [],
+      "component_types": ["Transform", "MeshFilter", "BoxCollider", "Rigidbody", "HingeJoint"]
+    },
+    {
+      "file_id": 2,
+      "name": "SeesawBodyB",
+      "active": 1,
+      "transform_file_id": 5,
+      "parent_transform_file_id": 0,
+      "position": {"x": 0, "y": 0, "z": 2},
+      "rotation": {"x": 0, "y": 0, "z": 0, "w": 1},
+      "scale": {"x": 1, "y": 1, "z": 1},
+      "mesh_references": [{"mesh": {"guid": "0000000000000000e000000000000000", "file_id": 10202}}],
+      "colliders": [{"type": "BoxCollider", "enabled": 1, "is_trigger": 0, "center": {"x": 0, "y": 0, "z": 0}, "size": {"x": 2, "y": 0.2, "z": 1}}],
+      "rigidbodies": [{"component_file_id": 54, "mass": 10, "drag": 0.1, "angular_drag": 0.05, "use_gravity": 1, "is_kinematic": 0}],
+      "joints": [],
+      "lights": [],
+      "component_types": ["Transform", "MeshFilter", "BoxCollider", "Rigidbody"]
+    }
+  ]
+}
