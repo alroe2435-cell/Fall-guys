@@ -76,6 +76,45 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             obj=(Path(tmp)/"out"/record["output"]).read_text()
             self.assertIn("f 1/1 3/3 2/2",obj)
 
+    def test_infers_offsets_for_separate_vertex_streams(self):
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"Assets"
+            root.mkdir()
+            mesh_path=root/"separate_streams.asset"
+            positions=b"".join([
+                struct.pack("<3f",0,0,0),
+                struct.pack("<3f",1,0,0),
+                struct.pack("<3f",0,1,0),
+            ])
+            uvs=b"".join([
+                struct.pack("<2f",0,0),
+                struct.pack("<2f",1,0),
+                struct.pack("<2f",0,1),
+            ])
+            vertex_bytes=positions+uvs
+            text=(
+                "--- !u!43 &4300000\nMesh:\n"
+                "  m_Name: SeparateStreams\n  m_IndexFormat: 0\n"
+                "  m_SubMeshes:\n  - firstByte: 0\n    indexCount: 3\n    topology: 0\n    baseVertex: 0\n"
+                "  m_IndexBuffer: 000001000200\n"
+                "  m_VertexData:\n    m_VertexCount: 3\n    m_DataSize: 60\n"
+                "    m_Channels:\n"
+                "    - {stream: 0, offset: 0, format: 0, dimension: 3}\n"
+                "    - {stream: 0, offset: 0, format: 0, dimension: 0}\n"
+                "    - {stream: 0, offset: 0, format: 0, dimension: 0}\n"
+                "    - {stream: 0, offset: 0, format: 0, dimension: 0}\n"
+                "    - {stream: 1, offset: 0, format: 0, dimension: 2}\n"
+                "    _typelessdata: "+vertex_bytes.hex()+"\n"
+            )
+            mesh_path.write_text(text)
+            mesh=load_mesh_yaml(mesh_path)
+            record=export_mesh(mesh,mesh_path,root,Path(tmp)/"out")
+            self.assertEqual(record["vertices"],3)
+            self.assertTrue(record["has_uv0"])
+            obj=(Path(tmp)/"out"/record["output"]).read_text()
+            self.assertIn("vt 0 1",obj)
+
     def test_decodes_normalized_and_integer_vertex_formats(self):
         self.assertEqual(decode_component(bytes([0, 127, 255]), 0, 2, 3), (0.0, 127.0/255.0, 1.0))
         self.assertEqual(decode_component(bytes([0, 2, 255]), 0, 6, 3), (0.0, 2.0, 255.0))
