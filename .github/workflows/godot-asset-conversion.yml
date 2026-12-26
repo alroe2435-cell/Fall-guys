@@ -1,4 +1,4 @@
-name: Convert original Unity assets for Godot (YAML mesh export v2)
+name: Convert original Unity assets for Godot (YAML mesh export v3)
 
 on:
   push:
