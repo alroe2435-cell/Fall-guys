@@ -34,7 +34,7 @@ def read_serialized_component_fields(scene_file, component_file_id):
         fields={}
         for line in block.splitlines():
             m=re.match(r"^  ([A-Za-z_][A-Za-z0-9_]*):\\s*(.*)$",line)
-            if m and not m.group(1).startswith("m_"):
+            if m and m.group(1) not in UNITY_BUILTIN_FIELDS:
                 fields[m.group(1)]=m.group(2).strip()
         return fields
     return {}
@@ -92,10 +92,11 @@ def main():
                            "match_status":r.get("match_status",""),
                            "serialized_field_names":";".join(sorted(serialized_fields)),
                            "serialized_fields":serialized_fields,
+                           "serialized_fields_json":json.dumps(serialized_fields,sort_keys=True),
                            "source_file":r.get("candidate_source_files","")})
     game_rules.sort(key=lambda r:(r["scene"],r["internal_round_id"]))
     with (OUT/"scene-game-rules.csv").open("w",newline="",encoding="utf-8") as f:
-        fields=["scene","internal_round_id","game_object","component_file_id","script_file_id","script_guid","match_status","serialized_field_names","serialized_fields","source_file"]
+        fields=["scene","internal_round_id","game_object","component_file_id","script_file_id","script_guid","match_status","serialized_field_names","serialized_fields_json","source_file"]
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(game_rules)
 
     components_by_scene=defaultdict(lambda:{"critical_component_count":0,"priority_terms":set(),"script_types":set()})
