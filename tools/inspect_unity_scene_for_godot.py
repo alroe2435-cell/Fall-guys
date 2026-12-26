@@ -95,6 +95,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
         lights=[]
         audio_sources=[]
         renderers=[]
+        mono_behaviours=[]
         for comp in comp_refs:
             payload=comp["data"]
             if comp["class_id"] in (33,137):
@@ -200,6 +201,14 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
                     "spatial_blend":payload.get("SpatialBlend"),
                     "mute":payload.get("Mute"),
                 })
+            elif comp["class_id"]==114:
+                script_ref=ref_info(payload.get("m_Script"),guid_index)
+                mono_behaviours.append({
+                    "component_file_id":comp["file_id"],
+                    "script":script_ref,
+                    "enabled":payload.get("m_Enabled",1),
+                    "serialized_fields":payload,
+                })
             elif comp["class_id"]==54:
                 rigidbodies.append({
                     "component_file_id":comp["file_id"],
@@ -228,6 +237,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             "joints":joints,
             "lights":lights,
             "audio_sources":audio_sources,
+            "mono_behaviours":mono_behaviours,
             "component_types":[c["type"] for c in comp_refs],
         })
     counts=Counter(doc["type"] for doc in docs)
