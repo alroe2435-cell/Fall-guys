@@ -34,8 +34,11 @@ jobs:
       - name: Checkout reconstruction tools
         uses: actions/checkout@v4
 
-      - name: Test serialized Unity script parser
-        run: python3 tests/test_unity_script_crosswalk.py
+      - name: Test serialized Unity script and scene audit parsers
+        run: |
+          python3 tests/test_unity_script_crosswalk.py
+          python3 tests/test_unity_scene_audit.py
+          python3 -m py_compile tools/build_unified_reconstruction.py
 
       - name: Download the verified unified source workspace
         env:
