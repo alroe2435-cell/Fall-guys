@@ -92,16 +92,23 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
     for stream_index, stream in enumerate(streams):
         if isinstance(stream, dict):
             stream_strides[stream_index] = int(stream.get("stride") or 0)
+    # AssetRipper sometimes omits m_Streams. In that case, infer the actual
+    # interleaved stride from m_DataSize / vertex_count instead of treating
+    # malformed channel dimensions as a stride declaration.
+    data_size = int(vertex_data.get("m_DataSize") or len(raw))
+    if vertex_count > 0 and data_size % vertex_count == 0 and stream_strides.get(0, 0) <= 0:
+        stream_strides[0] = data_size // vertex_count
     for channel in channels:
         if not isinstance(channel, dict):
             continue
         stream_index = int(channel.get("stream") or 0)
         dimension = int(channel.get("dimension") or 0)
         fmt = int(channel.get("format") or 0)
-        if dimension <= 0 or fmt not in FORMAT_SIZE:
+        if dimension <= 0 or dimension > 4 or fmt not in FORMAT_SIZE:
             continue
         end = int(channel.get("offset") or 0) + FORMAT_SIZE[fmt] * dimension
-        stream_strides[stream_index] = max(stream_strides.get(stream_index, 0), end)
+        if stream_strides.get(stream_index, 0) <= 0:
+            stream_strides[stream_index] = end
 
     position_channel = channels[0] if len(channels) > 0 else None
     normal_channel = channels[1] if len(channels) > 1 else None
@@ -116,7 +123,7 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         fmt = int(channel.get("format") or 0)
         stream_index = int(channel.get("stream") or 0)
         stride = stream_strides.get(stream_index, 0)
-        if dimension <= 0 or stride <= 0 or fmt not in FORMAT_SIZE:
+        if dimension <= 0 or dimension > 4 or stride <= 0 or fmt not in FORMAT_SIZE:
             return None
         stream_offset = 0
         if stream_index < len(streams) and isinstance(streams[stream_index], dict):
