@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "cmdline-tools;latest" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
 
       - name: Set playable Season 1 scene as Android entry point
         run: |
