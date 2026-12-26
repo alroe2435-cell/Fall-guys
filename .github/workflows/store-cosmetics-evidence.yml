@@ -1,0 +1,79 @@
+name: Extract original Fall Guys store and cosmetics systems
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/store-cosmetics-evidence.yml"
+      - "tools/extract_store_cosmetics_evidence.py"
+      - "tests/test_store_cosmetics_evidence.py"
+  workflow_dispatch:
+    inputs:
+      csharp_run_id:
+        description: "Successful Cpp2IL recovered C# artifact run"
+        required: true
+        default: "51795829595"
+        type: string
+      isil_run_id:
+        description: "Successful original ISIL dump run"
+        required: true
+        default: "51795376076"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-store-cosmetics-evidence
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test evidence extractor
+        run: python3 tests/test_store_cosmetics_evidence.py
+
+      - name: Download recovered C# source evidence
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.csharp_run_id || '51795829595' }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/csharp
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-cpp2il-recovered-csharp --dir input/csharp
+          test -d input/csharp/decompiled-source
+
+      - name: Download native disassembly and ISIL evidence
+        env:
+          GH_TOKEN: \${{ github.token }}
+          SOURCE_RUN_ID: \${{ inputs.isil_run_id || '51795376076' }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/isil
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-cpp2il-isil-method-dump --dir input/isil
+          test -d input/isil/isil-output/IsilDump
+
+      - name: Extract store rotation, countdown, purchase and cosmetics evidence
+        run: |
+          set -euo pipefail
+          python3 tools/extract_store_cosmetics_evidence.py \
+            --csharp input/csharp/decompiled-source \
+            --isil input/isil/isil-output/IsilDump \
+            --out report/store-cosmetics
+          test -s report/store-cosmetics/STORE-COSMETICS-EVIDENCE.md
+          test -s report/store-cosmetics/store-cosmetics-summary.json
+
+      - name: Upload store and cosmetics dossier
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-store-cosmetics-evidence
+          path: report/store-cosmetics/
+          if-no-files-found: error
+          retention-days: 90
