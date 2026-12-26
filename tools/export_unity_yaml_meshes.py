@@ -106,6 +106,9 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         if stream_index < len(streams) and isinstance(streams[stream_index], dict):
             stream_offset = int(streams[stream_index].get("offset") or 0)
         offset = stream_offset + vertex_index * stride + int(channel.get("offset") or 0)
+        component_bytes = FORMAT_SIZE[fmt] * dimension
+        if offset < 0 or offset + component_bytes > len(raw):
+            return None
         return decode_component(raw, offset, fmt, dimension)
 
     positions = []
@@ -195,6 +198,8 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         "vertices": vertex_count,
         "triangles": triangle_count,
         "submeshes": len(mesh.get("m_SubMeshes") or []),
+        "has_normals": len(normals) == vertex_count,
+        "has_uv0": len(uvs) == vertex_count,
         "has_skin_bindposes": bool(bindposes),
         "has_blend_shapes": bool(blend_shapes),
         "output": out.relative_to(output_root).as_posix(),
