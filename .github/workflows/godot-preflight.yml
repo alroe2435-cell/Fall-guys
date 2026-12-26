@@ -41,3 +41,4 @@ jobs:
           Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_round_session.gd
           Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_character_controller_data.gd
           Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_player_motor_model.gd
+          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder.gd
