@@ -41,7 +41,7 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             self.assertEqual(record["skin_data"]["bind_poses"][0]["e00"],1.0)
             obj=(output/record["output"]).read_text()
             self.assertIn("v 0 0 0",obj)
-            self.assertIn("f 1 3 2",obj)
+            self.assertIn("f 1/1 3/3 2/2",obj)
 
     def test_infers_interleaved_stride_when_asset_ripper_omits_streams(self):
         import struct
