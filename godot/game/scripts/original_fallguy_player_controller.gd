@@ -140,7 +140,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.angular_velocity.y = clampf(turn_angle * 4.0, -turn_rate, turn_rate)
 
 func set_mobile_move_input(value: Vector2) -> void:
-	_move_input = value.clamped(1.0)
+	_move_input = value.limit_length(1.0)
 
 func request_jump() -> void:
 	_jump_requested = true
