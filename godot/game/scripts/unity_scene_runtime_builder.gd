@@ -268,11 +268,14 @@ func _add_hinge_joints(objects: Array) -> void:
 			joint.node_a = joint.get_path_to(body_a)
 			if body_b != null:
 				joint.node_b = joint.get_path_to(body_b)
+			else:
+				joint.node_b = NodePath("")
 			var anchor := _vector3_from_unity(joint_data.get("anchor", {}), true)
 			joint.global_position = body_a.to_global(anchor)
-			var axis := _vector3_from_unity(joint_data.get("axis", {"x":0,"y":0,"z":1}), true).normalized()
-			if axis.length_squared() > 0.9:
-				joint.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, axis)), joint.global_position)
+			var axis_local := _vector3_from_unity(joint_data.get("axis", {"x":0,"y":0,"z":1}), true).normalized()
+			var axis_world := (body_a.global_basis * axis_local).normalized()
+			if axis_world.length_squared() > 0.9:
+				joint.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, axis_world)), joint.global_position)
 			var limits: Dictionary = joint_data.get("limits", {})
 			if bool(joint_data.get("use_limits", 0)):
 				joint.set("angular_limit/enable", true)
