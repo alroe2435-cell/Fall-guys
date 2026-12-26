@@ -22,6 +22,7 @@ func _ready() -> void:
 func build_original_character() -> Dictionary:
 	_objects_by_id.clear()
 	_transform_to_object.clear()
+	_component_to_object.clear()
 	_nodes_by_id.clear()
 	_mesh_by_source.clear()
 	_building.clear()
