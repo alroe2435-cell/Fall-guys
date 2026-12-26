@@ -2,7 +2,7 @@
 """Build one evidence-backed Season 1 reconstruction report from the unified workspace."""
 from __future__ import annotations
 import csv, json, re
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -29,7 +29,8 @@ def main():
     import subprocess,sys
     subprocess.run([sys.executable,str(ROOT/"tools/unity_script_crosswalk.py"),
                     "--unity",str(UNITY),"--csharp",str(CSHARP),"--out",str(cross)],check=True)
-    rows=list(csv.DictReader((cross/"unity-monobehaviour-script-crosswalk.csv").open(encoding="utf-8")))
+    with (cross/"unity-monobehaviour-script-crosswalk.csv").open(newline="",encoding="utf-8") as f:
+        rows=list(csv.DictReader(f))
     core=[]
     for r in rows:
         hay=" ".join((r.get("container",""),r.get("game_object",""),r.get("candidate_type_names",""),
@@ -40,6 +41,48 @@ def main():
     with (OUT/"critical-component-candidates.csv").open("w",newline="",encoding="utf-8") as f:
         fields=list(core[0]) if core else ["container","game_object","priority_terms"]
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(core)
+
+    scene_core=[r for r in core if r.get("container","").endswith(".unity")]
+    scene_component_rows=[{"scene":r["container"],"game_object":r.get("game_object",""),
+                           "priority_terms":r.get("priority_terms",""),
+                           "script_type":r.get("candidate_type_names",""),
+                           "script_file_id":r.get("script_file_id",""),
+                           "script_guid":r.get("script_guid",""),
+                           "source_file":r.get("candidate_source_files","")}
+                          for r in scene_core]
+    with (OUT/"scene-critical-components.csv").open("w",newline="",encoding="utf-8") as f:
+        fields=["scene","game_object","priority_terms","script_type","script_file_id","script_guid","source_file"]
+        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(scene_component_rows)
+
+    game_rules=[]
+    for r in rows:
+        if not r.get("container","").endswith(".unity"):
+            continue
+        if "GameRules" not in (r.get("candidate_type_names","").split(";")):
+            continue
+        go=r.get("game_object","")
+        if not go.startswith("PB_GameRules_"):
+            continue
+        game_rules.append({"scene":r["container"],"internal_round_id":go[len("PB_GameRules_"):],
+                           "game_object":go,"script_file_id":r.get("script_file_id",""),
+                           "script_guid":r.get("script_guid",""),
+                           "match_status":r.get("match_status",""),
+                           "source_file":r.get("candidate_source_files","")})
+    game_rules.sort(key=lambda r:(r["scene"],r["internal_round_id"]))
+    with (OUT/"scene-game-rules.csv").open("w",newline="",encoding="utf-8") as f:
+        fields=["scene","internal_round_id","game_object","script_file_id","script_guid","match_status","source_file"]
+        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(game_rules)
+
+    components_by_scene=defaultdict(lambda:{"critical_component_count":0,"priority_terms":set(),"script_types":set()})
+    for r in scene_component_rows:
+        item=components_by_scene[r["scene"]]
+        item["critical_component_count"]+=1
+        item["priority_terms"].update(x for x in r["priority_terms"].split(";") if x)
+        item["script_types"].update(x for x in r["script_type"].split(";") if x)
+    scene_component_summary={scene:{"critical_component_count":v["critical_component_count"],
+                                    "priority_terms":sorted(v["priority_terms"]),
+                                    "script_types":sorted(v["script_types"])}
+                             for scene,v in sorted(components_by_scene.items())}
 
     source_rows=[]; source_count=0; issue_total=0; il_comments=0
     method_re=re.compile(r"\b(?:public|private|protected|internal)\s+(?:(?:static|virtual|override|async|new|sealed|extern)\s+)*(?:[\w.<>,\[\]?]+)\s+(\w+)\s*\(")
@@ -77,13 +120,17 @@ def main():
       "source_audit":{"files_with_priority_or_decompiler_markers":len(source_rows),
                       "decompiler_issue_markers":issue_total,"IL_instruction_comments":il_comments},
       "round_asset_candidates":round_hits,
+      "scene_game_rules_count":len(game_rules),
+      "scene_game_rules":game_rules,
+      "scene_critical_component_inventory":scene_component_summary,
       "release_gates":{"editable_original_source":"NOT_PRESENT_IN_SUPPLIED_WINDOWS_IL2CPP_ARCHIVE",
                        "decompiled_csharp_compilation":"PREVIOUS_AUDIT_0_OF_9_PROJECTS_COMPILED",
                        "unity_editor_import":"NOT_RUN",
                        "android_build":"NOT_RUN",
                        "ios_web_pc_builds":"NOT_RUN",
                        "online_backend":"NOT_VERIFIED"},
-      "limitations":["Type-name and path matches are candidates, not proof of exact MonoScript identity or runtime behavior.",
+      "limitations":["Exact DLL fileID matches identify serialized MonoScript type identity, not runtime behavior or decompiled method correctness.",
+                     "GameRules object names are internal identifiers; equivalence to official Season 1 round names requires additional evidence.",
                      "Decompiled C# is approximate and contains unresolved IL2CPP/decompiler patterns.",
                      "This workflow performs evidence correlation and source triage; it does not fabricate replacement gameplay or claim an APK."]
     }
@@ -105,7 +152,8 @@ def main():
       "5. Lobby, menus, HUD, customization, audio and settings.",
       "6. Android/iOS/Web/PC platform adapters and parity tests.","",
       "## Accuracy and build gates",
-      "- The component CSV is a candidate map; assembly matches are not exact MonoScript type resolutions.",
+      "- Managed-DLL MonoScript references are resolved by deterministic Unity fileID matching where recovered type metadata is available.",
+      "- scene-game-rules.csv lists internal serialized round identifiers; these are not automatically equated with official round names.",
       "- The supplied Windows IL2CPP archive does not contain original editable C# source.",
       "- The prior decompiled-source compile audit compiled 0/9 selected projects.",
       "- Unity Editor import and Android packaging/runtime have not been validated.",
@@ -117,5 +165,5 @@ def main():
       "- unified-reconstruction-summary.json: machine-readable gate status.","",
       "No replacement physics or round rules are invented. Preserve original gameplay and use lower lighting/shadow quality only if a measured platform constraint requires it."]
     (OUT/"UNIFIED-RECONSTRUCTION-REPORT.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
-    print(json.dumps({k:result[k] for k in ("status","workspace_inputs","critical_component_candidates","source_audit","release_gates")},indent=2))
+    print(json.dumps({k:result[k] for k in ("status","workspace_inputs","critical_component_candidates","scene_game_rules_count","source_audit","release_gates")},indent=2))
 if __name__=="__main__": main()
