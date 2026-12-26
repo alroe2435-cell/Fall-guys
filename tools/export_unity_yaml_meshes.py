@@ -39,7 +39,7 @@ def load_mesh_yaml(path: Path) -> dict | None:
     text = re.sub(r"^--- !u!43 &\d+", "---", text, flags=re.MULTILINE)
     # Unity writes raw index bytes as an unquoted hexadecimal scalar. PyYAML
     # interprets all-digit buffers as decimal integers, so preserve them as text.
-    for raw_field in ("m_IndexBuffer", "_typelessdata"):
+    for raw_field in ("m_IndexBuffer", "_typelessdata", "m_Data"):
         text = re.sub(
             rf"^([ \\t]*{raw_field}:[ \\t]*)([0-9a-fA-F]+)[ \\t]*$",
             r'\1"\2"',
@@ -74,6 +74,89 @@ def decode_component(data: bytes, offset: int, fmt: int, dimension: int) -> tupl
     if fmt in (3, 5):
         return tuple(max(-1.0, float(value) * scale) for value in values)
     return tuple(float(value) * scale + bias for value in values)
+
+
+def _packed_vector_bytes(value) -> bytes:
+    if isinstance(value, bytes):
+        return value
+    if isinstance(value, bytearray):
+        return bytes(value)
+    if isinstance(value, str):
+        return bytes.fromhex(value)
+    if isinstance(value, list):
+        return bytes(int(item) & 0xFF for item in value)
+    raise ValueError("Unsupported PackedBitVector m_Data representation")
+
+
+def unpack_packed_int_vector(packed: dict) -> list[int]:
+    bit_size = int(packed.get("m_BitSize") or 0)
+    item_count = int(packed.get("m_NumItems") or 0)
+    if item_count <= 0:
+        return []
+    if bit_size < 0 or bit_size > 32:
+        raise ValueError(f"Unsupported PackedBitVector bit size: {bit_size}")
+    if bit_size == 0:
+        return [0] * item_count
+    data = _packed_vector_bytes(packed.get("m_Data", ""))
+    result: list[int] = []
+    bit_position = 0
+    for _ in range(item_count):
+        value = 0
+        bits_read = 0
+        while bits_read < bit_size:
+            byte_index = bit_position // 8
+            bit_offset = bit_position % 8
+            if byte_index >= len(data):
+                raise ValueError("PackedBitVector data ended before m_NumItems")
+            take = min(bit_size - bits_read, 8 - bit_offset)
+            value |= ((data[byte_index] >> bit_offset) & ((1 << take) - 1)) << bits_read
+            bit_position += take
+            bits_read += take
+        result.append(value & ((1 << bit_size) - 1))
+    return result
+
+
+def decode_compressed_skin(compressed_mesh: dict, vertex_count: int) -> tuple[list[list[float]], list[list[int]]]:
+    packed_weights = compressed_mesh.get("m_Weights") or {}
+    packed_indices = compressed_mesh.get("m_BoneIndices") or {}
+    weight_values = unpack_packed_int_vector(packed_weights)
+    bone_indices = unpack_packed_int_vector(packed_indices)
+    if not weight_values or not bone_indices:
+        return [], []
+    weights_by_vertex: list[list[float]] = []
+    indices_by_vertex: list[list[int]] = []
+    weight_cursor = 0
+    index_cursor = 0
+    for _vertex in range(vertex_count):
+        row_weights = [0.0, 0.0, 0.0, 0.0]
+        row_indices = [0, 0, 0, 0]
+        influence = 0
+        weight_sum = 0
+        while weight_cursor < len(weight_values) and influence < 4:
+            if index_cursor >= len(bone_indices):
+                return [], []
+            quantized_weight = weight_values[weight_cursor]
+            row_weights[influence] = float(quantized_weight) / 31.0
+            row_indices[influence] = int(bone_indices[index_cursor])
+            weight_cursor += 1
+            index_cursor += 1
+            influence += 1
+            weight_sum += quantized_weight
+            if weight_sum >= 31:
+                break
+        if weight_sum > 31 or influence == 0:
+            return [], []
+        if weight_sum < 31:
+            if influence != 3 or index_cursor >= len(bone_indices):
+                return [], []
+            row_weights[3] = float(31 - weight_sum) / 31.0
+            row_indices[3] = int(bone_indices[index_cursor])
+            index_cursor += 1
+        weights_by_vertex.append(row_weights)
+        indices_by_vertex.append(row_indices)
+    if weight_cursor != len(weight_values) or index_cursor != len(bone_indices):
+        return [], []
+    return weights_by_vertex, indices_by_vertex
 
 
 def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: Path) -> dict | None:
@@ -253,8 +336,15 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
                 if weights is not None and indices_for_vertex is not None:
                     vertex_weights.append(list(weights))
                     vertex_indices.append([int(round(value)) for value in indices_for_vertex])
-        skin_data["vertex_bone_weights"] = vertex_weights if len(vertex_weights) == vertex_count else []
-        skin_data["vertex_bone_indices"] = vertex_indices if len(vertex_indices) == vertex_count else []
+        if len(vertex_weights) == vertex_count and len(vertex_indices) == vertex_count:
+            skin_data["vertex_bone_weights"] = vertex_weights
+            skin_data["vertex_bone_indices"] = vertex_indices
+        else:
+            compressed_weights, compressed_indices = decode_compressed_skin(
+                skin_data.get("compressed_mesh", {}), vertex_count
+            )
+            skin_data["vertex_bone_weights"] = compressed_weights
+            skin_data["vertex_bone_indices"] = compressed_indices
     return {
         "name": name,
         "source_path": rel,
