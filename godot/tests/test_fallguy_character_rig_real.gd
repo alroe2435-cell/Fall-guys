@@ -1,0 +1,37 @@
+extends SceneTree
+
+const CHARACTER_SCENE = preload("res://game/scenes/fallguy_character_legacy.tscn")
+
+func _initialize() -> void:
+	var character: Node3D = CHARACTER_SCENE.instantiate()
+	root.add_child(character)
+	await process_frame
+	var stats: Dictionary = character.get_meta("build_stats", {})
+	print("Original Fall Guy prefab reconstruction stats: ", JSON.stringify(stats))
+	_assert(stats.get("status") == "CHARACTER_HIERARCHY_AND_SKIN_BUILT_WITH_ANIMATION_PENDING", "original character prefab builds")
+	_assert(int(stats.get("game_objects", 0)) >= 130, "original prefab hierarchy reconstructed")
+	_assert(int(stats.get("skinned_meshes", 0)) >= 1, "original body skin imported")
+	_assert(int(stats.get("skeleton_bones", 0)) >= 34, "original body skeleton bones imported")
+	_assert(int(stats.get("skin_vertices", 0)) >= 1000, "original body vertex weights imported")
+	_assert(int(stats.get("skin_errors", 0)) == 0, "no original skin import errors")
+	_assert(int(stats.get("colliders", 0)) >= 5, "original player colliders reconstructed")
+	_assert(int(stats.get("rigidbodies", 0)) >= 4, "original ragdoll rigidbodies reconstructed")
+	var body_node := character.find_child("Body__*", true, false)
+	_assert(body_node != null, "original Body GameObject exists")
+	var mesh_instance := character.find_child("OriginalSkinnedMesh", true, false)
+	_assert(mesh_instance is MeshInstance3D, "original skinned mesh instance exists")
+	if failures == 0:
+		print("PASS: original Fall Guy prefab rig integration test")
+		quit(0)
+	else:
+		push_error("FAIL: %d original Fall Guy integration assertion(s)" % failures)
+		quit(1)
+
+var failures := 0
+
+func _assert(condition: bool, description: String) -> void:
+	if condition:
+		print("PASS: ", description)
+	else:
+		failures += 1
+		push_error("FAIL: " + description)
