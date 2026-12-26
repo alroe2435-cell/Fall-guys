@@ -13,6 +13,7 @@ on:
       - "tests/test_unity_scene_inspection.py"
       - "tools/inspect_unity_animation_assets.py"
       - "tools/diagnose_fallguy_skin_source.py"
+      - "tests/test_diagnose_fallguy_skin_source.py"
       - "tests/test_unity_animation_inspection.py"
       - "godot/game/scripts/unity_scene_runtime_builder.gd"
       - "godot/tests/test_seesaw_scene_builder_real.gd"
@@ -51,6 +52,9 @@ jobs:
 
       - name: Test Unity Animator and animation clip extraction
         run: python3 -m unittest discover -s tests -p 'test_unity_animation_inspection.py' -v
+
+      - name: Test Fall Guy skin source diagnostics
+        run: python3 -m unittest discover -s tests -p 'test_diagnose_fallguy_skin_source.py' -v
 
       - name: Download verified AssetRipper project
         env:
