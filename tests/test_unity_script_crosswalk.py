@@ -1,53 +1,55 @@
 #!/usr/bin/env python3
-import json
-import subprocess
-import sys
-import tempfile
-import unittest
+import csv, io, json, subprocess, sys, tempfile, unittest
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tools" / "unity_script_crosswalk.py"
+ROOT=Path(__file__).resolve().parents[1]
+SCRIPT=ROOT/"tools"/"unity_script_crosswalk.py"
 
 class ScriptCrosswalkTest(unittest.TestCase):
-    def test_guid_to_script_type_and_gameobject_join(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            unity = root / "UnityProject"
-            assets = unity / "Assets" / "Scripts"
-            assets.mkdir(parents=True)
-            csharp = root / "RecoveredCSharp"
-            source_dir = csharp / "Assembly"
-            source_dir.mkdir(parents=True)
-            out = root / "report"
-            guid = "0123456789abcdef0123456789abcdef"
+    def run_tool(self, root, unity, csharp, out):
+        return subprocess.run([sys.executable,str(SCRIPT),"--unity",str(unity),
+            "--csharp",str(csharp),"--out",str(out)],check=True,capture_output=True,text=True)
 
-            (assets / "PlayerController.cs.meta").write_text(
-                "fileFormatVersion: 2\nguid: " + guid + "\n", encoding="utf-8")
-            scene = unity / "Assets" / "Sample.prefab"
-            scene.write_text(
+    def test_source_script_name_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); unity=root/"UnityProject"; assets=unity/"Assets"/"Scripts"
+            assets.mkdir(parents=True); csharp=root/"RecoveredCSharp"; src=csharp/"Game"; src.mkdir(parents=True)
+            out=root/"report"; guid="0123456789abcdef0123456789abcdef"
+            (assets/"PlayerController.cs.meta").write_text(f"fileFormatVersion: 2\nguid: {guid}\n")
+            (unity/"Assets"/"Sample.prefab").write_text(
                 "--- !u!1 &100\nGameObject:\n  m_Component:\n  - component: {fileID: 200}\n  m_Name: Player\n"
                 "--- !u!114 &200\nMonoBehaviour:\n  m_GameObject: {fileID: 100}\n"
-                "  m_Script: {fileID: 11500000, guid: " + guid + ", type: 3}\n",
-                encoding="utf-8")
-            (csharp / "Game.csproj").write_text(
-                "<Project><PropertyGroup><AssemblyName>Game.Runtime</AssemblyName></PropertyGroup></Project>",
-                encoding="utf-8")
-            (source_dir / "PlayerController.cs").write_text(
-                "namespace Game.Player;\npublic class PlayerController { }\n", encoding="utf-8")
+                f"  m_Script: {{fileID: 11500000, guid: {guid}, type: 3}}\n")
+            (csharp/"Game.csproj").write_text("<Project><PropertyGroup><AssemblyName>Game.Runtime</AssemblyName></PropertyGroup></Project>")
+            (src/"PlayerController.cs").write_text("namespace Game.Player;\npublic class PlayerController { }\n")
+            result=self.run_tool(root,unity,csharp,out)
+            summary=json.loads((out/"script-crosswalk-summary.json").read_text())
+            rows=list(csv.DictReader((out/"unity-monobehaviour-script-crosswalk.csv").open()))
+            self.assertEqual(summary["components_by_match_status"]["script_asset_and_type_name_match"],1)
+            self.assertEqual(rows[0]["game_object"],"Player")
+            self.assertEqual(rows[0]["candidate_assemblies"],"Game.Runtime")
+            self.assertIn("EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED",result.stdout)
 
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--unity", str(unity),
-                 "--csharp", str(csharp), "--out", str(out)],
-                check=True, capture_output=True, text=True)
-            summary = json.loads((out / "script-crosswalk-summary.json").read_text())
-            rows = (out / "unity-monobehaviour-script-crosswalk.csv").read_text()
-            self.assertEqual(summary["components_with_script_guid"], 1)
-            self.assertEqual(summary["guid_path_and_type_name_match"], 1)
-            self.assertIn("guid_path_and_type_name_match", rows)
-            self.assertIn("Player", rows)
-            self.assertIn("Game.Runtime", rows)
-            self.assertIn("EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED", result.stdout)
+    def test_dll_guid_maps_to_assembly_candidates_without_claiming_exact_type(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); unity=root/"UnityProject"; assets=unity/"Assets"/"Plugins"
+            assets.mkdir(parents=True); csharp=root/"RecoveredCSharp"/"MT.FGClient"
+            src=csharp/"FGClient"; src.mkdir(parents=True); out=root/"report"
+            guid="abcdef0123456789abcdef0123456789"
+            (assets/"MT.FGClient.dll.meta").write_text(f"fileFormatVersion: 2\nguid: {guid}\n")
+            (unity/"Assets"/"Sample.unity").write_text(
+                "--- !u!1 &10\nGameObject:\n  m_Component:\n  - component: {fileID: 20}\n  m_Name: HUD\n"
+                "--- !u!114 &20\nMonoBehaviour:\n  m_GameObject: {fileID: 10}\n"
+                f"  m_Script: {{fileID: 123456789, guid: {guid}, type: 3}}\n")
+            (csharp/"MT.FGClient.csproj").write_text(
+                "<Project><PropertyGroup><AssemblyName>MT.FGClient</AssemblyName></PropertyGroup></Project>")
+            (src/"ClientGameManager.cs").write_text("namespace FGClient;\npublic class ClientGameManager { }\n")
+            self.run_tool(root,unity,root/"RecoveredCSharp",out)
+            summary=json.loads((out/"script-crosswalk-summary.json").read_text())
+            rows=list(csv.DictReader((out/"unity-monobehaviour-script-crosswalk.csv").open()))
+            self.assertEqual(rows[0]["script_file_id"],"123456789")
+            self.assertEqual(rows[0]["assembly_name"],"MT.FGClient")
+            self.assertEqual(rows[0]["match_status"],"assembly_resolved_type_candidates_need_monoscript_identity")
+            self.assertEqual(rows[0]["recovered_type_candidates"],"1")
+            self.assertEqual(summary["assembly_references"]["MT.FGClient"]["recovered_type_candidates"],1)
 
-if __name__ == "__main__":
-    unittest.main()
+if __name__=="__main__": unittest.main()
