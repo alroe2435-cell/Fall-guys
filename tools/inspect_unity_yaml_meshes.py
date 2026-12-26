@@ -6,7 +6,10 @@ import json
 import re
 from itertools import permutations
 from pathlib import Path
-from export_unity_yaml_meshes import load_mesh_yaml, decode_component, FORMAT_SIZE
+try:
+    from tools.export_unity_yaml_meshes import load_mesh_yaml, decode_component, FORMAT_SIZE
+except ImportError:
+    from export_unity_yaml_meshes import load_mesh_yaml, decode_component, FORMAT_SIZE
 
 def main() -> int:
     parser=argparse.ArgumentParser()
