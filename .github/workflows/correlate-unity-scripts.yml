@@ -12,7 +12,7 @@ on:
       workspace_run_id:
         description: "Successful unified reconstruction workspace run"
         required: true
-        default: "51796559237"
+        default: "51997911448"
         type: string
 
 permissions:
