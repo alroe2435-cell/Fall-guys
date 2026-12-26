@@ -71,10 +71,12 @@ func build_original_scene() -> Dictionary:
 		var object_node: Node3D = _nodes_by_id.get(object_id)
 		if object_node == null:
 			continue
+		var original_behaviours: Array = object_data.get("mono_behaviours", [])
+		object_node.set_meta("original_unity_mono_behaviours", original_behaviours)
 		_add_mesh_instances(object_node, object_data)
 		_add_colliders(object_node, object_data)
 		_add_lights(object_node, object_data)
-		_stats["unimplemented_unity_behaviours"] += int(object_data.get("component_types", []).count("MonoBehaviour"))
+		_stats["unimplemented_unity_behaviours"] += int(object_data.get("mono_behaviours", []).size())
 
 	_add_hinge_joints(graph.get("objects", []))
 	_stats["game_objects"] = _objects_by_id.size()
