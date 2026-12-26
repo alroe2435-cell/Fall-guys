@@ -91,6 +91,15 @@ func _create_object_node(object_id: int) -> Node3D:
 	var parent_object_id := int(_transform_to_object.get(parent_transform_id, 0))
 	var rigidbodies: Array = object_data.get("rigidbodies", [])
 	var colliders: Array = object_data.get("colliders", [])
+	var has_solid_collider := false
+	var has_trigger_collider := false
+	for collider_data in colliders:
+		if not bool(collider_data.get("enabled", 1)):
+			continue
+		if bool(collider_data.get("is_trigger", 0)):
+			has_trigger_collider = true
+		else:
+			has_solid_collider = true
 	var is_rigidbody := not rigidbodies.is_empty()
 	var parent_node: Node = self
 	if not is_rigidbody and parent_object_id != 0 and parent_object_id != object_id and _objects_by_id.has(parent_object_id):
@@ -101,8 +110,10 @@ func _create_object_node(object_id: int) -> Node3D:
 		node = RigidBody3D.new()
 		if str(object_data.get("name", "")) == "FallGuy":
 			node.set_script(load("res://game/scripts/original_fallguy_player_controller.gd"))
-	elif not colliders.is_empty():
+	elif has_solid_collider:
 		node = StaticBody3D.new()
+	elif has_trigger_collider:
+		node = Area3D.new()
 	else:
 		node = Node3D.new()
 	node.name = _safe_node_name(str(object_data.get("name", "GameObject"))) + "__" + str(object_id)
@@ -445,6 +456,8 @@ func _resolve_mesh(mesh_info: Dictionary) -> Mesh:
 
 func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 	for collider_data in object_data.get("colliders", []):
+		if not bool(collider_data.get("enabled", 1)):
+			continue
 		var shape: Shape3D
 		match str(collider_data.get("type", "")):
 			"BoxCollider":
@@ -465,7 +478,13 @@ func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 		var collision := CollisionShape3D.new()
 		collision.shape = shape
 		collision.position = _vector3_from_unity(collider_data.get("center", {}), true)
-		node.add_child(collision)
+		if bool(collider_data.get("is_trigger", 0)) and not (node is Area3D):
+			var area := Area3D.new()
+			area.name = "OriginalTriggerArea"
+			node.add_child(area)
+			area.add_child(collision)
+		else:
+			node.add_child(collision)
 		_stats["colliders"] += 1
 
 static func _as_dictionary(value: Variant) -> Dictionary:
