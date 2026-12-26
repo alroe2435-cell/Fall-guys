@@ -154,8 +154,9 @@ jobs:
             adb install -r build/FallGuys-Season1-Legacy.apk
             adb shell monkey -p com.fallguys.season1legacy 1
             sleep 30
-            adb logcat -d > emulator-logcat.txt
-            adb shell pidof com.fallguys.season1legacy
+            app_pid="$(adb shell pidof com.fallguys.season1legacy | tr -d '\\r')"
+            test -n "$app_pid"
+            adb logcat -d --pid="$app_pid" > emulator-logcat.txt
             if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV" emulator-logcat.txt; then
               exit 1
             fi
