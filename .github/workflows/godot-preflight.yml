@@ -38,8 +38,8 @@ jobs:
       - name: Run Godot regression tests
         run: |
           set -euo pipefail
-          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_round_session.gd
-          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_character_controller_data.gd
-          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_player_motor_model.gd
-          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder.gd
-          Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_builder.gd
+          timeout 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_round_session.gd
+          timeout 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_character_controller_data.gd
+          timeout 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_player_motor_model.gd
+          timeout 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder.gd
+          timeout 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_builder.gd
