@@ -52,7 +52,7 @@ func build_original_scene() -> Dictionary:
 	var graph: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(scene_graph_path))
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(mesh_manifest_path))
 	for mesh_record in manifest.get("meshes", []):
-		_mesh_by_source[String(mesh_record.get("source_path", ""))] = mesh_record
+		_mesh_by_source[str(mesh_record.get("source_path", ""))] = mesh_record
 
 	for object_data in graph.get("objects", []):
 		var object_id := int(object_data.get("file_id", 0))
@@ -105,7 +105,7 @@ func _create_object_node(object_id: int) -> Node3D:
 	else:
 		node = Node3D.new()
 
-	var raw_name := String(object_data.get("name", "GameObject"))
+	var raw_name := str(object_data.get("name", "GameObject"))
 	node.name = _safe_node_name(raw_name) + "__" + str(object_id)
 	parent_node.add_child(node)
 	_nodes_by_id[object_id] = node
@@ -148,7 +148,7 @@ func _add_mesh_instances(node: Node3D, object_data: Dictionary) -> void:
 	var seen_sources: Dictionary = {}
 	for mesh_reference in object_data.get("mesh_references", []):
 		var mesh_info: Dictionary = mesh_reference.get("mesh", {})
-		var key := String(mesh_info.get("resolved_asset_path", ""))
+		var key := str(mesh_info.get("resolved_asset_path", ""))
 		var mesh_resource: Mesh = _resolve_mesh(mesh_info)
 		if mesh_resource == null:
 			_stats["missing_meshes"] += 1
@@ -163,15 +163,15 @@ func _add_mesh_instances(node: Node3D, object_data: Dictionary) -> void:
 		_stats["mesh_instances"] += 1
 
 func _resolve_mesh(mesh_info: Dictionary) -> Mesh:
-	var guid := String(mesh_info.get("guid", ""))
+	var guid := str(mesh_info.get("guid", ""))
 	var file_id := int(mesh_info.get("file_id", 0))
 	if guid == "0000000000000000e000000000000000" and file_id == 10202:
 		return BoxMesh.new()
-	var source_path := String(mesh_info.get("resolved_asset_path", ""))
+	var source_path := str(mesh_info.get("resolved_asset_path", ""))
 	if source_path.is_empty() or not _mesh_by_source.has(source_path):
 		return null
 	var record: Dictionary = _mesh_by_source[source_path]
-	var output_name := String(record.get("output", "")).get_file()
+	var output_name := str(record.get("output", "")).get_file()
 	var resource_path := "res://game/assets/original_meshes/" + output_name
 	var resource: Resource = ResourceLoader.load(resource_path)
 	if resource is Mesh:
@@ -197,7 +197,7 @@ func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 		_stats["colliders"] += 1
 
 func _make_collider_shape(collider_data: Dictionary, dynamic_body: bool) -> Shape3D:
-	var collider_type := String(collider_data.get("type", ""))
+	var collider_type := str(collider_data.get("type", ""))
 	match collider_type:
 		"BoxCollider":
 			var shape := BoxShape3D.new()
