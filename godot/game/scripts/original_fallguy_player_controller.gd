@@ -104,13 +104,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	state.linear_velocity.z = updated_velocity.z
 
 	if _jump_requested:
-		if MOTOR.can_jump(_time_since_grounded, not allow_jump_buffer, true):
+		if MOTOR.can_jump(_time_since_grounded, not allow_jump_buffer, _grounded):
 			state.linear_velocity = MOTOR.apply_jump_velocity(state.linear_velocity, _is_grabbed)
 		_jump_requested = false
 
 	if _dive_requested:
 		var slope_angle := rad_to_deg(Vector3.UP.angle_to(_ground_normal))
-		if MOTOR.can_dive(true, _is_grabbing, _is_carrying, slope_angle):
+		if MOTOR.can_dive(_grounded, _is_grabbing, _is_carrying, slope_angle):
 			_dive_active = true
 			_dive_elapsed = 0.0
 			_dive_force_applied = false
