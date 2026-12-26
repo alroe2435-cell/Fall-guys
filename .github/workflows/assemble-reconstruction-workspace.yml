@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/assemble-reconstruction-workspace.yml"
+      - "docs/UNITY_RETURN_PLAN.md"
   workflow_dispatch:
     inputs:
       unity_project_run_id:
