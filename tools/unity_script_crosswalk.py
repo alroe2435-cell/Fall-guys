@@ -54,7 +54,7 @@ def main():
             # ILSpy writes each assembly beneath a directory named after that assembly.
             assembly=p.parent.name
         for kind,name in CLASS_DECL.findall(s):
-            type_index[name].append({"namespace":namespace,"assembly":assembly,"source":p.as_posix()})
+            type_index[name].append({"name":name,"namespace":namespace,"assembly":assembly,"source":p.as_posix()})
 
     types_by_assembly=defaultdict(list)
     for name, candidates in type_index.items():
