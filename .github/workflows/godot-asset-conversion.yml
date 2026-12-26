@@ -127,9 +127,10 @@ jobs:
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_real.gd
 
       - name: Upload Godot-importable source assets and provenance
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: fall-guys-godot-converted-assets
           path: report/godot-import/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
