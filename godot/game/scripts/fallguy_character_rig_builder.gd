@@ -141,9 +141,6 @@ func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictiona
 	if source_path.is_empty() or not _mesh_by_source.has(source_path):
 		return false
 	var mesh_record: Dictionary = _mesh_by_source[source_path]
-	var skin_data: Dictionary = mesh_record.get("skin_data", {})
-	if skin_data.is_empty():
-		return false
 	var bone_ids: Array = renderer.get("bone_transform_file_ids", [])
 	if bone_ids.is_empty():
 		var static_mesh := _resolve_mesh(mesh_info)
@@ -155,6 +152,9 @@ func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictiona
 		node.add_child(static_instance)
 		_stats["mesh_instances"] += 1
 		return true
+	var skin_data: Dictionary = mesh_record.get("skin_data", {})
+	if skin_data.is_empty():
+		return false
 
 	var skeleton_root_id := _find_skeleton_root_transform()
 	if skeleton_root_id == 0:
