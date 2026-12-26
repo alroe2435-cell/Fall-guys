@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from tools.export_unity_yaml_meshes import load_mesh_yaml, export_mesh
+from tools.export_unity_yaml_meshes import load_mesh_yaml, export_mesh, decode_component
 
 
 class UnityYamlMeshExportTests(unittest.TestCase):
@@ -35,9 +35,16 @@ class UnityYamlMeshExportTests(unittest.TestCase):
             record=export_mesh(mesh,mesh_path,root,output)
             self.assertEqual(record["vertices"],3)
             self.assertEqual(record["triangles"],1)
+            self.assertEqual(record["skin_data"]["bone_name_hashes"],[123456])
+            self.assertEqual(record["skin_data"]["bind_poses"][0]["e00"],1.0)
             obj=(output/record["output"]).read_text()
             self.assertIn("v 0 0 0",obj)
             self.assertIn("f 1 3 2",obj)
+
+    def test_decodes_normalized_and_integer_vertex_formats(self):
+        self.assertEqual(decode_component(bytes([0, 127, 255]), 0, 2, 3), (0.0, 127.0/255.0, 1.0))
+        self.assertEqual(decode_component(bytes([0, 2, 255]), 0, 6, 3), (0.0, 2.0, 255.0))
+
 
 if __name__=="__main__":
     unittest.main()
