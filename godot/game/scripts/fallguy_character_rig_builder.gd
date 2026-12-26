@@ -202,8 +202,8 @@ func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictiona
 			for influence in range(4):
 				var original_index := int(index_row[influence]) if influence < index_row.size() else 0
 				var weight := float(weight_row[influence]) if influence < weight_row.size() else 0.0
-				var skeleton_index := remap[original_index] if original_index >= 0 and original_index < remap.size() else 0
-				bones.append(skeleton_index)
+				var bind_index := original_index if original_index >= 0 and original_index < remap.size() else 0
+				bones.append(bind_index)
 				weights.append(weight)
 		arrays[Mesh.ARRAY_BONES] = bones
 		arrays[Mesh.ARRAY_WEIGHTS] = weights
@@ -224,8 +224,8 @@ func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictiona
 	instance.name = "OriginalSkinnedMesh"
 	instance.mesh = skinned_mesh
 	instance.skin = skin
-	instance.skeleton = instance.get_path_to(skeleton)
 	node.add_child(instance)
+	instance.skeleton = instance.get_path_to(skeleton)
 	_stats["mesh_instances"] += 1
 	_stats["skinned_meshes"] += 1
 	_stats["skin_vertices"] += vertex_weights.size()
