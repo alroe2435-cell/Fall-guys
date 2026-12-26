@@ -12,6 +12,7 @@ on:
       - "tools/inspect_unity_scene_for_godot.py"
       - "tests/test_unity_scene_inspection.py"
       - "tools/inspect_unity_animation_assets.py"
+      - "tools/diagnose_fallguy_skin_source.py"
       - "tests/test_unity_animation_inspection.py"
       - "godot/game/scripts/unity_scene_runtime_builder.gd"
       - "godot/tests/test_seesaw_scene_builder_real.gd"
@@ -101,6 +102,14 @@ jobs:
           python3 tools/inspect_unity_animation_assets.py \
             --assets-root "$ASSETS_ROOT" \
             --output report/godot-import/fallguy-animation-controller.json
+
+      - name: Diagnose original Fall Guy skin source data
+        run: |
+          set -euo pipefail
+          python3 tools/diagnose_fallguy_skin_source.py \
+            --graph report/godot-import/fallguy-prefab-rig-graph.json \
+            --manifest report/godot-import/unity-yaml-mesh-export-report.json \
+            --output report/godot-import/fallguy-skin-source-diagnostics.json
 
       - name: Inject original stage data and meshes into Godot project
         run: |
