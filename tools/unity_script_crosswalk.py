@@ -184,7 +184,8 @@ def main():
                  "candidate_type_names":";".join(sorted({x["name"] for x in candidates})[:40]),
                  "candidate_namespaces":";".join(sorted({x["namespace"] for x in candidates})[:40]),
                  "candidate_assemblies":";".join(sorted({x["assembly"] for x in candidates})),
-                 "candidate_source_files":";".join(sorted({x["source"] for x in candidates})[:12]),\n                 "candidate_unity_file_ids":";".join(str(x["unity_file_id"]) for x in candidates[:40])})
+                 "candidate_source_files":";".join(sorted({x["source"] for x in candidates})[:12]),
+                 "candidate_unity_file_ids":";".join(str(x["unity_file_id"]) for x in candidates[:40])})
     def write_csv(path,rows):
         if not rows: path.write_text("",encoding="utf-8"); return
         with path.open("w",newline="",encoding="utf-8") as f:
@@ -195,7 +196,8 @@ def main():
     summary={"status":"EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED",
              "unity_script_meta_guids":len(guid_to_path),"recovered_csharp_files_scanned":len(cs_files),
              "recovered_type_names":len(type_index),"serialized_monobehaviour_components":serialized,
-             "components_with_script_guid":len(records),"unique_script_guids_referenced":len(usage),\n             "components_with_exact_dll_fileid_type_match":statuses.get("dll_fileid_exact_type_match",0),
+             "components_with_script_guid":len(records),"unique_script_guids_referenced":len(usage),
+             "components_with_exact_dll_fileid_type_match":statuses.get("dll_fileid_exact_type_match",0),
              "components_by_match_status":dict(statuses),
              "assembly_references":{asm:{"component_references":count,"recovered_type_candidates":len(types_by_assembly.get(asm,[]))} for asm,count in assembly_usage.most_common()},
              "limitations":["Unity MonoBehaviour references to managed DLLs identify an assembly plus a script fileID; assembly-level type lists are candidates, not exact component-to-class matches.",
