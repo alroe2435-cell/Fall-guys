@@ -6,6 +6,23 @@ extends RefCounted
 ## Unity version: 2019.3.14f1
 ## Curves use Unity key times, values and unweighted in/out tangents.
 
+const PLAYER_MASS := 64.0
+const PLAYER_ANGULAR_DRAG := 1.0
+const PLAYER_CAPSULE_RADIUS := 0.5
+const PLAYER_CAPSULE_HEIGHT := 1.4
+const PLAYER_CAPSULE_CENTER := Vector3(0.0, 0.7, 0.0)
+const CHEST_MASS := 10.0
+const CHEST_CAPSULE_RADIUS := 0.5
+const CHEST_CAPSULE_HEIGHT := 1.3
+const ARM_MASS := 1.0
+const ARM_CAPSULE_RADIUS := 0.2
+const ARM_CAPSULE_HEIGHT := 0.7
+const CARRY_TRIGGER_SIZE := Vector3(1.0, 1.926383, 1.0)
+const CARRY_TRIGGER_CENTER := Vector3(0.0, 1.0004377, -0.15)
+const CLOSE_CHARACTERS_TRIGGER_RADIUS := 6.0
+const LEFT_HAND_TRIGGER_RADIUS := 1.0
+const LEFT_HAND_TRIGGER_HEIGHT := 2.4
+
 const NORMAL_MAX_SPEED := 9.5
 const GET_UP_MAX_SPEED := 9.5
 const ROLLING_MAX_SPEED := 7.0
