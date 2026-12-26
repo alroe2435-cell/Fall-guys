@@ -82,6 +82,10 @@ jobs:
             --assets-root "$ASSETS_ROOT" \
             --scene-name "FallGuy_SeeSaw_100.unity" \
             --output report/godot-import/seesaw-scene-graph.json
+          python3 tools/inspect_unity_scene_for_godot.py \
+            --assets-root "$ASSETS_ROOT" \
+            --scene-name "FallGuy.prefab" \
+            --output report/godot-import/fallguy-prefab-rig-graph.json
 
       - name: Upload Godot-importable source assets and provenance
         uses: actions/upload-artifact@v4
