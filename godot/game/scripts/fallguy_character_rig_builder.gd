@@ -47,7 +47,7 @@ func build_original_character() -> Dictionary:
 	var graph: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(rig_graph_path))
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(mesh_manifest_path))
 	for record in manifest.get("meshes", []):
-		_mesh_by_source[String(record.get("source_path", ""))] = record
+		_mesh_by_source[str(record.get("source_path", ""))] = record
 	for object_data in graph.get("objects", []):
 		var object_id := int(object_data.get("file_id", 0))
 		_objects_by_id[object_id] = object_data
@@ -100,7 +100,7 @@ func _create_object_node(object_id: int) -> Node3D:
 		node = StaticBody3D.new()
 	else:
 		node = Node3D.new()
-	node.name = _safe_node_name(String(object_data.get("name", "GameObject"))) + "__" + str(object_id)
+	node.name = _safe_node_name(str(object_data.get("name", "GameObject"))) + "__" + str(object_id)
 	parent_node.add_child(node)
 	_nodes_by_id[object_id] = node
 	_apply_transform(node, object_data)
@@ -144,7 +144,7 @@ func _add_static_meshes(node: Node3D, object_data: Dictionary) -> void:
 
 func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictionary, skeletons_by_root: Dictionary) -> bool:
 	var mesh_info: Dictionary = renderer.get("mesh", {})
-	var source_path := String(mesh_info.get("resolved_asset_path", ""))
+	var source_path := str(mesh_info.get("resolved_asset_path", ""))
 	if source_path.is_empty() or not _mesh_by_source.has(source_path):
 		return false
 	var mesh_record: Dictionary = _mesh_by_source[source_path]
@@ -245,7 +245,7 @@ func _add_configurable_joints(objects: Array) -> void:
 		if body_a == null:
 			continue
 		for joint_data in object_data.get("joints", []):
-			if String(joint_data.get("type", "")) != "ConfigurableJoint":
+			if str(joint_data.get("type", "")) != "ConfigurableJoint":
 				continue
 			var connected_component_id := int(joint_data.get("connected_body_file_id", 0))
 			var connected_object_id := int(_component_to_object.get(connected_component_id, 0))
@@ -330,7 +330,7 @@ func _build_skeleton_bones(skeleton: Skeleton3D, skeleton_root_id: int, bone_ids
 		if object_id == 0:
 			return false
 		var object_data: Dictionary = _objects_by_id[object_id]
-		var bone_name := _safe_node_name(String(object_data.get("name", "Bone"))) + "__" + str(transform_id)
+		var bone_name := _safe_node_name(str(object_data.get("name", "Bone"))) + "__" + str(transform_id)
 		var index := skeleton.add_bone(bone_name)
 		transform_to_bone[transform_id] = index
 	for transform_id in ordered:
@@ -358,7 +358,7 @@ func _append_bone_parent_first(transform_id: int, required: Dictionary, ordered:
 func _find_skeleton_root_transform() -> int:
 	for object_id in _objects_by_id.keys():
 		var object_data: Dictionary = _objects_by_id[object_id]
-		if String(object_data.get("name", "")) == "SKELETON":
+		if str(object_data.get("name", "")) == "SKELETON":
 			return int(object_data.get("transform_file_id", 0))
 	return 0
 
@@ -367,7 +367,7 @@ func _bone_name_for_transform(transform_id: int) -> String:
 	if object_id == 0:
 		return ""
 	var object_data: Dictionary = _objects_by_id[object_id]
-	return _safe_node_name(String(object_data.get("name", "Bone"))) + "__" + str(transform_id)
+	return _safe_node_name(str(object_data.get("name", "Bone"))) + "__" + str(transform_id)
 
 func _transform_from_object(object_data: Dictionary) -> Transform3D:
 	var p := _vector3_from_unity(object_data.get("position", {}), true)
@@ -384,22 +384,22 @@ func _matrix_to_transform(matrix: Dictionary) -> Transform3D:
 	return Transform3D(Basis(x_axis, y_axis, z_axis), origin)
 
 func _resolve_mesh(mesh_info: Dictionary) -> Mesh:
-	var guid := String(mesh_info.get("guid", ""))
+	var guid := str(mesh_info.get("guid", ""))
 	var file_id := int(mesh_info.get("file_id", 0))
 	if guid == "0000000000000000e000000000000000" and file_id == 10202:
 		return BoxMesh.new()
-	var source_path := String(mesh_info.get("resolved_asset_path", ""))
+	var source_path := str(mesh_info.get("resolved_asset_path", ""))
 	if source_path.is_empty() or not _mesh_by_source.has(source_path):
 		return null
 	var record: Dictionary = _mesh_by_source[source_path]
-	var resource_path := "res://game/assets/original_meshes/" + String(record.get("output", "")).get_file()
+	var resource_path := "res://game/assets/original_meshes/" + str(record.get("output", "")).get_file()
 	var resource: Resource = ResourceLoader.load(resource_path)
 	return resource as Mesh if resource is Mesh else null
 
 func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 	for collider_data in object_data.get("colliders", []):
 		var shape: Shape3D
-		match String(collider_data.get("type", "")):
+		match str(collider_data.get("type", "")):
 			"BoxCollider":
 				var box := BoxShape3D.new()
 				box.size = _vector3_from_unity(collider_data.get("size", {"x":1,"y":1,"z":1}), false)
