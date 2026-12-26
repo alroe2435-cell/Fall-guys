@@ -8,6 +8,27 @@ extends RefCounted
 const DATA = preload("res://game/core/original_character_controller_data.gd")
 const EPSILON := 0.00001
 
+static func max_speed_for_state(state_name: String) -> float:
+	match state_name:
+		"normal": return DATA.NORMAL_MAX_SPEED
+		"get_up": return DATA.GET_UP_MAX_SPEED
+		"rolling": return DATA.ROLLING_MAX_SPEED
+		"rolling_air": return DATA.ROLLING_IN_AIR_MAX_SPEED
+		"grabbing": return DATA.GRABBING_MAX_SPEED
+		"grabbing_attempt": return DATA.GRABBING_ATTEMPT_MAX_SPEED
+		"carry": return DATA.CARRY_MAX_SPEED
+		_: return DATA.NORMAL_MAX_SPEED
+
+static func turn_speed_for_state(state_name: String, grounded: bool = true) -> float:
+	match state_name:
+		"normal": return DATA.NORMAL_TURN_SPEED if grounded else DATA.AERIAL_TURN_SPEED
+		"rolling": return DATA.ROLLING_TURN_SPEED if grounded else DATA.ROLLING_IN_AIR_TURN_SPEED
+		"grabbing": return DATA.GRABBING_TURN_SPEED
+		"grabbing_attempt": return DATA.GRABBING_ATTEMPT_TURN_SPEED
+		"grabbed": return DATA.GRABBED_TURN_SPEED
+		"dive": return DATA.DIVE_TURN_SPEED
+		_: return DATA.NORMAL_TURN_SPEED
+
 static func can_jump(time_since_grounded: float, temporarily_disable_jump_buffer: bool, motor_state_allows_jump: bool = true) -> bool:
 	return motor_state_allows_jump and not temporarily_disable_jump_buffer and time_since_grounded <= DATA.GROUNDED_JUMP_TIME_TOLERANCE
 
