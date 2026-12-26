@@ -32,6 +32,8 @@ class UnitySceneInspectionTests(unittest.TestCase):
             self.assertEqual(report["objects"][0]["skinned_renderers"][0]["root_bone_transform_file_id"],4)
             self.assertEqual(report["objects"][0]["skinned_renderers"][0]["bone_transform_file_ids"],[4])
             self.assertEqual(report["objects"][0]["animators"][0]["apply_root_motion"],1)
+            self.assertEqual(report["objects"][0]["colliders"][0]["type"],"MeshCollider")
+            self.assertEqual(report["objects"][0]["joints"][0]["use_spring"],1)
 
 
 if __name__=="__main__":
