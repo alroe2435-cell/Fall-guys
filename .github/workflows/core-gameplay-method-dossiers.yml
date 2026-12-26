@@ -1,0 +1,58 @@
+name: Extract original Fall Guys core gameplay method dossiers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/core-gameplay-method-dossiers.yml'
+      - 'tools/extract_core_gameplay_method_dossiers.py'
+      - 'tests/test_core_gameplay_method_dossiers.py'
+  workflow_dispatch:
+    inputs:
+      isil_run_id:
+        description: 'Successful original ISIL dump workflow run'
+        required: true
+        default: '51795376076'
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-core-gameplay-method-dossiers
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test method dossier parser
+        run: python3 tests/test_core_gameplay_method_dossiers.py
+      - name: Download original ISIL dump
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.isil_run_id || '51795376076' }}
+        run: |
+          set -euo pipefail
+          mkdir -p input report/core-gameplay-method-dossiers
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-cpp2il-isil-method-dump --dir input
+          test -d input/isil-output/IsilDump
+      - name: Extract original movement and controller method evidence
+        run: |
+          set -euo pipefail
+          python3 tools/extract_core_gameplay_method_dossiers.py \
+            --isil-root input/isil-output/IsilDump \
+            --out report/core-gameplay-method-dossiers
+          test -s report/core-gameplay-method-dossiers/CORE-GAMEPLAY-METHOD-DOSSIERS.md
+          test -s report/core-gameplay-method-dossiers/core-gameplay-method-catalog.json
+      - name: Upload method dossiers
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-core-gameplay-method-dossiers
+          path: report/core-gameplay-method-dossiers/
+          if-no-files-found: error
+          retention-days: 90
