@@ -1,0 +1,125 @@
+name: Build Fall Guys Season 1 Android APK
+
+on:
+  workflow_run:
+    workflows:
+      - Convert original Unity assets for Godot (YAML mesh export v4)
+    types:
+      - completed
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  android-apk:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout Godot reconstruction
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Download verified original assets from successful integration run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/fallguys-assets godot/game/data godot/game/assets/original_meshes
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-godot-converted-assets --dir /tmp/fallguys-assets
+          test -n "$(find /tmp/fallguys-assets/meshes -name '*.obj' -print -quit)"
+          cp /tmp/fallguys-assets/meshes/*.obj godot/game/assets/original_meshes/
+          cp /tmp/fallguys-assets/seesaw-scene-graph.json godot/game/data/
+          cp /tmp/fallguys-assets/fallguy-prefab-rig-graph.json godot/game/data/
+          cp /tmp/fallguys-assets/fallguy-animation-controller.json godot/game/data/
+          cp /tmp/fallguys-assets/unity-yaml-mesh-export-report.json godot/game/data/
+
+      - name: Configure Android SDK packages
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set playable Season 1 scene as Android entry point
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path=Path("godot/project.godot")
+          text=path.read_text()
+          old='run/main_scene="res://game/scenes/reconstruction_boot.tscn"'
+          new='run/main_scene="res://game/scenes/season1_gameplay.tscn"'
+          if old not in text:
+              raise SystemExit("Expected reconstruction boot main scene setting was not found.")
+          path.write_text(text.replace(old,new,1))
+          PY
+
+      - name: Install Godot 4.4.1 and Android export templates
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
+            -o /tmp/godot-templates.tpz
+          mkdir -p /tmp/godot /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+      - name: Create temporary debug signing key
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore godot/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Import original assets and validate playable project
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
+
+      - name: Export signed Android APK
+        run: |
+          set -euo pipefail
+          mkdir -p godot/build
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot \
+            --export-debug "Android" build/FallGuys-Season1-Legacy.apk
+          test -s godot/build/FallGuys-Season1-Legacy.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging godot/build/FallGuys-Season1-Legacy.apk \
+            | tee godot/build/apk-badging.txt
+          grep -q "com.fallguys.season1legacy" godot/build/apk-badging.txt
+          unzip -l godot/build/FallGuys-Season1-Legacy.apk | grep -E "lib/(arm64-v8a|armeabi-v7a|x86_64)/" \
+            | tee godot/build/apk-abis.txt
+          sha256sum godot/build/FallGuys-Season1-Legacy.apk | tee godot/build/apk-sha256.txt
+
+      - name: Upload signed Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-season1-android-apk
+          path: |
+            godot/build/FallGuys-Season1-Legacy.apk
+            godot/build/apk-badging.txt
+            godot/build/apk-abis.txt
+            godot/build/apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
