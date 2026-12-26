@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evidence-only join of Unity MonoBehaviour references to recovered C# assemblies/types."""
 from __future__ import annotations
-import argparse, csv, json, re
+import argparse, csv, json, re, struct
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -18,6 +18,64 @@ def blocks(text):
     hits=list(HEADER.finditer(text))
     for i,h in enumerate(hits):
         yield int(h.group(1)), h.group(2), text[h.start():hits[i+1].start() if i+1<len(hits) else len(text)]
+
+
+def _md4(data: bytes) -> bytes:
+    """Small RFC 1320 MD4 implementation for Unity's managed-DLL MonoScript IDs."""
+    message = bytearray(data)
+    bit_length = (len(message) * 8) & 0xffffffffffffffff
+    message.append(0x80)
+    while len(message) % 64 != 56:
+        message.append(0)
+    message.extend(struct.pack("<Q", bit_length))
+    mask = 0xffffffff
+
+    def rol(value, count):
+        value &= mask
+        return ((value << count) | (value >> (32 - count))) & mask
+
+    a0, b0, c0, d0 = 0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476
+    for offset in range(0, len(message), 64):
+        x = struct.unpack("<16I", message[offset:offset + 64])
+        a, b, c, d = a0, b0, c0, d0
+        def f(x, y, z): return (x & y) | (~x & z)
+        def g(x, y, z): return (x & y) | (x & z) | (y & z)
+        def h(x, y, z): return x ^ y ^ z
+        # Round 1
+        for i in range(16):
+            k = i
+            shift = (3, 7, 11, 19)[i % 4]
+            if i % 4 == 0: a = rol(a + f(b, c, d) + x[k], shift)
+            elif i % 4 == 1: d = rol(d + f(a, b, c) + x[k], shift)
+            elif i % 4 == 2: c = rol(c + f(d, a, b) + x[k], shift)
+            else: b = rol(b + f(c, d, a) + x[k], shift)
+        # Round 2
+        order = (0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15)
+        for i, k in enumerate(order):
+            shift = (3, 5, 9, 13)[i % 4]
+            if i % 4 == 0: a = rol(a + g(b, c, d) + x[k] + 0x5a827999, shift)
+            elif i % 4 == 1: d = rol(d + g(a, b, c) + x[k] + 0x5a827999, shift)
+            elif i % 4 == 2: c = rol(c + g(d, a, b) + x[k] + 0x5a827999, shift)
+            else: b = rol(b + g(c, d, a) + x[k] + 0x5a827999, shift)
+        # Round 3
+        order = (0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15)
+        for i, k in enumerate(order):
+            shift = (3, 9, 11, 15)[i % 4]
+            if i % 4 == 0: a = rol(a + h(b, c, d) + x[k] + 0x6ed9eba1, shift)
+            elif i % 4 == 1: d = rol(d + h(a, b, c) + x[k] + 0x6ed9eba1, shift)
+            elif i % 4 == 2: c = rol(c + h(d, a, b) + x[k] + 0x6ed9eba1, shift)
+            else: b = rol(b + h(c, d, a) + x[k] + 0x6ed9eba1, shift)
+        a0 = (a0 + a) & mask
+        b0 = (b0 + b) & mask
+        c0 = (c0 + c) & mask
+        d0 = (d0 + d) & mask
+    return struct.pack("<4I", a0, b0, c0, d0)
+
+
+def unity_dll_script_file_id(namespace: str, metadata_name: str) -> int:
+    """Compute Unity's deterministic MonoScript local ID for a type in a DLL."""
+    payload = b"s\\x00\\x00\\x00" + namespace.encode("utf-8") + metadata_name.encode("utf-8")
+    return struct.unpack("<i", _md4(payload)[:4])[0]
 
 def main():
     ap=argparse.ArgumentParser()
@@ -37,6 +95,7 @@ def main():
         if m: guid_to_path[m.group(1).lower()]=meta.with_suffix("").relative_to(a.unity).as_posix()
 
     type_index=defaultdict(list)
+    fileid_index=defaultdict(list)
     cs_files=list(a.csharp.rglob("*.cs"))
     for p in cs_files:
         try: s=p.read_text(encoding="utf-8",errors="replace")
@@ -53,8 +112,18 @@ def main():
         if not assembly:
             # ILSpy writes each assembly beneath a directory named after that assembly.
             assembly=p.parent.name
-        for kind,name in CLASS_DECL.findall(s):
-            type_index[name].append({"name":name,"namespace":namespace,"assembly":assembly,"source":p.as_posix()})
+        for kind,name,generic_args in CLASS_DECL.findall(s):
+            if "<" in name or ">" in name:
+                continue
+            metadata_name=name
+            if generic_args is not None:
+                arity=len([x for x in generic_args.split(",") if x.strip()])
+                metadata_name=f"{name}`{arity}"
+            file_id=unity_dll_script_file_id(namespace,metadata_name)
+            candidate={"name":name,"metadata_name":metadata_name,"namespace":namespace,
+                       "assembly":assembly,"source":p.as_posix(),"unity_file_id":file_id}
+            type_index[name].append(candidate)
+            fileid_index[(assembly,file_id)].append(candidate)
 
     types_by_assembly=defaultdict(list)
     for name, candidates in type_index.items():
@@ -88,9 +157,11 @@ def main():
             asset_stem=Path(script_path).stem if script_path else ""
             is_managed_assembly=bool(script_path and Path(script_path).suffix.lower()==".dll")
             assembly_candidates=types_by_assembly.get(asset_stem,[]) if is_managed_assembly else []
-            exact_candidates=type_index.get(asset_stem,[]) if not is_managed_assembly else []
-            if is_managed_assembly and assembly_candidates:
-                status="assembly_resolved_type_candidates_need_monoscript_identity"
+            exact_candidates=fileid_index.get((asset_stem,int(script_file_id)),[]) if is_managed_assembly else type_index.get(asset_stem,[])
+            if is_managed_assembly and exact_candidates:
+                status="dll_fileid_exact_type_match"
+            elif is_managed_assembly and assembly_candidates:
+                status="assembly_resolved_fileid_no_type_match"
             elif is_managed_assembly:
                 status="assembly_resolved_no_recovered_type_index"
             elif script_path and exact_candidates:
@@ -113,7 +184,7 @@ def main():
                  "candidate_type_names":";".join(sorted({x["name"] for x in candidates})[:40]),
                  "candidate_namespaces":";".join(sorted({x["namespace"] for x in candidates})[:40]),
                  "candidate_assemblies":";".join(sorted({x["assembly"] for x in candidates})),
-                 "candidate_source_files":";".join(sorted({x["source"] for x in candidates})[:12])})
+                 "candidate_source_files":";".join(sorted({x["source"] for x in candidates})[:12]),\n                 "candidate_unity_file_ids":";".join(str(x["unity_file_id"]) for x in candidates[:40])})
     def write_csv(path,rows):
         if not rows: path.write_text("",encoding="utf-8"); return
         with path.open("w",newline="",encoding="utf-8") as f:
@@ -124,11 +195,11 @@ def main():
     summary={"status":"EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED",
              "unity_script_meta_guids":len(guid_to_path),"recovered_csharp_files_scanned":len(cs_files),
              "recovered_type_names":len(type_index),"serialized_monobehaviour_components":serialized,
-             "components_with_script_guid":len(records),"unique_script_guids_referenced":len(usage),
+             "components_with_script_guid":len(records),"unique_script_guids_referenced":len(usage),\n             "components_with_exact_dll_fileid_type_match":statuses.get("dll_fileid_exact_type_match",0),
              "components_by_match_status":dict(statuses),
              "assembly_references":{asm:{"component_references":count,"recovered_type_candidates":len(types_by_assembly.get(asm,[]))} for asm,count in assembly_usage.most_common()},
              "limitations":["Unity MonoBehaviour references to managed DLLs identify an assembly plus a script fileID; assembly-level type lists are candidates, not exact component-to-class matches.",
-                            "The script fileID is preserved for a later join against Unity MonoScript/type metadata; this report does not guess its meaning.",
+                            "DLL fileIDs are matched using the documented deterministic Unity MonoScript MD4 identity; unmatched IDs remain unresolved rather than being guessed.",
                             "Cpp2IL/ILSpy C# is decompiled approximation, not original source.",
                             "Unity Editor import, compilation, gameplay and Android builds are not tested."]}
     (a.out/"script-crosswalk-summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
