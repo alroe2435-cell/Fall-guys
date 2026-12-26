@@ -111,7 +111,8 @@ def main():
     game_rules.sort(key=lambda r:(r["scene"],r["internal_round_id"]))
     with (OUT/"scene-game-rules.csv").open("w",newline="",encoding="utf-8") as f:
         fields=["scene","internal_round_id","game_object","component_file_id","script_file_id","script_guid","match_status","serialized_field_names","serialized_fields_json","source_file"]
-        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(game_rules)
+        w=csv.DictWriter(f,fieldnames=fields); w.writeheader()
+        w.writerows({k:v for k,v in item.items() if k!="serialized_fields"} for item in game_rules)
 
     components_by_scene=defaultdict(lambda:{"critical_component_count":0,"priority_terms":set(),"script_types":set()})
     for r in scene_component_rows:
