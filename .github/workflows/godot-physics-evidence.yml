@@ -1,0 +1,55 @@
+name: Extract original player physics evidence for Godot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/extract_player_physics_evidence.py"
+      - "tests/test_extract_player_physics_evidence.py"
+      - ".github/workflows/godot-physics-evidence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  physics-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test evidence extractor
+        run: python3 -m unittest discover -s tests -p 'test_extract_player_physics_evidence.py' -v
+
+      - name: Download verified Unity and ISIL evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/unity input/isil report
+          gh run download 51787492231 --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-reconstructed-unity-project --dir input/unity
+          gh run download 51795376076 --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-cpp2il-isil-method-dump --dir input/isil
+          test -n "$(find input/unity -type f -print -quit)"
+          test -n "$(find input/isil -type f -print -quit)"
+
+      - name: Extract movement and physics evidence
+        run: |
+          set -euo pipefail
+          UNITY_ROOT="$(find input/unity -type d -name Assets -print -quit)"
+          test -n "$UNITY_ROOT"
+          python3 tools/extract_player_physics_evidence.py \
+            --unity-root "$UNITY_ROOT" \
+            --isil-root input/isil \
+            --output report/player-physics-evidence.json
+
+      - name: Upload source-grounded evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-player-physics-evidence
+          path: report/player-physics-evidence.json
+          if-no-files-found: error
+          retention-days: 30
