@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   android-apk:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '9f0ae9e65b37529176c96e5b1bf493401527a479' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '4ba0fa46a2c7c6d5715886d725bb6c449058a52d' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
