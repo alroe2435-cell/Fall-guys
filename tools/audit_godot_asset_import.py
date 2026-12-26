@@ -37,7 +37,7 @@ def unity_guid(meta_path: Path) -> str | None:
     if not meta_path.is_file():
         return None
     try:
-        match = re.search(r"(?m)^guid:\\s*([0-9a-fA-F]{32})\\s*$", meta_path.read_text(errors="replace"))
+        match = re.search(r"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$", meta_path.read_text(errors="replace"))
         return match.group(1).lower() if match else None
     except OSError:
         return None
@@ -99,7 +99,7 @@ def main() -> int:
     args = parser.parse_args()
     report = audit(args.assets_root)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "source_files_audited": report["source_files_audited"],
         "category_counts": report["category_counts"],
