@@ -29,6 +29,9 @@ class UnitySceneInspectionTests(unittest.TestCase):
             mesh=report["objects"][0]["mesh_references"][0]["mesh"]
             self.assertEqual(mesh["resolved_asset_path"],"Mesh/Floor.asset")
             self.assertEqual(report["unresolved_mesh_guids"],[])
+            self.assertEqual(report["objects"][0]["skinned_renderers"][0]["root_bone_transform_file_id"],4)
+            self.assertEqual(report["objects"][0]["skinned_renderers"][0]["bone_transform_file_ids"],[4])
+            self.assertEqual(report["objects"][0]["animators"][0]["apply_root_motion"],1)
 
 
 if __name__=="__main__":
