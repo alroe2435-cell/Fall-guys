@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
-import csv, io, json, subprocess, sys, tempfile, unittest
+import csv, io, json, subprocess, sys, tempfile, unittest, importlib.util
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 SCRIPT=ROOT/"tools"/"unity_script_crosswalk.py"
+spec=importlib.util.spec_from_file_location("unity_script_crosswalk",SCRIPT)
+crosswalk=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(crosswalk)
 
 class ScriptCrosswalkTest(unittest.TestCase):
+    def test_unity_dll_file_id_known_vectors(self):
+        self.assertEqual(crosswalk.unity_dll_script_file_id("", "SteamVR_Render"), -47127218)
+        self.assertEqual(crosswalk.unity_dll_script_file_id("VRTK", "VRTK_SDKManager"), 25838710)
+        self.assertEqual(crosswalk.unity_dll_script_file_id("", "officefakescript"), -1304359839)
+
     def run_tool(self, root, unity, csharp, out):
         result=subprocess.run([sys.executable,str(SCRIPT),"--unity",str(unity),
             "--csharp",str(csharp),"--out",str(out)],check=False,capture_output=True,text=True)
@@ -42,17 +50,18 @@ class ScriptCrosswalkTest(unittest.TestCase):
             (unity/"Assets"/"Sample.unity").write_text(
                 "--- !u!1 &10\nGameObject:\n  m_Component:\n  - component: {fileID: 20}\n  m_Name: HUD\n"
                 "--- !u!114 &20\nMonoBehaviour:\n  m_GameObject: {fileID: 10}\n"
-                f"  m_Script: {{fileID: 123456789, guid: {guid}, type: 3}}\n")
+                f"  m_Script: {{fileID: {crosswalk.unity_dll_script_file_id('FGClient', 'ClientGameManager')}, guid: {guid}, type: 3}}\n")
             (csharp/"MT.FGClient.csproj").write_text(
                 "<Project><PropertyGroup><AssemblyName>MT.FGClient</AssemblyName></PropertyGroup></Project>")
             (src/"ClientGameManager.cs").write_text("namespace FGClient;\npublic class ClientGameManager { }\n")
             self.run_tool(root,unity,root/"RecoveredCSharp",out)
             summary=json.loads((out/"script-crosswalk-summary.json").read_text())
             rows=list(csv.DictReader((out/"unity-monobehaviour-script-crosswalk.csv").open()))
-            self.assertEqual(rows[0]["script_file_id"],"123456789")
+            self.assertEqual(int(rows[0]["script_file_id"]),crosswalk.unity_dll_script_file_id("FGClient","ClientGameManager"))
             self.assertEqual(rows[0]["assembly_name"],"MT.FGClient")
-            self.assertEqual(rows[0]["match_status"],"assembly_resolved_type_candidates_need_monoscript_identity")
+            self.assertEqual(rows[0]["match_status"],"dll_fileid_exact_type_match")
             self.assertEqual(rows[0]["recovered_type_candidates"],"1")
+            self.assertEqual(rows[0]["candidate_type_names"],"ClientGameManager")
             self.assertEqual(summary["assembly_references"]["MT.FGClient"]["recovered_type_candidates"],1)
 
 if __name__=="__main__": unittest.main()
