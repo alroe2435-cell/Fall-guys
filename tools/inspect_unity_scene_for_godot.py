@@ -86,6 +86,8 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
         transform_id=transform_ref["file_id"] if transform_ref else None
         parent=(transform.get("m_Father") or {}).get("fileID",0)
         mesh_refs=[]
+        skinned_renderers=[]
+        animators=[]
         colliders=[]
         rigidbodies=[]
         renderers=[]
@@ -95,6 +97,26 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
                 mesh_ref=ref_info(payload.get("m_Mesh"),guid_index)
                 if mesh_ref:
                     mesh_refs.append({"component_type":comp["type"],"mesh":mesh_ref})
+                if comp["class_id"]==137:
+                    skinned_renderers.append({
+                        "mesh":mesh_ref,
+                        "root_bone_transform_file_id":(payload.get("m_RootBone") or {}).get("fileID"),
+                        "bone_transform_file_ids":[(x or {}).get("fileID") for x in (payload.get("m_Bones") or [])],
+                        "quality":payload.get("m_Quality"),
+                        "update_when_offscreen":payload.get("m_UpdateWhenOffscreen"),
+                        "skinned_motion_vectors":payload.get("m_SkinnedMotionVectors"),
+                        "local_aabb":payload.get("m_LocalAABB"),
+                        "blend_shape_weights":payload.get("m_BlendShapeWeights"),
+                    })
+            elif comp["class_id"]==95:
+                animators.append({
+                    "avatar":ref_info(payload.get("m_Avatar"),guid_index),
+                    "controller":ref_info(payload.get("m_Controller"),guid_index),
+                    "apply_root_motion":payload.get("m_ApplyRootMotion"),
+                    "enabled":payload.get("m_Enabled"),
+                    "culling_mode":payload.get("m_CullingMode"),
+                    "update_mode":payload.get("m_UpdateMode"),
+                })
             elif comp["class_id"] in (23,25):
                 renderers.append({
                     "type":comp["type"],
@@ -130,6 +152,8 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             "rotation":transform.get("m_LocalRotation"),
             "scale":transform.get("m_LocalScale"),
             "mesh_references":mesh_refs,
+            "skinned_renderers":skinned_renderers,
+            "animators":animators,
             "renderers":renderers,
             "colliders":colliders,
             "rigidbodies":rigidbodies,
