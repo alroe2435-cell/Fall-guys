@@ -63,14 +63,15 @@ jobs:
           cat > report/script-crosswalk/README.md <<'EOF'
           # Unity script GUID to recovered type crosswalk
 
-          This report joins MonoBehaviour script GUID references in exported Unity scenes/prefabs to AssetRipper script paths and candidate recovered C# types.
+          This report joins serialized MonoBehaviour references to recovered type metadata. Managed-DLL MonoScript identities are resolved with Unity's deterministic fileID hash: signed int32 little-endian from the first four bytes of MD4 over the MonoScript prefix plus UTF-8 namespace and metadata type name. Generic metadata names retain their backtick arity.
 
-          It is an evidence index, not a verified source reconstruction. Decompiled C# remains approximate. Do not edit a script based only on a class-name match; inspect the serialized component, matching type, method-level IL/ISIL, and runtime behavior.
+          Algorithm reference and worked vectors: https://github.com/SmittyWerbenJJ/unity-decomp-tools/blob/main/Remapping.md. The implementation is independently tested against the documented known vectors. Exact fileID matches identify serialized type identity; they do not validate decompiled method bodies or runtime behavior. Decompiled C# remains approximate.
 
           ## Outputs
-          - unity-monobehaviour-script-crosswalk.csv: one row per serialized MonoBehaviour reference.
+          - unity-monobehaviour-script-crosswalk.csv: one row per serialized MonoBehaviour reference, including exact type matches and unresolved references.
           - script-guid-usage.csv: script GUID frequency and asset path.
-          - script-crosswalk-summary.json: counts and limitations.
+          - assembly-type-inventory.csv: recovered types and their computed Unity fileIDs by assembly.
+          - script-crosswalk-summary.json: exact-match totals, unresolved references, and limitations.
 
           ## Next gate
           Prioritize rows tied to player controller, motor, physics, round objective, obstacles, menu/HUD and lobby prefabs. For each critical script, compare serialized fields, recovered method signatures and IL/ISIL before implementing a buildable replacement.
