@@ -26,6 +26,10 @@ on:
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
 
+concurrency:
+  group: godot-asset-conversion-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   actions: read
