@@ -93,6 +93,15 @@ func _create_object_node(object_id: int) -> Node3D:
 	var parent_object_id := int(_transform_to_object.get(parent_transform_id, 0))
 	var rigidbodies: Array = object_data.get("rigidbodies", [])
 	var colliders: Array = object_data.get("colliders", [])
+	var has_solid_collider := false
+	var has_trigger_collider := false
+	for collider_data in colliders:
+		if not bool(collider_data.get("enabled", 1)):
+			continue
+		if bool(collider_data.get("is_trigger", 0)):
+			has_trigger_collider = true
+		else:
+			has_solid_collider = true
 	var is_rigidbody := not rigidbodies.is_empty()
 	var parent_node: Node = self
 	if not is_rigidbody and parent_object_id != 0 and parent_object_id != object_id and _objects_by_id.has(parent_object_id):
@@ -101,8 +110,10 @@ func _create_object_node(object_id: int) -> Node3D:
 	var node: Node3D
 	if is_rigidbody:
 		node = RigidBody3D.new()
-	elif not colliders.is_empty():
+	elif has_solid_collider:
 		node = StaticBody3D.new()
+	elif has_trigger_collider:
+		node = Area3D.new()
 	else:
 		node = Node3D.new()
 
@@ -217,6 +228,8 @@ func _resolve_mesh(mesh_info: Dictionary) -> Mesh:
 
 func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 	for collider_data in object_data.get("colliders", []):
+		if not bool(collider_data.get("enabled", 1)):
+			continue
 		var shape := _make_collider_shape(collider_data, node is RigidBody3D)
 		if shape == null:
 			continue
@@ -225,9 +238,13 @@ func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 		shape_node.shape = shape
 		shape_node.position = _vector3_from_unity(collider_data.get("center", {}), true)
 		if bool(collider_data.get("is_trigger", 0)):
-			var area := Area3D.new()
-			area.name = "OriginalTrigger_" + str(_stats["colliders"])
-			node.add_child(area)
+			var area: Area3D
+			if node is Area3D:
+				area = node as Area3D
+			else:
+				area = Area3D.new()
+				area.name = "OriginalTrigger_" + str(_stats["colliders"])
+				node.add_child(area)
 			area.add_child(shape_node)
 		else:
 			node.add_child(shape_node)
