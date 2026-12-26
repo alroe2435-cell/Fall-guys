@@ -267,7 +267,27 @@ def main() -> int:
             else:
                 skipped += 1
         except Exception as exc:
-            errors.append({"source_path":path.relative_to(args.assets_root).as_posix(),"error":f"{type(exc).__name__}: {exc}"[:500]})
+            diagnostic = {}
+            if "mesh" in locals() and isinstance(mesh, dict):
+                vertex_data = mesh.get("m_VertexData") or {}
+                stream_data = mesh.get("m_StreamData") or vertex_data.get("m_StreamData") or {}
+                raw_vertex_data = vertex_data.get("_typelessdata") or ""
+                raw_index_data = mesh.get("m_IndexBuffer") or ""
+                diagnostic = {
+                    "vertex_count": vertex_data.get("m_VertexCount"),
+                    "vertex_data_size": vertex_data.get("m_DataSize"),
+                    "vertex_typelessdata_hex_chars": len(str(raw_vertex_data)),
+                    "index_buffer_hex_chars": len(str(raw_index_data)),
+                    "index_format": mesh.get("m_IndexFormat"),
+                    "channels": vertex_data.get("m_Channels"),
+                    "streams": vertex_data.get("m_Streams"),
+                    "stream_data": stream_data,
+                }
+            errors.append({
+                "source_path":path.relative_to(args.assets_root).as_posix(),
+                "error":f"{type(exc).__name__}: {exc}"[:500],
+                "diagnostic":diagnostic,
+            })
     report = {
         "schema":"fall-guys-unity-yaml-mesh-export/v1",
         "status":"GEOMETRY_EXPORTED_WITH_RIG_LIMITATIONS" if exported else "NO_GEOMETRY_EXPORTED",
