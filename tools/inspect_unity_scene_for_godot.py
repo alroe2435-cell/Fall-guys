@@ -69,6 +69,7 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
             game_objects[doc["file_id"]]=payload
         elif doc["class_id"] in (4,224):
             transforms[doc["file_id"]]=payload
+            components[doc["file_id"]]=doc
         else:
             components[doc["file_id"]]=doc
 
