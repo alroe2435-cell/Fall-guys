@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Extract a Unity YAML scene graph and external asset references for Godot."""
+from __future__ import annotations
+import argparse
+import json
+import re
+from collections import Counter
+from pathlib import Path
+import yaml
+
+
+def parse_documents(path: Path):
+    text=path.read_text(encoding="utf-8",errors="replace")
+    matches=list(re.finditer(r"^--- !u!(\d+) &(-?\d+)\s*$",text,re.MULTILINE))
+    docs=[]
+    for index,match in enumerate(matches):
+        end=matches[index+1].start() if index+1<len(matches) else len(text)
+        body=text[match.end():end]
+        try:
+            parsed=yaml.safe_load(body)
+        except yaml.YAMLError:
+            continue
+        if isinstance(parsed,dict) and parsed:
+            type_name, payload=next(iter(parsed.items()))
+            if isinstance(payload,dict):
+                docs.append({
+                    "class_id":int(match.group(1)),
+                    "file_id":int(match.group(2)),
+                    "type":type_name,
+                    "data":payload,
+                })
+    return docs
+
+
+def build_guid_index(assets_root: Path):
+    result={}
+    for meta in assets_root.rglob("*.meta"):
+        try:
+            text=meta.read_text(encoding="utf-8",errors="replace")
+        except OSError:
+            continue
+        match=re.search(r"^guid:\s*([0-9a-fA-F]{32})\s*$",text,re.MULTILINE)
+        if match:
+            source=Path(str(meta)[:-5])
+            result[match.group(1).lower()]=source.relative_to(assets_root).as_posix()
+    return result
+
+
+def ref_info(value, guid_index):
+    if not isinstance(value,dict):
+        return None
+    guid=value.get("guid")
+    result={"file_id":value.get("fileID")}
+    if guid:
+        result["guid"]=str(guid).lower()
+        result["resolved_asset_path"]=guid_index.get(str(guid).lower())
+    return result
+
+
+def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
+    docs=parse_documents(scene_path)
+    by_id={doc["file_id"]:doc for doc in docs}
+    game_objects={}
+    transforms={}
+    components={}
+    for doc in docs:
+        payload=doc["data"]
+        if doc["class_id"]==1:
+            game_objects[doc["file_id"]]=payload
+        elif doc["class_id"] in (4,224):
+            transforms[doc["file_id"]]=payload
+        else:
+            components[doc["file_id"]]=doc
+
+    guid_index=build_guid_index(assets_root)
+    objects=[]
+    for go_id,go in game_objects.items():
+        comp_refs=[]
+        for item in go.get("m_Component") or []:
+            ref=(item or {}).get("component") or {}
+            cid=ref.get("fileID")
+            if cid in components:
+                comp_refs.append(components[cid])
+        transform_ref=next((c for c in comp_refs if c["class_id"] in (4,224)),None)
+        transform=transform_ref["data"] if transform_ref else {}
+        transform_id=transform_ref["file_id"] if transform_ref else None
+        parent=(transform.get("m_Father") or {}).get("fileID",0)
+        mesh_refs=[]
+        colliders=[]
+        rigidbodies=[]
+        renderers=[]
+        for comp in comp_refs:
+            payload=comp["data"]
+            if comp["class_id"] in (33,137):
+                mesh_ref=ref_info(payload.get("m_Mesh"),guid_index)
+                if mesh_ref:
+                    mesh_refs.append({"component_type":comp["type"],"mesh":mesh_ref})
+            elif comp["class_id"] in (23,25):
+                renderers.append({
+                    "type":comp["type"],
+                    "materials":[ref_info(x,guid_index) for x in (payload.get("m_Materials") or [])],
+                })
+            elif comp["class_id"] in (65,135,136):
+                colliders.append({
+                    "type":comp["type"],
+                    "enabled":payload.get("m_Enabled",1),
+                    "is_trigger":payload.get("m_IsTrigger",0),
+                    "center":payload.get("m_Center"),
+                    "size":payload.get("m_Size"),
+                    "radius":payload.get("m_Radius"),
+                    "height":payload.get("m_Height"),
+                    "direction":payload.get("m_Direction"),
+                })
+            elif comp["class_id"]==54:
+                rigidbodies.append({
+                    "mass":payload.get("m_Mass"),
+                    "drag":payload.get("m_Drag"),
+                    "angular_drag":payload.get("m_AngularDrag"),
+                    "use_gravity":payload.get("m_UseGravity"),
+                    "is_kinematic":payload.get("m_IsKinematic"),
+                    "constraints":payload.get("m_Constraints"),
+                })
+        objects.append({
+            "file_id":go_id,
+            "name":go.get("m_Name",""),
+            "active":go.get("m_IsActive",1),
+            "transform_file_id":transform_id,
+            "parent_transform_file_id":parent,
+            "position":transform.get("m_LocalPosition"),
+            "rotation":transform.get("m_LocalRotation"),
+            "scale":transform.get("m_LocalScale"),
+            "mesh_references":mesh_refs,
+            "renderers":renderers,
+            "colliders":colliders,
+            "rigidbodies":rigidbodies,
+            "component_types":[c["type"] for c in comp_refs],
+        })
+    counts=Counter(doc["type"] for doc in docs)
+    return {
+        "schema":"unity-yaml-scene-graph/v1",
+        "source_scene":scene_path.relative_to(assets_root).as_posix(),
+        "document_count":len(docs),
+        "class_counts":dict(counts),
+        "game_object_count":len(game_objects),
+        "transform_count":len(transforms),
+        "component_count":len(components),
+        "objects":objects,
+        "unresolved_mesh_guids":[
+            m["mesh"]["guid"]
+            for obj in objects for m in obj["mesh_references"]
+            if m["mesh"].get("guid") and not m["mesh"].get("resolved_asset_path")
+        ],
+        "prefab_instance_count":counts.get("PrefabInstance",0),
+        "limitations":[
+            "This is a structural extraction, not a complete Unity-to-Godot scene conversion.",
+            "Prefab inheritance/overrides, materials, shaders, animation, lights and scripts need semantic handling.",
+            "Unity local transforms and handedness require coordinate conversion and visual validation.",
+        ],
+    }
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--assets-root",type=Path,required=True)
+    parser.add_argument("--scene-name",default="FallGuy_SeeSaw_100.unity")
+    parser.add_argument("--output",type=Path,required=True)
+    args=parser.parse_args()
+    matches=list(args.assets_root.rglob(args.scene_name))
+    if not matches:
+        raise SystemExit(f"Scene not found: {args.scene_name}")
+    scene=matches[0]
+    report=inspect_scene(scene,args.assets_root)
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    args.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps({
+        "source_scene":report["source_scene"],
+        "game_objects":report["game_object_count"],
+        "transforms":report["transform_count"],
+        "mesh_refs":sum(len(o["mesh_references"]) for o in report["objects"]),
+        "colliders":sum(len(o["colliders"]) for o in report["objects"]),
+        "unresolved_mesh_guids":len(report["unresolved_mesh_guids"]),
+    },indent=2))
+
+
+if __name__=="__main__":
+    main()
