@@ -20,6 +20,9 @@ static func can_perform_grab(is_performing_grab: bool, cooldown_timer: float) ->
 static func get_grab_cooldown() -> float:
 	return DATA.GRAB_COOLDOWN
 
+static func dive_force_ready(time_active: float) -> bool:
+	return time_active >= DATA.DIVE_APPLY_FORCE_AFTER_TIME
+
 static func get_target_velocity(direction: Vector3, speed: float, surface_normal: Vector3 = Vector3.UP, grounded: bool = true, current_vertical_velocity: float = 0.0, maintain_vertical_velocity: bool = true) -> Vector3:
 	var planar_direction := direction
 	if grounded and surface_normal.length_squared() > EPSILON:
