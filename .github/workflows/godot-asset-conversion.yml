@@ -11,6 +11,8 @@ on:
       - "tests/test_unity_yaml_mesh_export.py"
       - "tools/inspect_unity_scene_for_godot.py"
       - "tests/test_unity_scene_inspection.py"
+      - "tools/inspect_unity_animation_assets.py"
+      - "tests/test_unity_animation_inspection.py"
       - "godot/game/scripts/unity_scene_runtime_builder.gd"
       - "godot/tests/test_seesaw_scene_builder_real.gd"
       - "tests/test_unity_asset_export.py"
@@ -40,6 +42,9 @@ jobs:
 
       - name: Test Unity scene graph extraction
         run: python3 -m unittest discover -s tests -p 'test_unity_scene_inspection.py' -v
+
+      - name: Test Unity Animator and animation clip extraction
+        run: python3 -m unittest discover -s tests -p 'test_unity_animation_inspection.py' -v
 
       - name: Download verified AssetRipper project
         env:
@@ -88,6 +93,9 @@ jobs:
             --assets-root "$ASSETS_ROOT" \
             --scene-name "FallGuy.prefab" \
             --output report/godot-import/fallguy-prefab-rig-graph.json
+          python3 tools/inspect_unity_animation_assets.py \
+            --assets-root "$ASSETS_ROOT" \
+            --output report/godot-import/fallguy-animation-controller.json
 
       - name: Inject original stage data and meshes into Godot project
         run: |
