@@ -116,7 +116,7 @@ def main():
             if "<" in name or ">" in name:
                 continue
             metadata_name=name
-            if generic_args is not None:
+            if generic_args:
                 arity=len([x for x in generic_args.split(",") if x.strip()])
                 metadata_name=f"{name}`{arity}"
             file_id=unity_dll_script_file_id(namespace,metadata_name)
@@ -192,7 +192,7 @@ def main():
             w=csv.DictWriter(f,fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     write_csv(a.out/"unity-monobehaviour-script-crosswalk.csv",records)
     write_csv(a.out/"script-guid-usage.csv",[{"script_guid":g,"asset_path":guid_to_path.get(g,""),"serialized_component_references":n} for g,n in usage.most_common()])
-    write_csv(a.out/"assembly-type-inventory.csv",[{"assembly":asm,"recovered_type_count":len(ts),"type_names":";".join(sorted({x["name"] for x in ts}))} for asm,ts in sorted(types_by_assembly.items())])
+    write_csv(a.out/"assembly-type-inventory.csv",[{"assembly":asm,"recovered_type_count":len(ts),"type_names":";".join(sorted({x["name"] for x in ts})),"unity_file_ids":";".join(str(x["unity_file_id"]) for x in ts)} for asm,ts in sorted(types_by_assembly.items())])
     summary={"status":"EVIDENCE_CROSSWALK_COMPLETE_NOT_UNITY_VALIDATED",
              "unity_script_meta_guids":len(guid_to_path),"recovered_csharp_files_scanned":len(cs_files),
              "recovered_type_names":len(type_index),"serialized_monobehaviour_components":serialized,
