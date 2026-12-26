@@ -1,0 +1,44 @@
+name: Inspect AssetRipper Unity YAML mesh layouts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/inspect_unity_yaml_meshes.py"
+      - "tests/test_unity_yaml_mesh_inspection.py"
+      - ".github/workflows/godot-yaml-mesh-inspection.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test YAML mesh inspection
+        run: python3 -m unittest discover -s tests -p 'test_unity_yaml_mesh_inspection.py' -v
+      - name: Download AssetRipper Unity project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/unity report
+          gh run download 51787492231 --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-reconstructed-unity-project --dir input/unity
+      - name: Inspect serialized mesh YAML
+        run: |
+          set -euo pipefail
+          ROOT="$(find input/unity -type d -name Assets -print -quit)"
+          test -n "$ROOT"
+          python3 tools/inspect_unity_yaml_meshes.py --assets-root "$ROOT" --output report/mesh-yaml-inspection.json
+      - name: Upload mesh YAML layout report
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-unity-yaml-mesh-inspection
+          path: report/mesh-yaml-inspection.json
+          if-no-files-found: error
+          retention-days: 30
