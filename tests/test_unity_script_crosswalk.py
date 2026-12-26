@@ -6,8 +6,11 @@ SCRIPT=ROOT/"tools"/"unity_script_crosswalk.py"
 
 class ScriptCrosswalkTest(unittest.TestCase):
     def run_tool(self, root, unity, csharp, out):
-        return subprocess.run([sys.executable,str(SCRIPT),"--unity",str(unity),
-            "--csharp",str(csharp),"--out",str(out)],check=True,capture_output=True,text=True)
+        result=subprocess.run([sys.executable,str(SCRIPT),"--unity",str(unity),
+            "--csharp",str(csharp),"--out",str(out)],check=False,capture_output=True,text=True)
+        if result.returncode:
+            raise AssertionError("crosswalk stderr:\\n"+result.stderr+"\\nstdout:\\n"+result.stdout)
+        return result
 
     def test_source_script_name_match(self):
         with tempfile.TemporaryDirectory() as tmp:
