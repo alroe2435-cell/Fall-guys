@@ -1,0 +1,53 @@
+name: Audit original assets for temporary Godot import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/audit_godot_asset_import.py"
+      - "tests/test_godot_asset_import.py"
+      - ".github/workflows/godot-asset-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  asset-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test asset audit
+        run: python3 -m unittest discover -s tests -p 'test_godot_asset_import.py' -v
+
+      - name: Download the verified AssetRipper project artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: "51787492231"
+          ARTIFACT_NAME: "fall-guys-reconstructed-unity-project"
+        run: |
+          set -euo pipefail
+          mkdir -p input/unity-project report
+          gh run download "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name "$ARTIFACT_NAME" --dir input/unity-project
+          test -n "$(find input/unity-project -type f -print -quit)"
+
+      - name: Locate exported Assets folder and audit conversion candidates
+        run: |
+          set -euo pipefail
+          ASSETS_ROOT="$(find input/unity-project -type d -name Assets -print -quit)"
+          test -n "$ASSETS_ROOT"
+          python3 tools/audit_godot_asset_import.py \
+            --assets-root "$ASSETS_ROOT" \
+            --output report/godot-asset-import-audit.json
+
+      - name: Upload conversion audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-godot-asset-import-audit
+          path: report/godot-asset-import-audit.json
+          if-no-files-found: error
+          retention-days: 30
