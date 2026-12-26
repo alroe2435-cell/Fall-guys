@@ -56,6 +56,8 @@ jobs:
           test -s report/unified-reconstruction/UNIFIED-RECONSTRUCTION-REPORT.md
           test -s report/unified-reconstruction/critical-component-candidates.csv
           test -s report/unified-reconstruction/recovered-source-audit.csv
+          test -s report/unified-reconstruction/scene-game-rules.csv
+          test -s report/unified-reconstruction/scene-critical-components.csv
           test -s report/unified-reconstruction/unified-reconstruction-summary.json
 
       - name: Upload one unified reconstruction evidence bundle
