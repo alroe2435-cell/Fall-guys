@@ -29,11 +29,11 @@ func _initialize() -> void:
 		_assert(absf(body.global_position.x - DATA.SEESAW_SPAWN_POSITION.x) < 0.5, "original center spawn X applied")
 		_assert(absf(body.global_position.z - DATA.SEESAW_SPAWN_POSITION.z) < 0.5, "original center spawn Z applied")
 		for frame in range(30):
-			await physics_frame
+			await process_frame
 		_assert(body.global_position.y > -3.0, "player remains in the reconstructed stage physics world")
 		Input.action_press("move_forward")
 		for frame in range(30):
-			await physics_frame
+			await process_frame
 		Input.action_release("move_forward")
 		_assert(body.global_position.z < DATA.SEESAW_SPAWN_POSITION.z - 0.2 or body.linear_velocity.z < -0.2, "original player motor moves forward")
 	if failures == 0:
