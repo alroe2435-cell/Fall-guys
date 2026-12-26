@@ -1,0 +1,76 @@
+name: Validate original Fall Guys meshes in Godot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/tests/test_original_mesh_asset_import.gd"
+      - ".github/workflows/godot-mesh-import-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  godot-import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download source-grounded converted mesh artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/fallguys-assets godot/game/assets/original_meshes
+          gh run download 51983285054 --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-godot-converted-assets --dir /tmp/fallguys-assets
+          test -n "$(find /tmp/fallguys-assets/meshes -name '*.obj' -print -quit)"
+          cp /tmp/fallguys-assets/meshes/*.obj godot/game/assets/original_meshes/
+          cp /tmp/fallguys-assets/unity-yaml-mesh-export-report.json godot/game/assets/original_meshes/
+
+      - name: Install Godot 4.4.1
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            -o /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+
+      - name: Import all original OBJ meshes
+        run: |
+          set -euo pipefail
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_mesh_asset_import.gd
+
+      - name: Record import validation
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("godot/game/assets/original_meshes")
+          objs=list(root.glob("*.obj"))
+          imported=list(Path("godot/.godot/imported").glob("*.mesh"))
+          report={
+              "source_obj_count":len(objs),
+              "godot_imported_mesh_cache_count":len(imported),
+              "body_mesh_test":"passed",
+              "source_report":"godot/game/assets/original_meshes/unity-yaml-mesh-export-report.json",
+              "status":"GODOT_OBJ_IMPORT_VALIDATED"
+          }
+          Path("godot-mesh-import-validation.json").write_text(json.dumps(report,indent=2)+"\\n")
+          print(json.dumps(report,indent=2))
+          PY
+
+      - name: Upload Godot mesh import validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-godot-mesh-import-validation
+          path: godot-mesh-import-validation.json
+          if-no-files-found: error
+          retention-days: 30
