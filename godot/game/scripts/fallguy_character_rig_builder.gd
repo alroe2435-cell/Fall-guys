@@ -270,13 +270,19 @@ func _add_configurable_joints(objects: Array) -> void:
 			var z_axis := x_axis.cross(y_axis).normalized()
 			y_axis = z_axis.cross(x_axis).normalized()
 			joint.global_transform = Transform3D(Basis(x_axis, y_axis, z_axis), body_a.to_global(anchor))
-			_apply_linear_joint_axis(joint, "x", int(joint_data.get("x_motion", 0)), float((joint_data.get("linear_limit") or {}).get("limit", 0.0)))
-			_apply_linear_joint_axis(joint, "y", int(joint_data.get("y_motion", 0)), float((joint_data.get("linear_limit") or {}).get("limit", 0.0)))
-			_apply_linear_joint_axis(joint, "z", int(joint_data.get("z_motion", 0)), float((joint_data.get("linear_limit") or {}).get("limit", 0.0)))
-			var low_x := float((joint_data.get("low_angular_x_limit") or {}).get("limit", 0.0))
-			var high_x := float((joint_data.get("high_angular_x_limit") or {}).get("limit", 0.0))
-			var limit_y := absf(float((joint_data.get("angular_y_limit") or {}).get("limit", 0.0)))
-			var limit_z := absf(float((joint_data.get("angular_z_limit") or {}).get("limit", 0.0)))
+			var linear_limit: Dictionary = _as_dictionary(joint_data.get("linear_limit", {}))
+			var linear_limit_value := float(linear_limit.get("limit", 0.0))
+			_apply_linear_joint_axis(joint, "x", int(joint_data.get("x_motion", 0)), linear_limit_value)
+			_apply_linear_joint_axis(joint, "y", int(joint_data.get("y_motion", 0)), linear_limit_value)
+			_apply_linear_joint_axis(joint, "z", int(joint_data.get("z_motion", 0)), linear_limit_value)
+			var low_x_data := _as_dictionary(joint_data.get("low_angular_x_limit", {}))
+			var high_x_data := _as_dictionary(joint_data.get("high_angular_x_limit", {}))
+			var y_limit_data := _as_dictionary(joint_data.get("angular_y_limit", {}))
+			var z_limit_data := _as_dictionary(joint_data.get("angular_z_limit", {}))
+			var low_x := float(low_x_data.get("limit", 0.0))
+			var high_x := float(high_x_data.get("limit", 0.0))
+			var limit_y := absf(float(y_limit_data.get("limit", 0.0)))
+			var limit_z := absf(float(z_limit_data.get("limit", 0.0)))
 			_apply_angular_joint_axis(joint, "x", int(joint_data.get("angular_x_motion", 0)), low_x, high_x)
 			_apply_angular_joint_axis(joint, "y", int(joint_data.get("angular_y_motion", 0)), -limit_y, limit_y)
 			_apply_angular_joint_axis(joint, "z", int(joint_data.get("angular_z_motion", 0)), -limit_z, limit_z)
@@ -420,6 +426,9 @@ func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 		collision.position = _vector3_from_unity(collider_data.get("center", {}), true)
 		node.add_child(collision)
 		_stats["colliders"] += 1
+
+static func _as_dictionary(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
 
 static func _vector3_from_unity(value: Variant, flip_z: bool) -> Vector3:
 	if not (value is Dictionary):
