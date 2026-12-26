@@ -39,7 +39,7 @@ def load_mesh_yaml(path: Path) -> dict | None:
     text = re.sub(r"^--- !u!43 &\d+", "---", text, flags=re.MULTILINE)
     # Unity writes raw index bytes as an unquoted hexadecimal scalar. PyYAML
     # interprets all-digit buffers as decimal integers, so preserve them as text.
-    text = re.sub(r"^(\s*m_IndexBuffer:\s*)([0-9a-fA-F]+)\s*$", r'\1"\2"', text, flags=re.MULTILINE)
+    text = re.sub(r"^([ \\t]*m_IndexBuffer:[ \\t]*)([0-9a-fA-F]+)[ \\t]*$", r'\1"\2"', text, flags=re.MULTILINE)
     doc = yaml.safe_load(text)
     if not isinstance(doc, dict) or not isinstance(doc.get("Mesh"), dict):
         return None
