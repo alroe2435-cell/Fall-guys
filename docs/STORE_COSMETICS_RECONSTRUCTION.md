@@ -27,6 +27,12 @@ The evidence supports **server/content-controlled expiry and refresh**, not an i
 4. Establish an authorized compatible CMS/store/time/purchase backend. The supplied Windows client archive does not contain the authoritative live service or its server-side inventory. Without it, real changing stock, account inventory and purchases cannot be truthfully represented as live.
 5. Validate the original countdown, store refresh, purchases, ownership state, cosmetics and loadout in a compiled Unity client.
 
+## Latest evidence run
+
+- GitHub Actions run [#51976410404](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51976410404) completed successfully.
+- Artifact [fall-guys-store-cosmetics-evidence](https://github.com/alroe2435-cell/Fall-guys/actions/runs/51976410404/artifacts/17923092516): 29 decompiled C# files, 27 matching ISIL type files, 307 native method bodies; two target types had no matching ISIL file.
+- The successful run validates the evidence extractor and report generation only. It does not validate reconstructed code, a Unity build, online store services or an APK.
+
 ## Evidence workflow
 
 Workflow: `.github/workflows/store-cosmetics-evidence.yml`
