@@ -15,6 +15,11 @@ on:
         required: true
         default: "51795376076"
         type: string
+      metadata_run_id:
+        description: "Successful original IL2CPP metadata dump workflow run"
+        required: true
+        default: "51794109469"
+        type: string
 
 permissions:
   contents: read
@@ -42,13 +47,25 @@ jobs:
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name fall-guys-cpp2il-isil-method-dump --dir input
           test -d input/isil-output/IsilDump
-      - name: Extract UNet game-message and replication evidence
+      - name: Download original IL2CPP metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          METADATA_RUN_ID: ${{ inputs.metadata_run_id || '51794109469' }}
+        run: |
+          set -euo pipefail
+          mkdir -p metadata
+          gh run download "$METADATA_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name fall-guys-il2cpp-metadata-reconstruction --dir metadata
+          test -s metadata/il2cpp-output/dump.cs
+      - name: Extract UNet message IDs, fields and method evidence
         run: |
           set -euo pipefail
           python3 tools/extract_unet_game_server_evidence.py \
             --isil-root input/isil-output/IsilDump \
+            --metadata-dump metadata/il2cpp-output/dump.cs \
             --out report/unet-game-server-evidence
           test -s report/unet-game-server-evidence/UNET-GAME-SERVER-EVIDENCE.md
+          test -s report/unet-game-server-evidence/unet-game-message-catalog.json
           test -s report/unet-game-server-evidence/unet-game-server-evidence-summary.json
       - name: Upload UNet game-server evidence
         uses: actions/upload-artifact@v4

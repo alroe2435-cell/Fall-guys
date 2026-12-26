@@ -1,12 +1,12 @@
 # Original Fall Guys Unity UNet game-server protocol
 
-**Status:** client-side UNet message and replication evidence is being extracted; no dedicated server is implemented.
+**Status:** client-side UNet message IDs, metadata fields and serialization evidence are being extracted; no dedicated server is implemented.
 
 ## Why this is a separate requirement
 
 The Catapult protobuf protocol covers the gateway/player-service layer, but the public protocol repository explicitly excludes the Unity UNet-based game servers themselves. The original client also contains a separate game-session networking stack in TheMultiplayerGuys.FGCommon.
 
-The recovered ISIL inventory identifies:
+The recovered client inventory identifies:
 - GameMessageBase: typed message base with GetMessageType, Serialize, Deserialize and reader/writer sanity checks;
 - GameMessageFactory: CreateFromMessageReader and ReadMessage dispatch plus pooled message allocation;
 - UnityNetworkMessageHandler: inbound queue processing, message dispatch and envelope cleanup;
@@ -18,6 +18,14 @@ The recovered ISIL inventory identifies:
 - MPGNetTransform and snapshot types: transform replication and interpolation;
 - NetworkAwareSerialisation: per-component serialization of rigidbodies, renderers, joints, animators, animations and game-specific network-aware components;
 - NetworkTimeManager and GameSession: synchronized simulation time and round/session state.
+
+## Evidence and exact wire identifiers
+
+The metadata dump contains the EnumGameMessageType values, and the constructor ISIL contains the numeric _gmt assignment for each concrete GameMessage class. The extractor joins these two independent evidence sources. It also extracts declared payload fields from the IL2CPP metadata and preserves the native Serialize/Deserialize bodies from ISIL.
+
+The base message reader reads the leading message-type byte and checks the value against the 33-entry enum range. The base serializer writes the message type before derived payload serialization. The factory creates the concrete pooled message and invokes its Deserialize method.
+
+Declared metadata field order is not treated as wire order. The Serialize/Deserialize method bodies must be followed to recover the exact field order and encoding.
 
 ## Required server implementation
 
