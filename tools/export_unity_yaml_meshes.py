@@ -89,15 +89,15 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
     streams = vertex_data.get("m_Streams") or []
 
     stream_strides = {}
+    stream_offsets = {}
     for stream_index, stream in enumerate(streams):
         if isinstance(stream, dict):
             stream_strides[stream_index] = int(stream.get("stride") or 0)
-    # AssetRipper sometimes omits m_Streams. In that case, infer the actual
-    # interleaved stride from m_DataSize / vertex_count instead of treating
-    # malformed channel dimensions as a stride declaration.
-    data_size = int(vertex_data.get("m_DataSize") or len(raw))
-    if vertex_count > 0 and data_size % vertex_count == 0 and stream_strides.get(0, 0) <= 0:
-        stream_strides[0] = data_size // vertex_count
+            stream_offsets[stream_index] = int(stream.get("offset") or 0)
+    # AssetRipper may omit m_Streams entirely. Each channel still identifies
+    # its own stream, byte offset and format. Infer a separate stride per stream;
+    # m_DataSize / vertex_count is NOT a valid single-stream stride when a mesh
+    # stores positions, UVs and skinning in separate streams.
     for channel in channels:
         if not isinstance(channel, dict):
             continue
@@ -108,7 +108,15 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
             continue
         end = int(channel.get("offset") or 0) + FORMAT_SIZE[fmt] * dimension
         if stream_strides.get(stream_index, 0) <= 0:
-            stream_strides[stream_index] = end
+            stream_strides[stream_index] = max(stream_strides.get(stream_index, 0), end)
+    if not streams:
+        cursor = 0
+        for stream_index in sorted(stream_strides):
+            stream_offsets[stream_index] = cursor
+            cursor += stream_strides[stream_index] * vertex_count
+    data_size = int(vertex_data.get("m_DataSize") or len(raw))
+    if data_size > 0 and not streams and sum(stream_strides.values()) * vertex_count > data_size:
+        raise ValueError("Inferred Unity vertex streams exceed m_DataSize")
 
     position_channel = channels[0] if len(channels) > 0 else None
     normal_channel = channels[1] if len(channels) > 1 else None
@@ -125,9 +133,7 @@ def export_mesh(mesh: dict, source_path: Path, assets_root: Path, output_root: P
         stride = stream_strides.get(stream_index, 0)
         if dimension <= 0 or dimension > 4 or stride <= 0 or fmt not in FORMAT_SIZE:
             return None
-        stream_offset = 0
-        if stream_index < len(streams) and isinstance(streams[stream_index], dict):
-            stream_offset = int(streams[stream_index].get("offset") or 0)
+        stream_offset = int(stream_offsets.get(stream_index, 0))
         offset = stream_offset + vertex_index * stride + int(channel.get("offset") or 0)
         component_bytes = FORMAT_SIZE[fmt] * dimension
         if offset < 0 or offset + component_bytes > len(raw):
