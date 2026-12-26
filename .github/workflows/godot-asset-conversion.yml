@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "tools/export_unity_assets_for_godot.py"
+      - "tools/inspect_unity_yaml_meshes.py"
+      - "tests/test_unity_yaml_mesh_inspection.py"
       - "tests/test_unity_asset_export.py"
       - ".github/workflows/godot-asset-conversion.yml"
   workflow_dispatch:
@@ -45,6 +47,14 @@ jobs:
           python3 tools/export_unity_assets_for_godot.py \
             --assets-root "$ASSETS_ROOT" \
             --output report/godot-import
+
+      - name: Inspect AssetRipper YAML mesh serialization
+        run: |
+          set -euo pipefail
+          ASSETS_ROOT="$(find input/unity-project -type d -name Assets -print -quit)"
+          python3 tools/inspect_unity_yaml_meshes.py \
+            --assets-root "$ASSETS_ROOT" \
+            --output report/godot-import/mesh-yaml-inspection.json
 
       - name: Upload Godot-importable source assets and provenance
         uses: actions/upload-artifact@v4
