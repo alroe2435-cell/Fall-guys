@@ -40,8 +40,8 @@ jobs:
 
       - name: Download recovered C# source evidence
         env:
-          GH_TOKEN: \${{ github.token }}
-          SOURCE_RUN_ID: \${{ inputs.csharp_run_id || '51795829595' }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.csharp_run_id || '51795829595' }}
         run: |
           set -euo pipefail
           mkdir -p input/csharp
@@ -51,8 +51,8 @@ jobs:
 
       - name: Download native disassembly and ISIL evidence
         env:
-          GH_TOKEN: \${{ github.token }}
-          SOURCE_RUN_ID: \${{ inputs.isil_run_id || '51795376076' }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.isil_run_id || '51795376076' }}
         run: |
           set -euo pipefail
           mkdir -p input/isil
