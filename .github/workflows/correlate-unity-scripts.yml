@@ -8,7 +8,7 @@ on:
       - "tools/unity_script_crosswalk.py"
       - "tests/test_unity_script_crosswalk.py"
   workflow_run:
-    workflows: ["Unified Fall Guys Season 1 reconstruction pass"]
+    workflows: ["Assemble full Fall Guys reconstruction workspace"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
