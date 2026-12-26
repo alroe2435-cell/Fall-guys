@@ -42,7 +42,7 @@ def load_mesh_yaml(path: Path) -> dict | None:
     for raw_field in ("m_IndexBuffer", "_typelessdata"):
         text = re.sub(
             rf"^([ \\t]*{raw_field}:[ \\t]*)([0-9a-fA-F]+)[ \\t]*$",
-            r'\\1"\\2"',
+            r'\1"\2"',
             text,
             flags=re.MULTILINE,
         )
