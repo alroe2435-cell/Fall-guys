@@ -22,7 +22,7 @@ KEYS = {
     "Fall Mountain":"FallMountain", "Hex-A-Gone":"Hex", "Royal Fumble":"RoyalFumble",
     "Jump Showdown":"JumpShowdown",
 }
-ALIASES = {"The Whirlygig", "Egg Scramble", "Hoopsie Daisy"}
+ALIASES = {"The Whirlygig":["Whirlygig"], "Hoarders":["BallHogs"], "Team Tail Tag":["Tailtag_Teams"], "Egg Scramble":["EggGrab"], "Hoopsie Daisy":["Hoops"]}
 
 def rows(path):
     with path.open(newline="", encoding="utf-8") as f:
@@ -35,18 +35,26 @@ def build(report_dir: Path):
     result=[]
     for index,name in enumerate(ROUNDS,1):
         key=KEYS[name]
-        assets=summary.get("round_asset_candidates",{}).get(key,{})
-        scenes=assets.get("scene_candidates",[])
-        prefabs=assets.get("prefab_candidates",[])
-        matched=[r for r in rules if r.get("internal_round_id","").lower()==key.lower()]
-        component_hits=[r for r in components if key.lower() in (r.get("priority_terms","")+";"+r.get("game_object","")).lower()]
-        if matched: status="serialized_game_rules_exact_internal_id"
+        search_keys=[key]+ALIASES.get(name,[])
+        matched=[r for r in rules if r.get("internal_round_id","").lower() in {x.lower() for x in search_keys}]
+        scene_set=set(); prefab_set=set()
+        for search_key in search_keys:
+            assets=summary.get("round_asset_candidates",{}).get(search_key,{})
+            scene_set.update(assets.get("scene_candidates",[]))
+            prefab_set.update(assets.get("prefab_candidates",[]))
+        scene_set.update(r["scene"] for r in matched)
+        scenes=sorted(scene_set); prefabs=sorted(prefab_set)
+        component_hits=[r for r in components if any(x.lower() in (r.get("priority_terms","")+";"+r.get("game_object","")).lower() for x in search_keys)]
+        used_alias=any(r.get("internal_round_id","").lower()!=key.lower() for r in matched)
+        if matched and not used_alias: status="serialized_game_rules_exact_internal_id"
+        elif matched: status="serialized_game_rules_candidate_alias"
         elif scenes: status="scene_name_candidate_only"
         elif prefabs: status="prefab_name_candidate_only"
         else: status="no_matching_asset_evidence_in_supplied_workspace"
         result.append({
             "season":1,"roster_index":index,"official_round_name":name,
-            "internal_asset_search_key":key,"mapping_status":"candidate_alias_not_proven" if name in ALIASES and (matched or scenes or prefabs) else status,
+            "internal_asset_search_key":key,"alternate_internal_keys":ALIASES.get(name,[]),
+            "mapping_status":"candidate_alias_not_proven" if used_alias or (name in ALIASES and (matched or scenes or prefabs)) else status,
             "evidence_status":status,"scene_candidates":scenes,"prefab_candidates":prefabs,
             "serialized_game_rules":[{"scene":r["scene"],"internal_round_id":r["internal_round_id"],
                 "game_object":r["game_object"],"match_status":r["match_status"],
@@ -62,7 +70,7 @@ def build(report_dir: Path):
         "evidence_source":"AssetRipper Unity scenes/prefabs, serialized GameRules, MonoScript crosswalk and recovered component inventory",
         "rules":[
             "Official round names are roster labels; internal asset keys are search aliases, not proof of identity.",
-            "Serialized GameRules are included only for exact internal identifier matches.",
+            "Serialized GameRules are included for exact internal identifiers or explicitly marked candidate aliases.",
             "Scene and prefab filename matches are candidates, not proof of gameplay equivalence.",
             "Missing evidence is explicit; no physics, timers, scoring or qualification rules are fabricated."
         ],
