@@ -57,7 +57,7 @@ def ref_info(value, guid_index):
     return result
 
 
-def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
+def inspect_scene(scene_path: Path, assets_root: Path, guid_index: dict | None = None) -> dict:
     docs=parse_documents(scene_path)
     by_id={doc["file_id"]:doc for doc in docs}
     game_objects={}
@@ -73,7 +73,8 @@ def inspect_scene(scene_path: Path, assets_root: Path) -> dict:
         else:
             components[doc["file_id"]]=doc
 
-    guid_index=build_guid_index(assets_root)
+    if guid_index is None:
+        guid_index=build_guid_index(assets_root)
     objects=[]
     for go_id,go in game_objects.items():
         comp_refs=[]
