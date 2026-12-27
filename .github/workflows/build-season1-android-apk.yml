@@ -1,9 +1,13 @@
-name: Build Fall Guys Season 1 Android APK
+name: Build Fall Guys Season 1 Godot 4.9-dev1 APK candidate
 
-# Legacy Godot export retained for reference/manual diagnostics only.
-# The active reconstruction target is Unity; this workflow must not auto-build Godot APKs.
+# Manual candidate build only. This does not certify the full Season 1 reconstruction.
 on:
   workflow_dispatch:
+    inputs:
+      asset_run_id:
+        description: "Successful Godot asset-conversion workflow run ID"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -11,7 +15,6 @@ permissions:
 
 jobs:
   android-apk:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
@@ -33,7 +36,7 @@ jobs:
       - name: Download verified original assets from successful integration run
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_RUN_ID: ${{ inputs.asset_run_id }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/fallguys-assets godot/game/data godot/game/assets/original_meshes godot/game/assets/original_textures godot/game/assets/original_audio godot/game/assets/original_fonts
@@ -82,20 +85,23 @@ jobs:
           path.write_text(text.replace(old,new,1))
           PY
 
-      - name: Install Godot 4.4.1 and Android export templates
+      - name: Install pinned Godot 4.9-dev1 and Android export templates
         run: |
           set -euo pipefail
           curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.9-dev1/Godot_v4.9-dev1_linux.x86_64.zip \
             -o /tmp/godot.zip
           curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/4.9-dev1/Godot_v4.9-dev1_export_templates.tpz \
             -o /tmp/godot-templates.tpz
-          mkdir -p /tmp/godot /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p /tmp/godot /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.9.dev1"
           unzip -q /tmp/godot.zip -d /tmp/godot
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
-          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
-          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          echo "46ed61d4329511c70ffb6650bf76b9f88ced59153422d1b5e77bc152daa5101d  /tmp/godot.zip" | sha256sum -c -
+          echo "72d21cdf28aa4f180a9f7094bfd95bf263e2b3c86401f91367b5823e467989e9  /tmp/godot-templates.tpz" | sha256sum -c -
+          chmod +x /tmp/godot/Godot_v4.9-dev1_linux.x86_64
+          /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --version
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.9.dev1/"
 
       - name: Create temporary debug signing key
         run: |
@@ -111,14 +117,14 @@ jobs:
       - name: Import original assets and validate playable project
         run: |
           set -euo pipefail
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
+          /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --editor --path godot --quit
+          /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
 
       - name: Export signed Android APK
         run: |
           set -euo pipefail
           mkdir -p godot/build
-          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot \
+          /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot \
             --export-debug "Android" "$GITHUB_WORKSPACE/godot/build/FallGuys-Season1-Legacy.apk"
           test -s godot/build/FallGuys-Season1-Legacy.apk
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging godot/build/FallGuys-Season1-Legacy.apk \
@@ -131,7 +137,7 @@ jobs:
       - name: Upload signed Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: fall-guys-season1-android-apk
+          name: fall-guys-season1-godot-4.9-dev1-candidate-apk
           path: |
             godot/build/FallGuys-Season1-Legacy.apk
             godot/build/apk-badging.txt
@@ -197,7 +203,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fall-guys-season1-emulator-logs
+          name: fall-guys-season1-godot-4.9-dev1-candidate-emulator-logs
           path: |
             emulator-logcat.txt
             emulator-screen.png
