@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Build a Godot scene-preview catalog without treating filenames as playable rounds."""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+
+ROUNDS = [
+    "Dizzy Heights", "Door Dash", "Fruit Chute", "Gate Crash", "Hit Parade",
+    "See Saw", "Slime Climb", "The Whirlygig", "Tip Toe", "Block Party",
+    "Jump Club", "Roll Out", "Perfect Match", "Tail Tag", "Team Tail Tag",
+    "Royal Fumble", "Egg Scramble", "Fall Ball", "Hoarders", "Jinxed",
+    "Rock 'N' Roll", "Hoopsie Daisy", "Jump Showdown", "Hex-A-Gone", "Fall Mountain",
+]
+
+
+def build(inventory_path: Path, graph_index_path: Path) -> dict:
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+    graph_index = json.loads(graph_index_path.read_text(encoding="utf-8"))
+    graph_by_scene = {row["scene_name"]: row for row in graph_index.get("scenes", [])}
+    confirmed = inventory.get("confirmed_round_scene_matches", {})
+    candidates = inventory.get("candidate_round_scene_matches_not_yet_verified", {})
+    rows = []
+    for index, name in enumerate(ROUNDS, 1):
+        if name in confirmed:
+            names = confirmed[name]
+            mapping = "confirmed_scene_name_match"
+        elif name in candidates:
+            names = candidates[name]
+            mapping = "candidate_scene_name_match_not_verified"
+        else:
+            names = []
+            mapping = "no_scene_name_match"
+        sources = []
+        for scene_name in names:
+            graph = graph_by_scene.get(scene_name)
+            sources.append({
+                "scene_name": scene_name,
+                "graph_path": graph.get("graph_path") if graph else None,
+                "graph_available": graph is not None,
+                "game_object_count": graph.get("game_object_count", 0) if graph else 0,
+                "component_count": graph.get("component_count", 0) if graph else 0,
+            })
+        if sources and not any(row["graph_available"] for row in sources):
+            mapping = mapping + "_graph_missing"
+        rows.append({
+            "season": 1,
+            "roster_index": index,
+            "official_round_name": name,
+            "mapping_status": mapping,
+            "source_scenes": sources,
+            "runtime_status": "structural_preview_only_not_a_playable_round",
+        })
+    return {
+        "schema": "fall-guys-season1-godot-round-catalog/v1",
+        "status": "SOURCE_SCENE_CATALOG_NOT_PLAYABLE_GAME",
+        "round_count": len(rows),
+        "source_scene_count": graph_index.get("scene_count", 0),
+        "rounds": rows,
+        "limitations": [
+            "Confirmed means only that the source scene filename matched an existing confirmed alias; it does not prove full round behavior.",
+            "Candidate mappings remain unverified and are not promoted automatically.",
+            "The Godot preview builder recreates serialized scene structure, transforms, mesh references and supported physics components only.",
+            "Round rules, scripts, triggers, animations, materials, audio and network authority require separate implementation and runtime verification.",
+        ],
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--inventory", type=Path, required=True)
+    parser.add_argument("--scene-graph-index", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    result = build(args.inventory, args.scene_graph_index)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "status": result["status"],
+        "round_count": result["round_count"],
+        "source_scene_count": result["source_scene_count"],
+        "confirmed_scene_matches": sum(x["mapping_status"] == "confirmed_scene_name_match" for x in result["rounds"]),
+        "candidate_scene_matches": sum(x["mapping_status"] == "candidate_scene_name_match_not_verified" for x in result["rounds"]),
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
