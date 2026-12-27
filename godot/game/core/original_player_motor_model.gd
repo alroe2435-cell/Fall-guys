@@ -59,6 +59,11 @@ static func get_grab_cooldown() -> float:
 static func dive_force_ready(time_active: float) -> bool:
 	return time_active >= DATA.DIVE_APPLY_FORCE_AFTER_TIME
 
+static func can_finish_dive(grounded: bool, force_applied: bool, time_active: float) -> bool:
+	# Recovered MotorFunctionDiveStateDive enters landing only when grounded
+	# and after the dive has remained active for more than 0.2 seconds.
+	return grounded and force_applied and time_active > 0.2
+
 static func get_target_velocity(direction: Vector3, speed: float, surface_normal: Vector3 = Vector3.UP, grounded: bool = true, current_vertical_velocity: float = 0.0, maintain_vertical_velocity: bool = true) -> Vector3:
 	var planar_direction := direction
 	if grounded and surface_normal.length_squared() > EPSILON:
