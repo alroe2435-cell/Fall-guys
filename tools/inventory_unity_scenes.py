@@ -12,7 +12,7 @@ import yaml
 
 
 CONFIRMED_ROUND_SCENES = {
-    "See Saw": ["FallGuy_SeeSaw_100.unity"],
+    "See Saw": ["FallGuy_SeeSaw_100"],
     "Door Dash": ["DoorDash"],
     "Tip Toe": ["TipToe"],
     "Block Party": ["BlockParty"],
@@ -95,7 +95,9 @@ def _match_scene_alias(scene_key: str, alias: str) -> bool:
 def inventory_scenes(assets_root: Path) -> dict:
     scene_paths = sorted(assets_root.rglob("*.unity"))
     scenes = [parse_scene(path) for path in scene_paths]
-    by_name = {_normalized(scene["scene_name"]): scene for scene in scenes}
+    # Match against the filename stem: the extension is metadata, not part of
+    # Unity's scene alias. This also permits numeric scene suffixes (e.g. _100).
+    by_name = {_normalized(Path(scene["scene_name"]).stem): scene for scene in scenes}
     confirmed = {}
     for round_name, aliases in CONFIRMED_ROUND_SCENES.items():
         found = []
