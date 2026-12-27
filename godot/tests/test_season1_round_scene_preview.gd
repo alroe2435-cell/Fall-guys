@@ -49,7 +49,9 @@ func _initialize() -> void:
 	var confirmed: Dictionary = preview.load_round_preview("See Saw")
 	_assert(confirmed.get("status") == "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND", "confirmed source scene builds as structural preview")
 	_assert(bool(confirmed.get("preview_only", false)), "preview is explicitly marked non-playable")
-	_assert(not confirmed.get("build_stats", {}).is_empty(), "scene builder returns structural build statistics")
+	var build_stats: Dictionary = confirmed.get("build_stats", {})
+	_assert(build_stats.get("status") == "SCENE_GRAPH_BUILT_WITH_UNIMPLEMENTED_COMPONENTS", "scene builder reports a completed source graph build")
+	_assert(int(build_stats.get("game_objects", 0)) > 0, "scene builder instantiated source GameObjects")
 
 	if failures == 0:
 		print("PASS: evidence-backed Season 1 round scene preview")
