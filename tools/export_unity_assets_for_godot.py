@@ -27,6 +27,47 @@ def digest(path: Path) -> str:
     return h.hexdigest()
 
 
+
+
+def copy_loose_asset_files(assets_root: Path, output_root: Path, records: list, counts: dict) -> None:
+    """Preserve AssetRipper's already-decoded image, font and FMOD bank files.
+
+    These files are not Unity serialized objects, so UnityPy's object iterator
+    does not see them. FMOD .bank files are retained as source data; this does
+    not make them directly playable by Godot.
+    """
+    extensions = {
+        ".png": ("textures", "TextureFile"),
+        ".jpg": ("textures", "TextureFile"),
+        ".jpeg": ("textures", "TextureFile"),
+        ".otf": ("fonts", "FontFile"),
+        ".ttf": ("fonts", "FontFile"),
+        ".bank": ("audio_banks", "AudioBank"),
+    }
+    for source in sorted(assets_root.rglob("*")):
+        if not source.is_file() or source.is_symlink():
+            continue
+        category = extensions.get(source.suffix.lower())
+        if category is None:
+            continue
+        folder, type_name = category
+        relative = source.relative_to(assets_root)
+        destination = output_root / folder / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(source.read_bytes())
+        counts[type_name] += 1
+        records.append({
+            "type": type_name,
+            "name": source.stem,
+            "source_asset": relative.as_posix(),
+            "path_id": None,
+            "output": destination.relative_to(output_root).as_posix(),
+            "bytes": destination.stat().st_size,
+            "sha256": digest(destination),
+            "integration_status": "PRESERVED_SOURCE_ONLY" if type_name == "AudioBank" else "COPIED_ASSET_FILE",
+        })
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets-root", type=Path, required=True)
@@ -44,7 +85,7 @@ def main() -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     env = UnityPy.load(str(args.assets_root))
     records = []
-    counts = {"Mesh": 0, "Texture2D": 0, "Sprite": 0, "AudioClip": 0, "Font": 0}
+    counts = {"Mesh": 0, "Texture2D": 0, "Sprite": 0, "AudioClip": 0, "Font": 0, "TextureFile": 0, "AudioBank": 0, "FontFile": 0}
     errors = []
 
     for obj in env.objects:
@@ -111,9 +152,11 @@ def main() -> int:
                 "error": f"{type(exc).__name__}: {exc}"[:500],
             })
 
+    copy_loose_asset_files(args.assets_root, args.output, records, counts)
+
     report = {
         "schema": "fall-guys-unitypy-export/v1",
-        "status": "CONVERSION_INVENTORY_ONLY",
+        "status": "LOOSE_ASSETS_COPIED_WITH_RUNTIME_LIMITATIONS",
         "source_assets_root": str(args.assets_root),
         "counts": counts,
         "exported_count": len(records),
@@ -122,7 +165,7 @@ def main() -> int:
         "errors": errors[:500],
         "limitations": [
             "OBJ mesh export does not preserve Unity skinning, bones, rig hierarchy, or animation.",
-            "Texture/audio extraction does not recreate material/shader behavior or audio event timing.",
+            "Copied PNG/JPG files preserve decoded source textures; Unity materials/shaders still require conversion. FMOD .bank files are preserved but are not directly playable by Godot and require event/sample extraction.",
             "Unity scenes, prefabs, colliders, transforms and gameplay logic require semantic conversion.",
             "Exported assets are not proof of original visual or gameplay fidelity.",
         ],
