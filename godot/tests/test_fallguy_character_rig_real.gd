@@ -25,7 +25,7 @@ func _initialize() -> void:
 	var animation_player := character.get_node_or_null("OriginalAnimationPlayer") as AnimationPlayer
 	_assert(animation_player != null, "original animation player is instantiated")
 	if animation_player != null:
-		var animation_names: Array = animation_player.get_meta("original_animation_names", [])
+		var animation_names: PackedStringArray = animation_player.get_meta("original_animation_names", PackedStringArray())
 		_assert(not animation_names.is_empty(), "original animation library contains clips")
 		if not animation_names.is_empty():
 			_assert(character.call("play_original_animation", str(animation_names[0])), "original animation clip can be played")
