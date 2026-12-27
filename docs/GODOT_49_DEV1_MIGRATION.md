@@ -39,3 +39,15 @@ The Godot track ports behavior into GDScript. It does not pretend that Unity C# 
 ## Completion criteria
 
 The integrated deliverable is not complete until the original character, animation and ragdoll, all 25 Season 1 rounds, menus/lobby/results, original rules and physics, sound/effects/lighting, persistence, online rooms/matchmaking/synchronization, and Android runtime have been integrated and tested together. Static audits, import tests, or a boot scene alone do not satisfy this bar.
+
+## Verified source-conversion checkpoint (2026-12-27)
+
+The successful Godot 4.9-dev1 asset integration run `52083559203` produced and tested these concrete results:
+
+- Original See Saw scene: 684 GameObjects, 259 mesh instances, 64 colliders, 22 rigidbodies, 22 hinge joints, 7 lights, and 0 unresolved mesh references in the converted scene graph. The runtime builder still reports 320 original MonoBehaviour components as unimplemented; those scripts are not silently simulated.
+- Original Fall Guy prefab: 132 GameObjects, 36 Skeleton3D bones, one skinned Body mesh with 2,360 weighted vertices, 7 colliders, 4 rigidbodies, 3 joints, and 0 skin-import errors. This is a real skeleton/skin import test, not yet animation parity.
+- Animation extraction: 86 AnimationClips, one AnimatorController, 73 states, 16 state machines, 135 AnimatorStateTransitions, 33 AnimatorTransitions, and 5 BlendTrees were recovered as serialized source data. These curves/state graphs are not yet converted into a tested Godot AnimationLibrary/AnimationTree.
+- The initial loose-asset exporter incorrectly reported zero Texture2D/AudioClip/Font UnityPy objects because AssetRipper's export is primarily loose files. A follow-up fix now copies existing PNG/JPG textures, OTF/TTF fonts, and FMOD `.bank` source files directly with provenance hashes. `.bank` preservation is not the same as native Godot audio playback; FMOD event/sample extraction and playback integration remain open.
+- Decompiled source bundle: run `51795829595`, artifact `fall-guys-decompiled-csharp-source`. It contains 9,425 C# files. Cpp2IL reported 49,781/49,784 recovered methods in the associated workspace. These are decompiled approximations with documented placeholder/quality issues, not original editable C# source. Port game-specific behavior selectively from C#, IL and ISIL; do not dump all third-party library code into Godot or mechanically translate placeholder bodies.
+
+These checks validate a first original stage and the base character rig only. They do not certify all 25 rounds, the complete character animation/ragdoll state machine, menus, audio playback, online multiplayer, or an installable playable APK.
