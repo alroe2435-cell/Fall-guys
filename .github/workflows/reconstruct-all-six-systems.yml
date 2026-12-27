@@ -1,0 +1,181 @@
+name: Reconstruct all six Fall Guys Season 1 systems
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/reconstruct-all-six-systems.yml"
+      - "tools/extract_all_unity_scenes_for_godot.py"
+      - "tools/inspect_unity_scene_for_godot.py"
+      - "tools/inventory_unity_scenes.py"
+      - "tools/inspect_unity_animation_assets.py"
+      - "tools/convert_unity_animation_for_godot.py"
+      - "tools/extract_core_gameplay_method_dossiers.py"
+      - "tools/extract_online_client_evidence.py"
+      - "tools/extract_unet_game_server_evidence.py"
+      - "tools/extract_store_cosmetics_evidence.py"
+      - "tools/analyze_il2cpp_game_client.py"
+      - "tests/test_extract_all_unity_scenes.py"
+      - "tests/test_unity_scene_inventory.py"
+      - "tests/test_unity_scene_inspection.py"
+      - "tests/test_unity_animation_inspection.py"
+      - "tests/test_unity_animation_conversion.py"
+      - "tests/test_core_gameplay_method_dossiers.py"
+      - "tests/test_online_client_evidence.py"
+      - "tests/test_unet_game_server_evidence.py"
+      - "tests/test_store_cosmetics_evidence.py"
+  workflow_dispatch:
+    inputs:
+      unity_project_run_id:
+        description: "Verified AssetRipper Unity project run"
+        required: true
+        default: "51787492231"
+        type: string
+      csharp_bundle_run_id:
+        description: "Recovered C# source bundle run"
+        required: true
+        default: "51795829595"
+        type: string
+      metadata_run_id:
+        description: "IL2CPP metadata run"
+        required: true
+        default: "51794109469"
+        type: string
+      isil_run_id:
+        description: "Native disassembly and ISIL run"
+        required: true
+        default: "51795376076"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: fall-guys-six-system-reconstruction
+  cancel-in-progress: false
+
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned extraction dependencies
+        run: python3 -m pip install --disable-pip-version-check "UnityPy==1.25.4" "PyYAML==6.0.2"
+
+      - name: Run all six-system parser and converter tests
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_extract_all_unity_scenes.py' -v
+          python3 -m unittest discover -s tests -p 'test_unity_scene_inventory.py' -v
+          python3 -m unittest discover -s tests -p 'test_unity_scene_inspection.py' -v
+          python3 -m unittest discover -s tests -p 'test_unity_animation_inspection.py' -v
+          python3 -m unittest discover -s tests -p 'test_unity_animation_conversion.py' -v
+          python3 tests/test_core_gameplay_method_dossiers.py
+          python3 tests/test_online_client_evidence.py
+          python3 tests/test_unet_game_server_evidence.py
+          python3 tests/test_store_cosmetics_evidence.py
+
+      - name: Download verified original Unity project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.unity_project_run_id || '51787492231' }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/unity input/csharp input/metadata input/isil report/six-systems
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-reconstructed-unity-project --dir input/unity
+          ASSETS_ROOT="$(find input/unity -type d -name Assets -print -quit)"
+          test -n "$ASSETS_ROOT"
+          echo "ASSETS_ROOT=$ASSETS_ROOT" >> "$GITHUB_ENV"
+
+      - name: Download recovered source, metadata and native method evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CSHARP_RUN_ID: ${{ inputs.csharp_bundle_run_id || '51795829595' }}
+          METADATA_RUN_ID: ${{ inputs.metadata_run_id || '51794109469' }}
+          ISIL_RUN_ID: ${{ inputs.isil_run_id || '51795376076' }}
+        run: |
+          set -euo pipefail
+          gh run download "$CSHARP_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-decompiled-csharp-source --dir input/csharp
+          gh run download "$METADATA_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-il2cpp-metadata-reconstruction --dir input/metadata
+          gh run download "$ISIL_RUN_ID" --repo "$GITHUB_REPOSITORY" --name fall-guys-cpp2il-isil-method-dump --dir input/isil
+          test -n "$(find input/csharp -type f -name '*.cs' -print -quit)"
+          test -s input/metadata/il2cpp-output/dump.cs
+          test -n "$(find input/isil -type f -name '*.txt' -print -quit)"
+
+      - name: System 1 — extract every original scene and inventory round candidates
+        run: |
+          set -euo pipefail
+          python3 tools/inventory_unity_scenes.py --assets-root "$ASSETS_ROOT" --output report/six-systems/rounds/unity-scene-inventory.json
+          python3 tools/extract_all_unity_scenes_for_godot.py --assets-root "$ASSETS_ROOT" --output report/six-systems/rounds/all-scene-graphs
+
+      - name: System 2 — extract original Fall Guy rig, animation controller and clips
+        run: |
+          set -euo pipefail
+          mkdir -p report/six-systems/character
+          python3 tools/inspect_unity_scene_for_godot.py --assets-root "$ASSETS_ROOT" --scene-name "FallGuy.prefab" --output report/six-systems/character/fallguy-prefab-rig-graph.json
+          python3 tools/inspect_unity_animation_assets.py --assets-root "$ASSETS_ROOT" --output report/six-systems/character/fallguy-animation-controller.json
+          python3 tools/convert_unity_animation_for_godot.py --input report/six-systems/character/fallguy-animation-controller.json --output report/six-systems/character/fallguy-animation-godot.json
+
+      - name: System 3 — preserve movement, jump, dive, grab and round gameplay method evidence
+        run: |
+          set -euo pipefail
+          python3 tools/extract_core_gameplay_method_dossiers.py --isil-root input/isil/isil-output/IsilDump --out report/six-systems/gameplay
+
+      - name: System 4 — preserve menu-adjacent store, cosmetics, outfit and currency evidence
+        run: |
+          set -euo pipefail
+          python3 tools/extract_store_cosmetics_evidence.py --csharp input/csharp/decompiled-source --isil input/isil/isil-output/IsilDump --out report/six-systems/store-cosmetics
+
+      - name: System 5 — map online session, matchmaking, transport and message contracts
+        run: |
+          set -euo pipefail
+          python3 tools/extract_online_client_evidence.py --isil-root input/isil/isil-output/IsilDump --out report/six-systems/online-client
+          python3 tools/extract_unet_game_server_evidence.py --isil-root input/isil/isil-output/IsilDump --metadata-dump input/metadata/il2cpp-output/dump.cs --out report/six-systems/network-protocol
+
+      - name: System 6 — index original client assemblies and cross-link recovered systems
+        run: |
+          set -euo pipefail
+          python3 tools/analyze_il2cpp_game_client.py input/metadata/il2cpp-output report/six-systems/client-index
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("report/six-systems")
+          sources = {
+            "rounds": root / "rounds/all-scene-graphs/scene-graphs-index.json",
+            "character": root / "character/fallguy-animation-godot.json",
+            "gameplay": root / "gameplay/method-dossier-summary.json",
+            "store_cosmetics": root / "store-cosmetics/store-cosmetics-summary.json",
+            "online_client": root / "online-client/online-client-evidence-summary.json",
+            "network_protocol": root / "network-protocol/unet-game-server-evidence-summary.json",
+            "client_index": root / "client-index/game-client-index-summary.json",
+          }
+          report = {"schema":"fall-guys-six-system-evidence/v1","status":"SOURCE_EVIDENCE_BUNDLE_NOT_PLAYABLE_GAME","systems":{}}
+          for name, path in sources.items():
+              if path.is_file():
+                  data = json.loads(path.read_text(encoding="utf-8"))
+                  report["systems"][name] = {"status":data.get("status","EXTRACTED"),"report":path.relative_to(root).as_posix(),"summary":data}
+              else:
+                  report["systems"][name] = {"status":"MISSING_EXPECTED_REPORT","report":path.relative_to(root).as_posix()}
+          report["limitations"] = [
+            "The six-system bundle preserves source evidence and converted data; it is not a complete playable game.",
+            "Decompiled C# and native ISIL are approximate/recovered evidence, not original editable Unity source.",
+            "Original online backend implementation and credentials are not included.",
+            "No store inventory, prices, timers, matchmaking outcomes or server responses are fabricated.",
+            "Scene candidates and asset names do not prove round gameplay equivalence.",
+            "Godot runtime parity, platform builds and device tests remain separate verification gates."
+          ]
+          (root / "six-system-reconstruction-index.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print(json.dumps({k:v["status"] for k,v in report["systems"].items()},indent=2))
+          PY
+
+      - name: Upload unified six-system reconstruction bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: fall-guys-season1-six-system-reconstruction
+          path: report/six-systems/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 3
