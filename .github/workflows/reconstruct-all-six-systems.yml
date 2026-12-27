@@ -15,6 +15,7 @@ on:
       - "tools/extract_unet_game_server_evidence.py"
       - "tools/extract_store_cosmetics_evidence.py"
       - "tools/analyze_il2cpp_game_client.py"
+      - "tools/build_godot_round_catalog.py"
       - "tools/export_unity_assets_for_godot.py"
       - "tools/extract_ui_menu_evidence.py"
       - "tests/test_extract_all_unity_scenes.py"
@@ -27,6 +28,7 @@ on:
       - "tests/test_unet_game_server_evidence.py"
       - "tests/test_store_cosmetics_evidence.py"
       - "tests/test_ui_menu_evidence.py"
+      - "tests/test_godot_round_catalog.py"
       - "tests/test_unity_asset_export.py"
   workflow_dispatch:
     inputs:
@@ -82,6 +84,7 @@ jobs:
           python3 tests/test_unet_game_server_evidence.py
           python3 tests/test_store_cosmetics_evidence.py
           python3 tests/test_ui_menu_evidence.py
+          python3 tests/test_godot_round_catalog.py
           python3 -m unittest discover -s tests -p 'test_unity_asset_export.py' -v
 
       - name: Download verified original Unity project
@@ -116,6 +119,7 @@ jobs:
           set -euo pipefail
           python3 tools/inventory_unity_scenes.py --assets-root "$ASSETS_ROOT" --output report/six-systems/rounds/unity-scene-inventory.json
           python3 tools/extract_all_unity_scenes_for_godot.py --assets-root "$ASSETS_ROOT" --output report/six-systems/rounds/all-scene-graphs
+          python3 tools/build_godot_round_catalog.py --inventory report/six-systems/rounds/unity-scene-inventory.json --scene-graph-index report/six-systems/rounds/all-scene-graphs/scene-graphs-index.json --output report/six-systems/rounds/season1-round-catalog.json
 
       - name: System 2 — extract original Fall Guy rig, animation controller and clips
         run: |
@@ -152,7 +156,7 @@ jobs:
           from pathlib import Path
           root = Path("report/six-systems")
           sources = {
-            "rounds": root / "rounds/all-scene-graphs/scene-graphs-index.json",
+            "rounds": root / "rounds/season1-round-catalog.json",
             "character_animation": root / "character/fallguy-animation-godot.json",
             "gameplay_physics": root / "gameplay/method-dossier-summary.json",
             "ui_menus": root / "ui-menu/ui-menu-evidence-summary.json",
