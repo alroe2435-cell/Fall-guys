@@ -23,6 +23,8 @@ on:
       - "godot/game/scripts/season1_gameplay.gd"
       - "godot/game/scripts/original_fallguy_player_controller.gd"
       - "tests/test_unity_asset_export.py"
+      - "godot/project.godot"
+      - "godot/ENGINE_VERSION"
       - ".github/workflows/godot-asset-conversion.yml"
       - ".github/workflows/build-season1-android-apk.yml"
   workflow_dispatch:
@@ -134,19 +136,21 @@ jobs:
         run: |
           set -euo pipefail
           curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            https://github.com/godotengine/godot/releases/download/4.9-dev1-stable/Godot_v4.9-dev1_linux.x86_64.zip \
             -o /tmp/godot.zip
           mkdir -p /tmp/godot
           unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          echo "46ed61d4329511c70ffb6650bf76b9f88ced59153422d1b5e77bc152daa5101d  /tmp/godot.zip" | sha256sum -c -
+          chmod +x /tmp/godot/Godot_v4.9-dev1_linux.x86_64
+          /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --version
 
       - name: Import original stage meshes and instantiate the reconstructed level
         run: |
           set -euo pipefail
-          timeout 300s /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
-          timeout 240s /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder_real.gd
-          timeout 240s /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_real.gd
-          timeout 240s /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
+          timeout 300s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --editor --path godot --quit
+          timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder_real.gd
+          timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_real.gd
+          timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
 
       - name: Upload Godot-importable source assets and provenance
         if: always()
