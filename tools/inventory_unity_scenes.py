@@ -82,6 +82,16 @@ def _normalized(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", value.casefold())
 
 
+def _match_scene_alias(scene_key: str, alias: str) -> bool:
+    normalized_key = _normalized(scene_key)
+    normalized_alias = _normalized(alias)
+    index = normalized_key.find(normalized_alias)
+    if index < 0:
+        return False
+    remainder = normalized_key[index + len(normalized_alias):]
+    return remainder == "" or remainder.isdigit()
+
+
 def inventory_scenes(assets_root: Path) -> dict:
     scene_paths = sorted(assets_root.rglob("*.unity"))
     scenes = [parse_scene(path) for path in scene_paths]
@@ -90,7 +100,7 @@ def inventory_scenes(assets_root: Path) -> dict:
     for round_name, aliases in CONFIRMED_ROUND_SCENES.items():
         found = []
         for alias in aliases:
-            match = next((scene for key, scene in by_name.items() if _normalized(alias) in key), None)
+            match = next((scene for key, scene in by_name.items() if _match_scene_alias(key, alias)), None)
             if match:
                 found.append(match["scene_name"])
         if found:
