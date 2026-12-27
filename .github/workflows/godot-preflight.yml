@@ -19,33 +19,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Godot 4.4.1
+      - name: Install Godot 4.9-dev1
         run: |
           set -euo pipefail
           curl -L --fail --retry 3 \
-            https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip \
+            https://github.com/godotengine/godot/releases/download/4.9-dev1/Godot_v4.9-dev1_linux.x86_64.zip \
             -o /tmp/godot.zip
           mkdir -p /tmp/godot
           unzip -q /tmp/godot.zip -d /tmp/godot
-          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          echo "46ed61d4329511c70ffb6650bf76b9f88ced59153422d1b5e77bc152daa5101d  /tmp/godot.zip" | sha256sum -c -
+          chmod +x /tmp/godot/Godot_v4.9-dev1_linux.x86_64
+          /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --version
           echo "/tmp/godot" >> "$GITHUB_PATH"
 
       - name: Import and parse project
         run: |
           set -euo pipefail
-          Godot_v4.4.1-stable_linux.x86_64 --headless --editor --path godot --quit
+          Godot_v4.9-dev1_linux.x86_64 --headless --editor --path godot --quit
 
       - name: Test round session state machine
-        run: timeout -k 5s 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_round_session.gd
+        run: timeout -k 5s 90s Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_round_session.gd
 
       - name: Test source-derived character controller data
-        run: timeout -k 5s 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_character_controller_data.gd
+        run: timeout -k 5s 90s Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_original_character_controller_data.gd
 
       - name: Test original player motor model
-        run: timeout -k 5s 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_original_player_motor_model.gd
+        run: timeout -k 5s 90s Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_original_player_motor_model.gd
 
       - name: Test original See Saw scene builder
-        run: timeout -k 5s 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder.gd
+        run: timeout -k 5s 90s Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder.gd
 
       - name: Test original Fall Guy skeleton and ragdoll builder
-        run: timeout -k 5s 90s Godot_v4.4.1-stable_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_builder.gd
+        run: timeout -k 5s 90s Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_builder.gd
