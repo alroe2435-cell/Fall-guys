@@ -10,6 +10,8 @@ on:
       - "tools/export_unity_yaml_meshes.py"
       - "tests/test_unity_yaml_mesh_export.py"
       - "tools/inspect_unity_scene_for_godot.py"
+      - "tools/extract_all_unity_scenes_for_godot.py"
+      - "tests/test_extract_all_unity_scenes.py"
       - "tools/inventory_unity_scenes.py"
       - "tests/test_unity_scene_inventory.py"
       - "tests/test_unity_scene_inspection.py"
@@ -65,6 +67,9 @@ jobs:
       - name: Test Unity scene inventory for Season 1
         run: python3 -m unittest discover -s tests -p 'test_unity_scene_inventory.py' -v
 
+      - name: Test extraction of every recovered Unity scene graph
+        run: python3 -m unittest discover -s tests -p 'test_extract_all_unity_scenes.py' -v
+
       - name: Test Unity Animator and animation clip extraction
         run: python3 -m unittest discover -s tests -p 'test_unity_animation_inspection.py' -v
 
@@ -100,6 +105,14 @@ jobs:
           python3 tools/inventory_unity_scenes.py \
             --assets-root "$ASSETS_ROOT" \
             --output report/godot-import/unity-scene-inventory.json
+
+      - name: Extract structural graphs for every recovered Unity scene
+        run: |
+          set -euo pipefail
+          ASSETS_ROOT="$(find input/unity-project -type d -name Assets -print -quit)"
+          python3 tools/extract_all_unity_scenes_for_godot.py \
+            --assets-root "$ASSETS_ROOT" \
+            --output report/godot-import/all-scene-graphs
 
       - name: Inspect AssetRipper YAML mesh serialization
         run: |
