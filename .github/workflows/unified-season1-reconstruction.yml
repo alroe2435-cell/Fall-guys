@@ -6,8 +6,10 @@ on:
     paths:
       - ".github/workflows/unified-season1-reconstruction.yml"
       - "tools/build_unified_reconstruction.py"
+      - "tools/build_season1_round_manifest.py"
       - "tools/unity_script_crosswalk.py"
       - "tests/test_unity_script_crosswalk.py"
+      - "tests/test_season1_round_manifest.py"
       - "docs/UNITY_RETURN_PLAN.md"
   workflow_dispatch:
     inputs:
@@ -34,11 +36,13 @@ jobs:
       - name: Checkout reconstruction tools
         uses: actions/checkout@v4
 
-      - name: Test serialized Unity script and scene audit parsers
+      - name: Test serialized Unity script, scene audit and full round manifest
         run: |
+          set -euo pipefail
           python3 tests/test_unity_script_crosswalk.py
           python3 tests/test_unity_scene_audit.py
-          python3 -m py_compile tools/build_unified_reconstruction.py
+          python3 tests/test_season1_round_manifest.py
+          python3 -m py_compile tools/build_unified_reconstruction.py tools/build_season1_round_manifest.py
 
       - name: Download the verified unified source workspace
         env:
@@ -56,12 +60,14 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/build_unified_reconstruction.py
+          python3 tools/build_season1_round_manifest.py report/unified-reconstruction
           test -s report/unified-reconstruction/UNIFIED-RECONSTRUCTION-REPORT.md
           test -s report/unified-reconstruction/critical-component-candidates.csv
           test -s report/unified-reconstruction/recovered-source-audit.csv
           test -s report/unified-reconstruction/scene-game-rules.csv
           test -s report/unified-reconstruction/scene-critical-components.csv
           test -s report/unified-reconstruction/unified-reconstruction-summary.json
+          test -s report/unified-reconstruction/season1-round-runtime-manifest.json
 
       - name: Upload one unified reconstruction evidence bundle
         uses: actions/upload-artifact@v4
