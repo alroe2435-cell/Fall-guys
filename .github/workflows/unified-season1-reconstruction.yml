@@ -1,4 +1,5 @@
 name: Unified Fall Guys Season 1 reconstruction pass
+# Build round manifest from the same verified source workspace as the gameplay evidence.
 
 on:
   push:
