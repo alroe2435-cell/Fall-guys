@@ -31,7 +31,8 @@ on:
 
 concurrency:
   group: godot-asset-conversion-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve the full asset/scene/rig/animation conversion when more commits arrive.
+  cancel-in-progress: false
 
 permissions:
   contents: read
