@@ -30,7 +30,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools cmdline-tools;latest platforms;android-36 build-tools;36.1.0 ndk;29.0.14206865 cmake;3.22.1
           accept-android-sdk-licenses: true
 
       - name: Download verified original assets from successful integration run
@@ -65,11 +65,11 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           # setup-android already accepted the SDK licenses; do not pipe `yes` here.
           # With pipefail, sdkmanager closing stdin early makes `yes` exit with SIGPIPE.
-          sdkmanager "cmdline-tools;latest" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+          sdkmanager "cmdline-tools;latest" "platform-tools" "platforms;android-36" "build-tools;36.1.0" "ndk;29.0.14206865" "cmake;3.22.1"
           test -x "$JAVA_HOME/bin/java"
           test -d "$ANDROID_HOME/platform-tools"
-          test -d "$ANDROID_HOME/ndk/23.2.8568313"
-          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+          test -d "$ANDROID_HOME/ndk/29.0.14206865"
+          test -d "$ANDROID_HOME/cmake/3.22.1"
 
       - name: Set playable Season 1 scene as Android entry point
         run: |
@@ -127,7 +127,7 @@ jobs:
           /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot \
             --export-debug "Android" "$GITHUB_WORKSPACE/godot/build/FallGuys-Season1-Legacy.apk"
           test -s godot/build/FallGuys-Season1-Legacy.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging godot/build/FallGuys-Season1-Legacy.apk \
+          "$ANDROID_HOME/build-tools/36.1.0/aapt" dump badging godot/build/FallGuys-Season1-Legacy.apk \
             | tee godot/build/apk-badging.txt
           grep -q "com.fallguys.season1legacy" godot/build/apk-badging.txt
           unzip -l godot/build/FallGuys-Season1-Legacy.apk | grep -E "lib/(arm64-v8a|armeabi-v7a|x86_64)/" \
