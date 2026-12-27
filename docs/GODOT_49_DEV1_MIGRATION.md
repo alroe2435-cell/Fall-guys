@@ -51,3 +51,24 @@ The successful Godot 4.9-dev1 asset integration run `52083559203` produced and t
 - Decompiled source bundle: run `51795829595`, artifact `fall-guys-decompiled-csharp-source`. It contains 9,425 C# files. Cpp2IL reported 49,781/49,784 recovered methods in the associated workspace. These are decompiled approximations with documented placeholder/quality issues, not original editable C# source. Port game-specific behavior selectively from C#, IL and ISIL; do not dump all third-party library code into Godot or mechanically translate placeholder bodies.
 
 These checks validate a first original stage and the base character rig only. They do not certify all 25 rounds, the complete character animation/ragdoll state machine, menus, audio playback, online multiplayer, or an installable playable APK.
+
+## Full original presentation, settings, store and cosmetics scope
+
+The complete Season 1 reconstruction must also preserve the original presentation and non-round game systems. These are release-blocking fidelity requirements, not optional polish:
+
+- **Boot and studio/developer presentation:** reproduce the original startup sequence and monochrome studio/developer middleware logos (including Mediatonic and FMOD where those exact source assets are present), their original aspect ratio, timing, background, fade/transition behavior and order. Use the recovered logo artwork; do not redraw text with substitute fonts or replace the sequence with a generic splash.
+- **Main menu and navigation:** original menu hierarchy, lobby, panels, buttons, focus/selection states, transitions, background presentation, player identity and navigation behavior.
+- **Settings:** enumerate every original settings field from the recovered UI/prefab/code evidence, including graphics/display, audio, controls/input, accessibility, language and gameplay/network options where present. Preserve original defaults, ranges, labels, persistence, reset behavior and platform-specific availability. Do not invent settings that are not in evidence.
+- **Store:** original primary/secondary sections, featured bundles, item slots, prices, currencies, ownership checks, availability/expiry countdowns, refresh rules, purchase confirmation/error/loading states and server-time semantics. Do not substitute a random local shop or claim a purchase succeeded without an authoritative service response.
+- **Cosmetics and inventory:** reconstruct the complete recovered costume/cosmetic catalogue and item definitions, upper/lower/monolithic costume relationships, rarity/availability metadata, preview rendering, owned/locked states, outfit selection/equip flow, loadout persistence and player appearance in lobby and gameplay.
+- **Progression and rewards:** preserve recovered player progression, reward grants, currencies, unlock/ownership state, results and persistence. Server-authoritative grants/purchases require a compatible backend; local UI alone is not an online implementation.
+- **Brand/source fidelity:** use original extracted logos, fonts, textures, icons, UI sprites, sounds and serialized layout data with provenance hashes wherever available. Never approximate a missing source asset without marking the gap.
+
+### Store and cosmetics evidence already recovered
+
+The evidence dossier at `docs/STORE_COSMETICS_RECONSTRUCTION.md` maps `StoreRemoteService`, `StoreManagerViewModel`, `StorePurchaseUIViewModel`, `StoreItemSlot`, `StoreRemainingTimeViewModel`, `GamefuelContentService`, `PlayerCosmeticsService`, `OutfitMenuViewModel`, CMS store bundle schemas, currencies and cosmetic item handlers. This is evidence of the original client architecture, not a completed Godot implementation or a live store backend.
+
+### Logo and settings asset audit still required
+
+Before implementing the startup sequence and settings UI, inventory the actual AssetRipper export for studio/developer/middleware logos, font files, splash images, settings prefabs, localization tables, option identifiers and serialized default values. Confirm Mediatonic/FMOD artwork by image/content evidence and hashes; filenames alone are insufficient. Record missing assets and exact unknowns instead of fabricating them.
+
