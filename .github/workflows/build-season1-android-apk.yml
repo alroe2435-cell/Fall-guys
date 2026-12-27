@@ -154,7 +154,7 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: fall-guys-season1-android-apk
+          name: fall-guys-season1-godot-4.9-dev1-candidate-apk
           path: build
 
       - name: Install screenshot inspection dependency
