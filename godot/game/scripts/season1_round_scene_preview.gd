@@ -69,6 +69,13 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 	current_preview = builder
 
 	var stats: Dictionary = builder.get_meta("build_stats", {})
+	var build_status := str(stats.get("status", "BUILD_STATUS_MISSING"))
+	var built_objects := int(stats.get("game_objects", 0))
+	if build_status != "SCENE_GRAPH_BUILT_WITH_UNIMPLEMENTED_COMPONENTS" or built_objects <= 0:
+		builder.queue_free()
+		current_preview = null
+		return _fail("SCENE_GRAPH_BUILD_FAILED", "%s; game_objects=%d" % [build_status, built_objects])
+
 	last_result = {
 		"status": "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND",
 		"official_round_name": round_name,
