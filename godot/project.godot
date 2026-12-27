@@ -1,6 +1,8 @@
-; Temporary Godot reconstruction track for Fall Guys Season 1 Legacy.
-; This project intentionally contains no invented gameplay constants or replacement assets.
+; Fall Guys Season 1 Legacy reconstruction project.
+; Engine is pinned to official Godot 4.9 development snapshot 1.
+; Original Unity-derived assets and behavior retain provenance; unverified systems stay explicit.
 config_version=5
+config/features=PackedStringArray("4.9", "GL Compatibility")
 
 [application]
 config/name="Fall Guys Season 1 Legacy Reconstruction"
