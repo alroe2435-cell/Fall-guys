@@ -170,8 +170,16 @@ func play_original_animation(animation_name: String, blend_time: float = 0.1) ->
 func _resolve_animation_track_path(unity_path: String) -> NodePath:
 	var normalized := unity_path.strip_edges().trim_prefix("/").trim_suffix("/")
 	if normalized.is_empty():
+		for object_id_value in _objects_by_id.keys():
+			var root_data: Dictionary = _objects_by_id[object_id_value]
+			if not root_data.get("animators", []).is_empty():
+				var animator_root: Node3D = _nodes_by_id.get(int(object_id_value))
+				if animator_root != null:
+					return get_path_to(animator_root)
 		return NodePath()
-	var parts := normalized.split("/", false)
+	var parts: Array[String] = []
+	for part in normalized.split("/", false):
+		parts.append(str(part))
 	var matched_object_id := 0
 	var best_score := -1
 	for object_id_value in _objects_by_id.keys():
