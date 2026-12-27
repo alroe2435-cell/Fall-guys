@@ -15,7 +15,7 @@ class Season1RoundManifestTest(unittest.TestCase):
             }),encoding="utf-8")
             with (d/"scene-game-rules.csv").open("w",newline="",encoding="utf-8") as f:
                 w=csv.DictWriter(f,fieldnames=["scene","internal_round_id","game_object","match_status","serialized_fields_json"])
-                w.writeheader(); w.writerow({"scene":"Assets/DoorDash.unity","internal_round_id":"DoorDash","game_object":"PB_GameRules_DoorDash","match_status":"dll_fileid_exact_type_match","serialized_fields_json":"{\\"IsFinalRound\\": \\"0\\"}"})
+                w.writeheader(); w.writerow({"scene":"Assets/DoorDash.unity","internal_round_id":"DoorDash","game_object":"PB_GameRules_DoorDash","match_status":"dll_fileid_exact_type_match","serialized_fields_json":json.dumps({"IsFinalRound":"0"})})
             with (d/"scene-critical-components.csv").open("w",newline="",encoding="utf-8") as f:
                 w=csv.DictWriter(f,fieldnames=["scene","game_object","script_type","priority_terms"]); w.writeheader()
             result=module.build(d); by_name={x["official_round_name"]:x for x in result["rounds"]}
