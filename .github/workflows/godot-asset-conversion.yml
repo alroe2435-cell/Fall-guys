@@ -12,6 +12,8 @@ on:
       - "tools/inspect_unity_scene_for_godot.py"
       - "tests/test_unity_scene_inspection.py"
       - "tools/inspect_unity_animation_assets.py"
+      - "tools/convert_unity_animation_for_godot.py"
+      - "tests/test_unity_animation_conversion.py"
       - "tools/diagnose_fallguy_skin_source.py"
       - "tests/test_diagnose_fallguy_skin_source.py"
       - "tests/test_unity_animation_inspection.py"
@@ -60,6 +62,9 @@ jobs:
 
       - name: Test Unity Animator and animation clip extraction
         run: python3 -m unittest discover -s tests -p 'test_unity_animation_inspection.py' -v
+
+      - name: Test Unity animation normalization for Godot
+        run: python3 -m unittest discover -s tests -p 'test_unity_animation_conversion.py' -v
 
       - name: Test Fall Guy skin source diagnostics
         run: python3 -m unittest discover -s tests -p 'test_diagnose_fallguy_skin_source.py' -v
@@ -114,6 +119,9 @@ jobs:
           python3 tools/inspect_unity_animation_assets.py \
             --assets-root "$ASSETS_ROOT" \
             --output report/godot-import/fallguy-animation-controller.json
+          python3 tools/convert_unity_animation_for_godot.py \
+            --input report/godot-import/fallguy-animation-controller.json \
+            --output report/godot-import/fallguy-animation-godot.json
 
       - name: Diagnose original Fall Guy skin source data
         run: |
@@ -131,6 +139,7 @@ jobs:
           cp report/godot-import/seesaw-scene-graph.json godot/game/data/
           cp report/godot-import/fallguy-prefab-rig-graph.json godot/game/data/
           cp report/godot-import/fallguy-animation-controller.json godot/game/data/
+          cp report/godot-import/fallguy-animation-godot.json godot/game/data/
           cp report/godot-import/unity-yaml-mesh-export-report.json godot/game/data/
 
       - name: Install Godot for real stage integration test
