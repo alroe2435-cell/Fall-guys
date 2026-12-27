@@ -20,6 +20,7 @@ var _dive_requested := false
 var _dive_active := false
 var _dive_elapsed := 0.0
 var _dive_force_applied := false
+var _dive_previous_continuous_cd := false
 var _grab_cooldown := 0.0
 var _is_grabbing := false
 var _is_carrying := false
@@ -110,10 +111,13 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	if _dive_requested:
 		var slope_angle := rad_to_deg(Vector3.UP.angle_to(_ground_normal))
-		if MOTOR.can_dive(_grounded, _is_grabbing, _is_carrying, slope_angle):
+		if MOTOR.can_dive(motor_state == "normal", _is_grabbing, _is_carrying, slope_angle):
 			_dive_active = true
 			_dive_elapsed = 0.0
 			_dive_force_applied = false
+			_dive_previous_continuous_cd = continuous_cd
+			continuous_cd = true
+			center_of_mass = Vector3(0.0, 0.65, 0.0)
 			motor_state = "dive"
 		_dive_requested = false
 
@@ -127,8 +131,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 				_grounded
 			)
 			_dive_force_applied = true
-		if _grounded and _dive_force_applied and _dive_elapsed > 0.4:
+		if MOTOR.can_finish_dive(_grounded, _dive_force_applied, _dive_elapsed):
 			_dive_active = false
+			center_of_mass = DATA.PLAYER_CAPSULE_CENTER
+			continuous_cd = _dive_previous_continuous_cd
 			motor_state = "normal"
 
 	if desired_direction.length_squared() > 0.01 and not _dive_active:
