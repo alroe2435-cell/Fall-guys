@@ -11,6 +11,10 @@ on:
       - "tests/test_unity_yaml_mesh_export.py"
       - "tools/inspect_unity_scene_for_godot.py"
       - "tools/extract_all_unity_scenes_for_godot.py"
+      - "tools/build_godot_round_catalog.py"
+      - "tests/test_godot_round_catalog.py"
+      - "godot/game/scripts/season1_round_scene_preview.gd"
+      - "godot/tests/test_season1_round_scene_preview.gd"
       - "tests/test_extract_all_unity_scenes.py"
       - "tools/inventory_unity_scenes.py"
       - "tests/test_unity_scene_inventory.py"
@@ -70,6 +74,9 @@ jobs:
       - name: Test extraction of every recovered Unity scene graph
         run: python3 -m unittest discover -s tests -p 'test_extract_all_unity_scenes.py' -v
 
+      - name: Test evidence-backed Season 1 round catalog
+        run: python3 -m unittest discover -s tests -p 'test_godot_round_catalog.py' -v
+
       - name: Test Unity Animator and animation clip extraction
         run: python3 -m unittest discover -s tests -p 'test_unity_animation_inspection.py' -v
 
@@ -113,6 +120,10 @@ jobs:
           python3 tools/extract_all_unity_scenes_for_godot.py \
             --assets-root "$ASSETS_ROOT" \
             --output report/godot-import/all-scene-graphs
+          python3 tools/build_godot_round_catalog.py \
+            --inventory report/godot-import/unity-scene-inventory.json \
+            --scene-graph-index report/godot-import/all-scene-graphs/scene-graphs-index.json \
+            --output report/godot-import/season1-round-catalog.json
 
       - name: Inspect AssetRipper YAML mesh serialization
         run: |
@@ -167,6 +178,8 @@ jobs:
           cp report/godot-import/fallguy-animation-controller.json godot/game/data/
           cp report/godot-import/fallguy-animation-godot.json godot/game/data/
           cp report/godot-import/unity-yaml-mesh-export-report.json godot/game/data/
+          cp report/godot-import/season1-round-catalog.json godot/game/data/
+          cp -R report/godot-import/all-scene-graphs godot/game/data/
 
       - name: Install Godot for real stage integration test
         run: |
@@ -187,6 +200,7 @@ jobs:
           timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_seesaw_scene_builder_real.gd
           timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_fallguy_character_rig_real.gd
           timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_season1_gameplay_scene.gd
+          timeout 240s /tmp/godot/Godot_v4.9-dev1_linux.x86_64 --headless --path godot --script res://tests/test_season1_round_scene_preview.gd
 
       - name: Upload Godot-importable source assets and provenance
         if: always()
