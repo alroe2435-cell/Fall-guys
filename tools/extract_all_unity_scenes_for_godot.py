@@ -6,7 +6,10 @@ import argparse
 import json
 from pathlib import Path
 
-from inspect_unity_scene_for_godot import build_guid_index, inspect_scene
+try:
+    from tools.inspect_unity_scene_for_godot import build_guid_index, inspect_scene
+except ImportError:
+    from inspect_unity_scene_for_godot import build_guid_index, inspect_scene
 
 
 def extract_all_scenes(assets_root: Path, output_dir: Path) -> dict:
