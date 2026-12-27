@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "build_godot_round_catalog.py"
+SPEC = importlib.util.spec_from_file_location("round_catalog", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class GodotRoundCatalogTest(unittest.TestCase):
+    def test_all_25_rounds_keep_confirmed_candidate_and_unknown_states_distinct(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inventory = root / "inventory.json"
+            graphs = root / "graphs.json"
+            inventory.write_text(json.dumps({
+                "confirmed_round_scene_matches": {"See Saw": ["FallGuy_SeeSaw_100.unity"]},
+                "candidate_round_scene_matches_not_yet_verified": {"Egg Scramble": ["EggGrab.unity"]},
+            }), encoding="utf-8")
+            graphs.write_text(json.dumps({
+                "scene_count": 2,
+                "scenes": [
+                    {"scene_name": "FallGuy_SeeSaw_100.unity", "graph_path": "SeeSaw.json", "game_object_count": 684, "component_count": 900},
+                    {"scene_name": "EggGrab.unity", "graph_path": "EggGrab.json", "game_object_count": 10, "component_count": 20},
+                ],
+            }), encoding="utf-8")
+            result = MODULE.build(inventory, graphs)
+            by_name = {row["official_round_name"]: row for row in result["rounds"]}
+            self.assertEqual(result["round_count"], 25)
+            self.assertEqual(by_name["See Saw"]["mapping_status"], "confirmed_scene_name_match")
+            self.assertEqual(by_name["Egg Scramble"]["mapping_status"], "candidate_scene_name_match_not_verified")
+            self.assertEqual(by_name["Dizzy Heights"]["mapping_status"], "no_scene_name_match")
+            self.assertEqual(by_name["See Saw"]["source_scenes"][0]["graph_path"], "SeeSaw.json")
+            self.assertEqual(by_name["See Saw"]["runtime_status"], "structural_preview_only_not_a_playable_round")
+
+
+if __name__ == "__main__":
+    unittest.main()
