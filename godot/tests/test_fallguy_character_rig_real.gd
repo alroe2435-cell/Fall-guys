@@ -8,7 +8,7 @@ func _initialize() -> void:
 	await process_frame
 	var stats: Dictionary = character.get_meta("build_stats", {})
 	print("Original Fall Guy prefab reconstruction stats: ", JSON.stringify(stats))
-	_assert(stats.get("status") == "CHARACTER_HIERARCHY_AND_SKIN_BUILT_WITH_ANIMATION_PENDING", "original character prefab builds")
+	_assert(stats.get("status") in ["CHARACTER_RIG_AND_TRANSFORM_CLIPS_IMPORTED", "CHARACTER_HIERARCHY_AND_SKIN_BUILT_WITH_ANIMATION_PENDING"], "original character prefab builds")
 	_assert(int(stats.get("game_objects", 0)) >= 130, "original prefab hierarchy reconstructed")
 	_assert(int(stats.get("skinned_meshes", 0)) >= 1, "original body skin imported")
 	_assert(int(stats.get("skeleton_bones", 0)) >= 34, "original body skeleton bones imported")
@@ -16,10 +16,19 @@ func _initialize() -> void:
 	_assert(int(stats.get("skin_errors", 0)) == 0, "no original skin import errors")
 	_assert(int(stats.get("colliders", 0)) >= 5, "original player colliders reconstructed")
 	_assert(int(stats.get("rigidbodies", 0)) >= 4, "original ragdoll rigidbodies reconstructed")
+	_assert(int(stats.get("animation_clips", 0)) > 0, "original transform animation clips imported")
+	_assert(int(stats.get("animation_tracks", 0)) > 0, "original transform animation tracks imported")
 	var body_node := character.find_child("Body__*", true, false)
 	_assert(body_node != null, "original Body GameObject exists")
 	var mesh_instance := character.find_child("OriginalSkinnedMesh", true, false)
 	_assert(mesh_instance is MeshInstance3D, "original skinned mesh instance exists")
+	var animation_player := character.get_node_or_null("OriginalAnimationPlayer") as AnimationPlayer
+	_assert(animation_player != null, "original animation player is instantiated")
+	if animation_player != null:
+		var animation_names: Array = animation_player.get_meta("original_animation_names", [])
+		_assert(not animation_names.is_empty(), "original animation library contains clips")
+		if not animation_names.is_empty():
+			_assert(character.call("play_original_animation", str(animation_names[0])), "original animation clip can be played")
 	if failures == 0:
 		print("PASS: original Fall Guy prefab rig integration test")
 		quit(0)
