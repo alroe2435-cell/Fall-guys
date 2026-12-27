@@ -48,7 +48,8 @@ jobs:
             if [ -d "/tmp/fallguys-assets/$asset_dir" ]; then
               case "$asset_dir" in
                 textures) target="original_textures" ;;
-                audio) target="original_audio" ;;\n                audio_banks) target="original_audio_banks" ;;
+                audio) target="original_audio" ;;
+                audio_banks) target="original_audio_banks" ;;
                 fonts) target="original_fonts" ;;
               esac
               cp -a "/tmp/fallguys-assets/$asset_dir/." "godot/game/assets/$target/"
