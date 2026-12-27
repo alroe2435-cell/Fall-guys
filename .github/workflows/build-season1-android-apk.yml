@@ -39,16 +39,16 @@ jobs:
           SOURCE_RUN_ID: ${{ inputs.asset_run_id }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/fallguys-assets godot/game/data godot/game/assets/original_meshes godot/game/assets/original_textures godot/game/assets/original_audio godot/game/assets/original_fonts
+          mkdir -p /tmp/fallguys-assets godot/game/data godot/game/assets/original_meshes godot/game/assets/original_textures godot/game/assets/original_audio godot/game/assets/original_audio_banks godot/game/assets/original_fonts
           gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name fall-guys-godot-converted-assets --dir /tmp/fallguys-assets
           test -n "$(find /tmp/fallguys-assets/meshes -name '*.obj' -print -quit)"
           cp /tmp/fallguys-assets/meshes/*.obj godot/game/assets/original_meshes/
-          for asset_dir in textures audio fonts; do
+          for asset_dir in textures audio audio_banks fonts; do
             if [ -d "/tmp/fallguys-assets/$asset_dir" ]; then
               case "$asset_dir" in
                 textures) target="original_textures" ;;
-                audio) target="original_audio" ;;
+                audio) target="original_audio" ;;\n                audio_banks) target="original_audio_banks" ;;
                 fonts) target="original_fonts" ;;
               esac
               cp -a "/tmp/fallguys-assets/$asset_dir/." "godot/game/assets/$target/"
