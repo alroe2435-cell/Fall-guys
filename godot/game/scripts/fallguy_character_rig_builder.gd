@@ -17,6 +17,8 @@ var _component_to_object: Dictionary = {}
 var _mesh_by_source: Dictionary = {}
 var _building: Dictionary = {}
 var _stats: Dictionary = {}
+var _active_skeleton: Skeleton3D
+var _animation_player: AnimationPlayer
 
 func _ready() -> void:
 	set_meta("build_stats", build_original_character())
@@ -28,6 +30,8 @@ func build_original_character() -> Dictionary:
 	_nodes_by_id.clear()
 	_mesh_by_source.clear()
 	_building.clear()
+	_active_skeleton = null
+	_animation_player = null
 	_stats = {
 		"game_objects": 0,
 		"mesh_instances": 0,
@@ -39,6 +43,9 @@ func build_original_character() -> Dictionary:
 		"rigidbodies": 0,
 		"joints": 0,
 		"skipped_joints": 0,
+		"animation_clips": 0,
+		"animation_tracks": 0,
+		"animation_unresolved_tracks": 0,
 		"status": "NOT_BUILT"
 	}
 	if not FileAccess.file_exists(rig_graph_path) or not FileAccess.file_exists(mesh_manifest_path):
@@ -76,9 +83,128 @@ func build_original_character() -> Dictionary:
 				_stats["skin_errors"] += 1
 
 	_add_configurable_joints(graph.get("objects", []))
+	_build_original_animations()
 	_stats["game_objects"] = _objects_by_id.size()
-	_stats["status"] = "CHARACTER_HIERARCHY_AND_SKIN_BUILT_WITH_ANIMATION_PENDING"
+	_stats["status"] = "CHARACTER_RIG_AND_TRANSFORM_CLIPS_IMPORTED" if int(_stats["animation_tracks"]) > 0 else "CHARACTER_HIERARCHY_AND_SKIN_BUILT_WITH_ANIMATION_PENDING"
 	return _stats
+
+func _build_original_animations() -> void:
+	var data_path := "res://game/data/fallguy-animation-godot.json"
+	if not FileAccess.file_exists(data_path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(data_path))
+	if not (parsed is Dictionary):
+		push_error("Normalized original animation data is not a JSON object.")
+		return
+	_animation_player = AnimationPlayer.new()
+	_animation_player.name = "OriginalAnimationPlayer"
+	_animation_player.root_node = NodePath("..")
+	add_child(_animation_player)
+	var library := AnimationLibrary.new()
+	for clip_data in parsed.get("clips", []):
+		if not (clip_data is Dictionary):
+			continue
+		var clip_name := str(clip_data.get("name", ""))
+		if clip_name.is_empty():
+			continue
+		var animation := Animation.new()
+		animation.length = maxf(float(clip_data.get("duration", 0.0)), 0.001)
+		animation.step = 1.0 / maxf(float(clip_data.get("sample_rate", 60.0)), 1.0)
+		animation.loop_mode = Animation.LOOP_LINEAR if bool(clip_data.get("loop_time", false)) else Animation.LOOP_NONE
+		for track_data in clip_data.get("tracks", []):
+			if not (track_data is Dictionary):
+				continue
+			var target_path := _resolve_animation_track_path(str(track_data.get("unity_path", "")))
+			if target_path.is_empty():
+				_stats["animation_unresolved_tracks"] += 1
+				continue
+			var channel := str(track_data.get("channel", ""))
+			var track_type := Animation.TYPE_POSITION_3D
+			match channel:
+				"position":
+					track_type = Animation.TYPE_POSITION_3D
+				"rotation":
+					track_type = Animation.TYPE_ROTATION_3D
+				"scale":
+					track_type = Animation.TYPE_SCALE_3D
+				_:
+					continue
+			var track_index := animation.add_track(track_type)
+			animation.track_set_path(track_index, target_path)
+			animation.track_set_interpolation_type(track_index, Animation.INTERPOLATION_LINEAR)
+			for key_data in track_data.get("keys", []):
+				if not (key_data is Dictionary):
+					continue
+				var values: Array = key_data.get("value", [])
+				var key_value: Variant
+				if channel == "rotation":
+					if values.size() < 4:
+						continue
+					key_value = Quaternion(float(values[0]), float(values[1]), float(values[2]), float(values[3])).normalized()
+				else:
+					if values.size() < 3:
+						continue
+					key_value = Vector3(float(values[0]), float(values[1]), float(values[2]))
+				animation.track_insert_key(track_index, float(key_data.get("time", 0.0)), key_value)
+			_stats["animation_tracks"] += 1
+		if animation.get_track_count() > 0:
+			var safe_name := _safe_node_name(clip_name)
+			if library.has_animation(safe_name):
+				safe_name += "__" + str(_stats["animation_clips"])
+			library.add_animation(safe_name, animation)
+			_stats["animation_clips"] += 1
+	if _stats["animation_clips"] > 0:
+		_animation_player.add_animation_library("", library)
+		_animation_player.set_meta("original_animation_names", library.get_animation_list())
+		_animation_player.set_meta("unsupported_curve_count", parsed.get("unsupported_curves", []).size())
+
+func play_original_animation(animation_name: String, blend_time: float = 0.1) -> bool:
+	if _animation_player == null:
+		return false
+	var library := _animation_player.get_animation_library("")
+	if library == null or not library.has_animation(animation_name):
+		return false
+	_animation_player.play(animation_name, blend_time)
+	return true
+
+func _resolve_animation_track_path(unity_path: String) -> NodePath:
+	var normalized := unity_path.strip_edges().trim_prefix("/").trim_suffix("/")
+	if normalized.is_empty():
+		return NodePath()
+	var parts := normalized.split("/", false)
+	var matched_object_id := 0
+	var best_score := -1
+	for object_id_value in _objects_by_id.keys():
+		var object_id := int(object_id_value)
+		var chain: Array[String] = []
+		var current_id := object_id
+		var visited: Dictionary = {}
+		while current_id != 0 and _objects_by_id.has(current_id) and not visited.has(current_id):
+			visited[current_id] = true
+			var item: Dictionary = _objects_by_id[current_id]
+			chain.push_front(str(item.get("name", "")))
+			var parent_transform_id := int(item.get("parent_transform_file_id", 0))
+			current_id = int(_transform_to_object.get(parent_transform_id, 0))
+		if chain.size() > parts.size():
+			chain = chain.slice(chain.size() - parts.size())
+		var matches := chain == parts or (chain.size() >= parts.size() and chain.slice(chain.size() - parts.size()) == parts)
+		if matches:
+			var score := parts.size()
+			if score > best_score:
+				best_score = score
+				matched_object_id = object_id
+	if matched_object_id == 0:
+		return NodePath()
+	var object_data: Dictionary = _objects_by_id[matched_object_id]
+	var transform_id := int(object_data.get("transform_file_id", 0))
+	if _active_skeleton != null:
+		var bone_name := _bone_name_for_transform(transform_id)
+		if not bone_name.is_empty() and _active_skeleton.find_bone(bone_name) >= 0:
+			return NodePath(str(get_path_to(_active_skeleton)) + ":" + bone_name)
+	var target: Node3D = _nodes_by_id.get(matched_object_id)
+	if target == null:
+		return NodePath()
+	return get_path_to(target)
 
 func _create_object_node(object_id: int) -> Node3D:
 	if _nodes_by_id.has(object_id):
@@ -117,6 +243,8 @@ func _create_object_node(object_id: int) -> Node3D:
 	else:
 		node = Node3D.new()
 	node.name = _safe_node_name(str(object_data.get("name", "GameObject"))) + "__" + str(object_id)
+	node.set_meta("unity_name", str(object_data.get("name", "GameObject")))
+	node.set_meta("unity_file_id", object_id)
 	parent_node.add_child(node)
 	_nodes_by_id[object_id] = node
 	if is_rigidbody:
@@ -231,6 +359,7 @@ func _add_skinned_mesh(node: Node3D, object_data: Dictionary, renderer: Dictiona
 			skeleton.queue_free()
 			return false
 		skeletons_by_root[skeleton_root_id] = skeleton
+		_active_skeleton = skeleton
 		_stats["skeleton_bones"] += skeleton.get_bone_count()
 
 	var base_mesh := _resolve_mesh(mesh_info)
