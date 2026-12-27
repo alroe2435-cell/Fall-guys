@@ -18,6 +18,7 @@ on:
       - "tools/build_godot_round_catalog.py"
       - "tools/export_unity_assets_for_godot.py"
       - "tools/extract_ui_menu_evidence.py"
+      - "tools/extract_all_unity_prefabs_for_godot.py"
       - "tests/test_extract_all_unity_scenes.py"
       - "tests/test_unity_scene_inventory.py"
       - "tests/test_unity_scene_inspection.py"
@@ -28,6 +29,7 @@ on:
       - "tests/test_unet_game_server_evidence.py"
       - "tests/test_store_cosmetics_evidence.py"
       - "tests/test_ui_menu_evidence.py"
+      - "tests/test_extract_all_unity_prefabs.py"
       - "tests/test_godot_round_catalog.py"
       - "tests/test_unity_asset_export.py"
   workflow_dispatch:
@@ -84,6 +86,7 @@ jobs:
           python3 tests/test_unet_game_server_evidence.py
           python3 tests/test_store_cosmetics_evidence.py
           python3 tests/test_ui_menu_evidence.py
+          python3 -m unittest discover -s tests -p 'test_extract_all_unity_prefabs.py' -v
           python3 tests/test_godot_round_catalog.py
           python3 -m unittest discover -s tests -p 'test_unity_asset_export.py' -v
 
@@ -138,6 +141,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/extract_ui_menu_evidence.py --csharp input/csharp/decompiled-source --assets-root "$ASSETS_ROOT" --out report/six-systems/ui-menu
+          python3 tools/extract_all_unity_prefabs_for_godot.py --assets-root "$ASSETS_ROOT" --output report/six-systems/ui-menu/all-prefab-graphs
           python3 tools/extract_store_cosmetics_evidence.py --csharp input/csharp/decompiled-source --isil input/isil/isil-output/IsilDump --out report/six-systems/store-cosmetics
 
       - name: System 5 — export original visual, texture, font, audio and middleware assets
@@ -160,6 +164,7 @@ jobs:
             "character_animation": root / "character/fallguy-animation-godot.json",
             "gameplay_physics": root / "gameplay/method-dossier-summary.json",
             "ui_menus": root / "ui-menu/ui-menu-evidence-summary.json",
+            "ui_prefab_graphs": root / "ui-menu/all-prefab-graphs/prefab-graphs-index.json",
             "store_cosmetics": root / "store-cosmetics/store-cosmetics-summary.json",
             "visual_audio_assets": root / "visual-audio/godot-asset-export-report.json",
             "online_client": root / "online-client/online-client-evidence-summary.json",
