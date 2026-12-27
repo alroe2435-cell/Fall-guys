@@ -18,7 +18,7 @@ class UnitySceneInventoryTests(unittest.TestCase):
             (root / "FallGuy_TailTag_100.unity").write_text("--- !u!1 &4\nGameObject:\n  m_Name: TailTagRoot\n", encoding="utf-8")
             (root / "Tailtag_Teams.unity").write_text("--- !u!1 &5\nGameObject:\n  m_Name: TeamTailTagRoot\n", encoding="utf-8")
             report = inventory_scenes(root)
-            self.assertEqual(report["scene_count"], 1)
+            self.assertEqual(report["scene_count"], 3)
             self.assertEqual(report["confirmed_round_scene_matches"]["See Saw"], ["FallGuy_SeeSaw_100.unity"])
             self.assertEqual(report["scenes"][0]["game_object_count"], 1)
             self.assertEqual(report["scenes"][0]["mono_behaviour_count"], 1)
