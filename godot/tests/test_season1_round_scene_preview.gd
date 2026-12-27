@@ -42,11 +42,11 @@ func _initialize() -> void:
 	root.add_child(preview)
 	await process_frame
 
-	var candidate := preview.load_round_preview("Egg Scramble")
+	var candidate: Dictionary = preview.load_round_preview("Egg Scramble")
 	_assert(candidate.get("status") == "SCENE_MATCH_REQUIRES_REVIEW", "candidate scene mapping is not treated as confirmed")
-	var unknown := preview.load_round_preview("Dizzy Heights")
+	var unknown: Dictionary = preview.load_round_preview("Dizzy Heights")
 	_assert(unknown.get("status") == "NO_SOURCE_SCENE_GRAPH", "unknown round does not load a fabricated scene")
-	var confirmed := preview.load_round_preview("See Saw")
+	var confirmed: Dictionary = preview.load_round_preview("See Saw")
 	_assert(confirmed.get("status") == "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND", "confirmed source scene builds as structural preview")
 	_assert(bool(confirmed.get("preview_only", false)), "preview is explicitly marked non-playable")
 	_assert(not confirmed.get("build_stats", {}).is_empty(), "scene builder returns structural build statistics")
