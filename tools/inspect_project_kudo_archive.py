@@ -87,7 +87,7 @@ def main() -> int:
                 result["unity_indicators"].append({"path": name, "bytes": info.file_size})
             if ext in TEXT_EXTS and info.file_size <= 1024 * 1024 and text_budget > 0:
                 raw = z.read(info)
-                if b"\\x00" not in raw[:4096]:
+                if b"\x00" not in raw[:4096]:
                     decoded = raw.decode("utf-8", errors="replace")
                     text_name = re.sub(r"[^A-Za-z0-9_.-]+", "_", name.replace("/", "__"))[:150]
                     target = out / "text_samples" / text_name
