@@ -85,6 +85,9 @@ class GodotRoundCatalogTest(unittest.TestCase):
                         "level_badge_name": "Rotatonator",
                     },
                 ],
+                "archetypes": [
+                    {"name": "Race", "soundbank": "BNK_Music_Gameplay_Race", "soundevent": "MUS_InGame_Round_Race", "tag_colour": "#00EC6A"},
+                ],
             }), encoding="utf-8")
             result = MODULE.build(inventory, graphs, kudo)
             by_name = {row["official_round_name"]: row for row in result["rounds"]}
@@ -94,6 +97,8 @@ class GodotRoundCatalogTest(unittest.TestCase):
             self.assertEqual(dizzy["kudo_evidence"]["scene_name"], "FallGuy_Gauntlet_02_01")
             self.assertTrue(dizzy["kudo_evidence"]["scene_graph_match_in_original_inventory"])
             self.assertEqual(dizzy["kudo_evidence"]["original_graph_path"], "Gauntlet02.json")
+            self.assertEqual(dizzy["kudo_evidence"]["archetype_audio"]["soundbank"], "BNK_Music_Gameplay_Race")
+            self.assertEqual(dizzy["kudo_evidence"]["archetype_audio"]["soundevent"], "MUS_InGame_Round_Race")
             self.assertEqual(result["kudo_evidence_round_count"], 1)
 
 if __name__ == "__main__":
