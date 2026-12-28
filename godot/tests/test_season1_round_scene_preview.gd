@@ -24,6 +24,20 @@ func _initialize() -> void:
 				}]
 			},
 			{
+				"official_round_name": "Hoopsie Daisy",
+				"mapping_status": "candidate_scene_name_match_not_verified",
+				"source_scenes": [{
+					"scene_name": "Hoops_01.unity",
+					"graph_path": "seesaw-scene-graph.json",
+					"graph_available": true
+				}],
+				"kudo_evidence": {
+					"cross_build_mapping_status": "kudo_config_crosschecked_to_original_scene_asset",
+					"original_graph_path": "seesaw-scene-graph.json",
+					"matched_original_scene_name": "Hoops.unity"
+				}
+			},
+			{
 				"official_round_name": "Dizzy Heights",
 				"mapping_status": "no_scene_name_match",
 				"source_scenes": [],
@@ -48,7 +62,10 @@ func _initialize() -> void:
 	await process_frame
 
 	var candidate: Dictionary = preview.load_round_preview("Egg Scramble")
-	_assert(candidate.get("status") == "SCENE_MATCH_REQUIRES_REVIEW", "candidate scene mapping is not treated as confirmed")
+	_assert(candidate.get("status") == "SCENE_MATCH_REQUIRES_REVIEW", "candidate scene without Kudo cross-check still requires review")
+	var kudo_candidate: Dictionary = preview.load_round_preview("Hoopsie Daisy")
+	_assert(kudo_candidate.get("status") == "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND", "Kudo cross-check can supply a structural preview for an original candidate")
+	_assert(kudo_candidate.get("preview_mapping_status") == "kudo_crossbuild_scene_reference_only", "candidate preview uses explicit Kudo cross-build status")
 	var kudo_crosscheck: Dictionary = preview.load_round_preview("Dizzy Heights")
 	_assert(kudo_crosscheck.get("status") == "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND", "Kudo cross-checked scene can build as a structural preview")
 	_assert(kudo_crosscheck.get("preview_mapping_status") == "kudo_crossbuild_scene_reference_only", "Kudo scene preview remains separately labeled")
