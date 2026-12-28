@@ -162,6 +162,15 @@ jobs:
             --input report/godot-import/fallguy-animation-controller.json \
             --output report/godot-import/fallguy-animation-godot.json
 
+      - name: Extract Kudo-crosschecked See Saw variant2 scene
+        run: |
+          set -euo pipefail
+          ASSETS_ROOT="$(find input/unity-project -type d -name Assets -print -quit)"
+          python3 tools/inspect_unity_scene_for_godot.py \
+            --assets-root "$ASSETS_ROOT" \
+            --scene-name "FallGuy_SeeSaw_variant2.unity" \
+            --output report/godot-import/seesaw-variant2-scene-graph.json
+
       - name: Diagnose original Fall Guy skin source data
         run: |
           set -euo pipefail
