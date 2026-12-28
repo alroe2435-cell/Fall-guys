@@ -203,3 +203,7 @@ The full ZIP manifest contains no nested APK/archive and no separate .unity, .le
 
 The archive contains matching native runtime libraries for both arm64-v8a and armeabi-v7a: libil2cpp, libunity, libfmod, libfmodstudio, libmain, and libnanosockets. This confirms that this Kudo build was packaged for both 64-bit and 32-bit ARM Android devices. These Unity native libraries are architectural evidence only and are not directly reusable as Godot runtime libraries.
 
+### Kudo-to-original scene-name cross-check
+
+The KudoContent round-to-scene_name records were compared with the verified 46-scene original Windows inventory. All 25 Season 1 launch rounds have a matching original scene asset name after stripping the Kudo-specific FallGuy_ prefix and applying ten explicit variant aliases. The round-catalog builder now records the matched original scene, match method, and a separate cross-build status without changing the original-source mapping status. An automated 25/25 regression test has been added; its next full asset-conversion workflow run is pending.
+
