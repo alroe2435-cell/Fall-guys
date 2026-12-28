@@ -60,3 +60,7 @@ The project decision remains unchanged: Fall Guys Season 1 Legacy in Godot 4.9-d
 
 The Android data.unity3d payload was parsed into 210,015 Unity serialized objects. Cpp2IL's Android APK handler identified Unity 2021.3.45f2 and produced 108 managed DLL outputs, reporting 59,041/59,041 methods decompiled. Three oversized methods were skipped for analysis, including KudoServer.Bots.RaceThink. A targeted ILSpy pass is extracting only the Kudo level-loading, show-flow, reward, bot, and Photon Fusion networking types with string literals and credentials redacted. The project remains Season 1 in Godot; this evidence is being used to improve reconstruction accuracy, not to change the engine or season scope.
 
+### Kudo gameplay-logic discovery
+
+The expanded IL2CPP symbol inventory exposes KudoServer implementations for See Saw, Hex, Hoops, Perfect Match, Tip Toe, Rock 'N' Roll push probing, generic round qualification/elimination, team/tail planning, spawn positions, and a 728-method bot AI class with round-specific routines for many Season 1 modes. This is a stronger reference than the initial asset-only comparison. The project is adding a source-free ILSpy method-evidence pass (signatures, calls, numeric constants, control-flow shape only) so relevant mechanics can be ported into Godot without publishing decompiled source. Kudo-specific behavior remains a reference to verify against the original Windows assets.
+
