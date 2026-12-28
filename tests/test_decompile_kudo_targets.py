@@ -21,6 +21,21 @@ class KudoMethodEvidenceTests(unittest.TestCase):
             self.assertNotIn(secret, redacted)
         self.assertIn("[REDACTED_STRING]", redacted)
 
+    def test_decodes_possible_float_bit_patterns(self):
+        decoded = module.decode_float_constants([
+            "1088421888",
+            "4636737291354636288",
+            "100",
+        ])
+        self.assertIn(
+            {"raw_bits": "1088421888", "encoding": "float32_bits", "possible_value": 7.0},
+            decoded,
+        )
+        self.assertIn(
+            {"raw_bits": "4636737291354636288", "encoding": "float64_bits", "possible_value": 100.0},
+            decoded,
+        )
+
     def test_extracts_method_shape_without_publishing_body_text(self):
         source = '''
         public static void UpdateRound(float now)
