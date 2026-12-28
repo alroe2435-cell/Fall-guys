@@ -29,7 +29,7 @@ def digest(path: Path) -> str:
 
 
 
-def copy_loose_asset_files(assets_root: Path, output_root: Path, records: list, counts: dict) -> None:
+def copy_loose_asset_files(assets_root: Path, output_root: Path, records: list, counts: dict) -> int:
     """Preserve AssetRipper's already-decoded image, font and FMOD bank files.
 
     These files are not Unity serialized objects, so UnityPy's object iterator
