@@ -230,3 +230,7 @@ These are field identifiers, not verified runtime values. The next method-eviden
 
 The round-by-round research plan is maintained in [KUDO_SEASON1_MECHANIC_EVIDENCE_MAP.md](KUDO_SEASON1_MECHANIC_EVIDENCE_MAP.md), which maps Kudo-side server classes to all 25 original Season 1 rounds and their original Windows scene cross-references.
 
+### Source-free method evidence result (2026-12-28)
+
+The targeted ILSpy pass completed successfully for 39/39 requested types and emitted 928 method-level summaries without uploading decompiled C# or method-body text. Selected counts include KudoServer.Bots (244 round-relevant method summaries), SeeSaw (15), Hex (16), Hoops (29), PerfectMatchInfo (9), TipToeInfo (12), RnrBraceProbe (8), and Show (22). The summaries contain signatures, call/member references, numeric constants, and control-flow shape. Numeric constants that may be IEEE float bit patterns are being decoded separately before using them as physics values.
+
