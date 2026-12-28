@@ -211,3 +211,7 @@ The KudoContent round-to-scene_name records were compared with the verified 46-s
 
 The type inventory includes Kudo.HarmonyPatch, multiple KudoServer.*Patch classes (including bot-grab and mirrored-grab patches), a KudoServer gameplay namespace, Kudo.Net Fusion session/network types, and Kudo front-end/mobile classes. This strongly suggests Kudo's build is not a simple Unity wrapper: it combines original Fall Guys client assemblies/assets with runtime patching, custom round/server logic, a separate account/matchmaking layer, Photon Fusion gameplay networking, and mobile-specific input/graphics systems. Exact patch behavior and authority semantics still require method-body evidence. This architecture is a research reference only; the active project remains Godot 4.9-dev1.
 
+### Kudo round-config default-value warning
+
+The 27 KudoContent round records carry generic-looking values across the roster (for example, 120-second duration, 60 maximum participants, 100% qualification, and `is_final_round=false`, including records whose archetype is Final). These are not reliable per-round gameplay rules. KudoServer.Show separately exposes runtime duration, qualification, timer-visibility, final-round, and round-planning logic, so the generic TextAsset values must not be treated as authoritative original Season 1 rules. The round evidence JSON intentionally preserves scene/archetype identity but excludes these generic rule values.
+
