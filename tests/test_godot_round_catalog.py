@@ -39,6 +39,19 @@ class GodotRoundCatalogTest(unittest.TestCase):
 
 
 
+
+    def test_kudo_evidence_source_is_pinned_and_covers_exact_launch_roster(self):
+        evidence_path = Path(__file__).resolve().parents[1] / "evidence" / "kudo" / "kudo-season1-round-evidence.json"
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(evidence["season1_rounds"]), 25)
+        self.assertEqual(
+            {row["official_round_name"] for row in evidence["season1_rounds"]},
+            set(MODULE.ROUNDS),
+        )
+        self.assertEqual(len(evidence["additional_rounds"]), 2)
+        self.assertEqual(evidence["source"]["archive_sha256"], "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba")
+        self.assertFalse(evidence["interpretation"]["original_source_confirmation"])
+
     def test_kudo_evidence_attaches_scene_candidate_without_promoting_mapping(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
