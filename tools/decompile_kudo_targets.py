@@ -131,7 +131,7 @@ def decode_float_constants(values: list[str]) -> list[dict]:
     decoded = []
     seen = set()
     for raw in values:
-        if not re.fullmatch(r"\\d+", raw):
+        if not re.fullmatch(r"\d+", raw):
             continue
         value = int(raw)
         candidates = []
