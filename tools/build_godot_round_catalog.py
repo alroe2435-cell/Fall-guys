@@ -25,6 +25,10 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
         for row in (kudo_evidence or {}).get("season1_rounds", [])
     }
     kudo_source = (kudo_evidence or {}).get("source", {})
+    kudo_archetypes = {
+        row.get("name"): row
+        for row in (kudo_evidence or {}).get("archetypes", [])
+    }
     confirmed = inventory.get("confirmed_round_scene_matches", {})
     candidates = inventory.get("candidate_round_scene_matches_not_yet_verified", {})
     rows = []
@@ -56,6 +60,7 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
         if kudo_row:
             kudo_scene_name = kudo_row.get("scene_name")
             kudo_graph = graph_by_scene.get(kudo_scene_name) or graph_by_stem.get(Path(kudo_scene_name or "").stem.casefold())
+            archetype_audio = kudo_archetypes.get(kudo_row.get("archetype"), {})
             kudo_attachment = {
                 "evidence_status": "kudo_config_candidate_not_original_source_confirmation",
                 "source_archive": kudo_source.get("archive"),
@@ -65,6 +70,11 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
                 "display_name_key": kudo_row.get("display_name_key"),
                 "scene_name": kudo_scene_name,
                 "archetype": kudo_row.get("archetype"),
+                "archetype_audio": {
+                    "soundbank": archetype_audio.get("soundbank"),
+                    "soundevent": archetype_audio.get("soundevent"),
+                    "tag_colour": archetype_audio.get("tag_colour"),
+                } if archetype_audio else None,
                 "loading_screen_name": kudo_row.get("loading_screen_name"),
                 "level_badge_name": kudo_row.get("level_badge_name"),
                 "scene_graph_match_in_original_inventory": kudo_graph is not None,
