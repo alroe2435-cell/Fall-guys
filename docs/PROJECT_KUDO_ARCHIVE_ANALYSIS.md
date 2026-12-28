@@ -116,3 +116,68 @@ High-value next investigations:
 - The presence of Catapult, Fall Guys protocol, Fusion, Photon, and Kudo-specific assemblies does not prove the online service is live, compatible with the official service, or reproducible.
 - Kudo's Android build is a separate evidence source. Do not replace original Season 1 source assets with Kudo assets unless identity, version, provenance, and fidelity are verified.
 - The current project target remains Fall Guys Season 1 Legacy in Godot 4.9-dev1. Kudo analysis is research input, not a change of engine or scope.
+
+## 9. Deeper Unity serialized-object and Kudo content results
+
+UnityPy successfully parsed the 553,774,550-byte data.unity3d file as one Unity serialized file. It reported 210,015 objects. Important structural counts:
+
+- 56,278 GameObjects; 45,659 Transforms; 34,336 MonoBehaviours.
+- 15,551 MeshFilters; 15,491 MeshRenderers; 1,253 Meshes; 1,327 Texture2D objects; 945 Sprites.
+- 167 AnimationClips; 44 AnimatorControllers; 430 Animators; 315 SkinnedMeshRenderers.
+- 551 Rigidbodies; 4,853 MeshColliders; 2,548 BoxColliders; 672 CapsuleColliders; 472 SphereColliders; 75 HingeJoints.
+
+These are counts of serialized objects in the Kudo Android build. They are not counts of unique playable assets or proof that every object is used by Season 1.
+
+The KudoContent TextAsset has content version 0.0.1 and includes:
+
+- 27 level-round records: all 25 names from the original Season 1 launch roster, plus Wall Guys and Penguin Pursuit.
+- A scene_name field for every round record, plus loading-screen and level-badge identifiers.
+- Eight level archetypes: Final, Hunt, Invisibeans, Logic, Race, Survival, Team, and Time attack. Each record includes sound-bank and sound-event identifiers.
+- 12,883 localization records.
+- Cosmetic collection counts including 56 colour schemes, 84 lower costume pieces, 86 upper costume pieces, 2 monolithic costumes, 14 emotes, 10 faceplates, 64 patterns, 10 punchlines, 5 currencies, and 11 rarities.
+
+The separate cms_data TextAsset describes 34 achievements, 7 challenges, 3 badges, 205 store bundles, 188 store bundle slots, 5 store sections, 5 store bundle groups, 2 stores, and additional progression/economy collections. These are structural counts only; live prices, availability, stock, and account state must not be inferred from them.
+
+The 27 Kudo scene-name mappings are useful corroborating evidence, but remain a separate Kudo-build source until each scene name is cross-checked against the original Windows archive's scene graph. Do not promote a Kudo mapping to an original-source confirmed mapping solely because it appears in this APK.
+
+Caution: some Kudo round configuration fields are generic or inconsistent with the known launch roster (for example, final-round classification flags do not consistently identify the rounds whose archetype is Final). Do not copy Kudo's duration, participant limits, qualification values, or round rules into the original Season 1 game without independent corroboration.
+
+The BuildInfo TextAsset reports a build date of 29/03/2019, time 16:48, and revision identifier f5161080. This is a build-info clue, not proof of the Unity Editor version or the exact public game release.
+
+## 10. IL2CPP symbol-level architecture
+
+Il2CppDumper successfully parsed the ARM64 libil2cpp.so and global-metadata.dat, detected metadata version 31, found code and metadata registration addresses, and generated dump.cs plus DummyDll assemblies. Its process then threw a console ReadKey exception after printing that dumping and dummy-DLL generation were complete. The generated declarations are useful; the non-zero process exit is not evidence that method bodies were recovered.
+
+The symbol dump contains the following Kudo systems and method declarations:
+
+- KudoServer.Show: round selection, SceneOf, NewShow, Advance, PlanRound, Score, EstimatedOut, QualifyPercent, RunsItsWholeTime, EndsWhenEnoughOut, UseLevelFiles, PlayCopyIn, and UseLevel.
+- KudoShowFlow: client first-level loading, after-round flow, next-round flow, victory, show-over, reward screen, and scene loading.
+- KudoServerLobby: lobby boot, status publication, starting the show, and restarting.
+- Kudo.Net.KudoBackend: account resolution, login state, account identity, retry state, and server state.
+- Kudo.Net.KudoNetSession: Connect, Matchmake, BackendLogin, MatchmakeBackend, StartRunner, SyncRoundBeans, SyncSpawnedObjects, player join/leave callbacks, round reporting, and elimination state.
+- KudoNetBean, KudoNetThing, and KudoNetPuppetDriver: player and object replication/puppet-related components.
+- KudoRewards, KudoUI, KudoTouch, KudoGraphics, and KudoPlayerBoot: progression, interface, controls, graphics, and startup systems.
+
+The referenced networking types include Photon Fusion NetworkRunner/NetworkBehaviour callbacks, alongside Catapult and Fall Guys protocol assemblies. This establishes a Kudo-specific Fusion-based networking layer in the Android client. It does not prove that its backend is currently online or that it is compatible with official Fall Guys services.
+
+The first Cpp2IL attempt failed because the extracted directory was passed as a desktop game folder, while Cpp2IL has a dedicated Android APK handler. The next workflow now presents the ZIP as an APK to that handler so it can discover libil2cpp.so, global-metadata.dat, and data.unity3d itself. This corrected method-recovery attempt has not yet been verified.
+
+Raw IL2CPP dumps and string-literal tables are intentionally excluded from public workflow artifacts. Only sanitized class, field, method, and offset identifiers are emitted.
+
+## 11. Exact FMOD bank comparison
+
+The original Windows archive and Kudo Android archive each contain 50 FMOD banks, and all 50 basenames match.
+
+- 7 banks are byte-identical by SHA-256.
+- 43 banks have different content hashes.
+- Master.bank and Master.strings.bank are byte-identical.
+- The Master.strings.bank inventory contains 388 extracted strings, including event/path names for music, UI, character Foley, grabs, impacts, and obstacle sounds.
+
+Most of the 43 differing Kudo banks are substantially smaller than the corresponding original Windows banks. The size difference alone does not establish whether Kudo recompressed, removed, or rebuilt audio content. The identical Master.strings.bank is strong evidence that the two builds share the same event-string table; individual bank events and sample payloads still need comparison.
+
+## 12. Sensitive TextAsset handling
+
+A TextAsset name indicates a possible Azure storage key. Its value was not included in the report or used. The first unfiltered deep-analysis workflow artifact was deleted. The inspection workflow has been changed to redact key-, token-, credential-, and authentication-like TextAsset names and values, summarize only selected game-data structure, and publish no raw IL2CPP dump or string-literal table.
+
+Because ProjectKudo.zip remains attached to a public GitHub Release, treat the key-like TextAsset as potentially sensitive. Do not use or redistribute its value. If it is an active credential, the credential owner should rotate it and the public release asset should be replaced or removed.
+
