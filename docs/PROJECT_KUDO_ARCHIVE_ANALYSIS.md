@@ -195,3 +195,7 @@ Because ProjectKudo.zip remains attached to a public GitHub Release, treat the k
 
 These declarations provide concrete targets for the next targeted method-body review: KudoLevel.Load, KudoServer.Show.UseLevelFiles, KudoServer.Show.UseLevel, KudoNetSession.Matchmake/StartRunner/SyncRoundBeans/SyncSpawnedObjects, KudoNetBean.FixedUpdateNetwork/RPC_Pose, and KudoNetThing.FixedUpdateNetwork/FollowScripted.
 
+### Packaged level-file inventory caveat
+
+The full ZIP manifest contains no nested APK/archive and no separate .unity, .level, or loose round-file collection. The 553.8 MB data.unity3d file is the primary serialized Unity asset container. Therefore the Show.UseLevelFiles and KudoLevel.Load/PlayCopyIn symbols do not prove that standalone level files are packaged beside the APK. They may refer to runtime-generated, downloaded, or data-driven level overrides, or to files inside the Unity data container. The exact behavior must come from method-body review.
+
