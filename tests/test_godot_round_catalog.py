@@ -127,6 +127,7 @@ class GodotRoundCatalogTest(unittest.TestCase):
             self.assertEqual(dizzy["kudo_evidence"]["evidence_status"], "kudo_config_candidate_not_original_source_confirmation")
             self.assertEqual(dizzy["kudo_evidence"]["scene_name"], "FallGuy_Gauntlet_02_01")
             self.assertTrue(dizzy["kudo_evidence"]["scene_graph_match_in_original_inventory"])
+            self.assertEqual(dizzy["kudo_evidence"]["cross_build_mapping_status"], "kudo_config_crosschecked_to_original_scene_asset")
             self.assertEqual(dizzy["kudo_evidence"]["original_graph_path"], "Gauntlet02.json")
             self.assertEqual(dizzy["kudo_evidence"]["archetype_audio"]["soundbank"], "BNK_Music_Gameplay_Race")
             self.assertEqual(dizzy["kudo_evidence"]["archetype_audio"]["soundevent"], "MUS_InGame_Round_Race")
