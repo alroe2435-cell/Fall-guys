@@ -1,0 +1,44 @@
+name: Inspect Project Kudo archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-project-kudo-archive.yml"
+      - "tools/inspect_project_kudo_archive.py"
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: project-kudo-archive-inspection
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout canonical project
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download ProjectKudo.zip from the Fun release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work
+          gh release download Fun --repo alroe2435-cell/Fall-guys --pattern "ProjectKudo.zip" --dir work
+      - name: Verify uploaded archive identity
+        run: |
+          echo "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba  work/ProjectKudo.zip" | sha256sum --check
+      - name: Inventory ZIP without extracting game binaries
+        run: |
+          python tools/inspect_project_kudo_archive.py --archive work/ProjectKudo.zip --output reports/project-kudo
+      - name: Upload archive inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-kudo-first-pass-inspection
+          path: reports/project-kudo/
+          if-no-files-found: error
+          retention-days: 30
