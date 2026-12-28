@@ -168,3 +168,5 @@ A separate verification path now extracts and instantiates `FallGuy_SeeSaw_varia
 
 The Season 1 structural-preview loader has also been extended to use Kudo-to-original scene cross-references when a direct original round-name mapping is unavailable or only a candidate. Such previews are explicitly labeled `kudo_crossbuild_scene_reference_only`; direct original confirmed mappings remain preferred, and candidate-only mappings without Kudo corroboration still require review. This makes source-backed geometry inspection possible for the full 25-round roster without claiming that any preview is a complete playable round.
 
+The next asset-conversion pass also generates a structural comparison report between the original `SeeSaw_100` and Kudo-crosschecked `SeeSaw_variant2` scene graphs. It compares object names, mesh references, component types, colliders, rigidbodies, joints, and lights; it does not choose a variant solely by similarity.
+
