@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decompile selected Kudo types from Cpp2IL assemblies and redact literals."""
+"""Extract method-level evidence from selected Kudo IL2CPP types without publishing source."""
 from __future__ import annotations
 import argparse
 import json
@@ -16,14 +16,31 @@ TARGETS = [
     "Kudo.KudoShowFlow",
     "Kudo.KudoServerLobby",
     "Kudo.KudoRewards",
+    "Kudo.KudoShop",
     "Kudo.KudoRound",
     "Kudo.KudoLevel",
     "Kudo.KudoUI",
     "Kudo.KudoTouch",
     "Kudo.KudoGraphics",
     "Kudo.KudoProgress",
+    "Kudo.KudoInput",
+    "Kudo.KudoFrontEnd",
     "KudoServer.Show",
     "KudoServer.Bots",
+    "KudoServer.SeeSaw",
+    "KudoServer.Hex",
+    "KudoServer.Hoops",
+    "KudoServer.PerfectMatchInfo",
+    "KudoServer.TipToeInfo",
+    "KudoServer.RnrBraceProbe",
+    "KudoServer.Round",
+    "KudoServer.LevelPrep",
+    "KudoServer.Directors",
+    "KudoServer.Players",
+    "KudoServer.Teams",
+    "KudoServer.Balls",
+    "KudoServer.Tails",
+    "KudoServer.StartPositions",
 ]
 CANDIDATE_ASSEMBLIES = [
     "Kudo.Net.dll",
@@ -31,21 +48,120 @@ CANDIDATE_ASSEMBLIES = [
     "Assembly-CSharp.dll",
     "MT.FGClient.dll",
 ]
+BOT_METHOD_KEYWORDS = (
+    "BlockParty", "DoorDash", "SeeSaw", "Seesaw", "Hex", "Hoop", "Match",
+    "TipToe", "Rock", "Roll", "Tail", "Egg", "Jinx", "Jump", "FallBall",
+    "FallMountain", "Slime", "Fruit", "Gate", "Whirly", "Race", "Grab",
+    "Carry", "Throw", "Team", "Final", "OnRound", "FixedUpdate", "Reset",
+    "PreRound", "NewRound", "Think", "Flee", "Plan", "Start", "Finish",
+)
+CS_KEYWORDS = {
+    "if", "for", "foreach", "while", "switch", "catch", "using", "lock",
+    "return", "new", "typeof", "sizeof", "nameof", "checked", "unchecked",
+}
 
-def sanitize_source(source: str) -> str:
-    # Redact raw, verbatim, interpolated, and ordinary C# string literals.
+def redact_literals(source: str) -> str:
     source = re.sub(r'(?s)""".*?"""', '"[REDACTED_STRING]"', source)
     source = re.sub(r'(?:\$@|@\$|\$|@)?"(?:[^"]|"")*"', '"[REDACTED_STRING]"', source)
     source = re.sub(r'\$?"(?:\\.|[^"\\])*"', '"[REDACTED_STRING]"', source)
-    # Avoid publishing embedded binary keys or opaque byte material.
     source = re.sub(r'new\s+(?:u?byte|sbyte)\s*\[\s*\]\s*\{[^}]*\}', 'new byte[] { /* REDACTED */ }', source, flags=re.S)
     source = re.sub(r'(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+', 'Bearer [REDACTED]', source)
     source = re.sub(r'(?i)(api[_-]?key|access[_-]?token|secret|password|credential)\s*[:=]\s*[^,;\r\n]+', r'\1=[REDACTED]', source)
     source = re.sub(r'https?://[^\s"<>]+', '[REDACTED_URL]', source, flags=re.I)
     return source
 
-def safe_name(value: str) -> str:
-    return re.sub(r"[^A-Za-z0-9_.-]+", "_", value)
+def _strip_comments(line: str) -> str:
+    return re.sub(r'//.*$', '', line)
+
+def _method_name(signature: str) -> str:
+    matches = re.findall(r'([A-Za-z_]\w*|\.cctor)\s*\(', signature)
+    return matches[-1] if matches else "unknown"
+
+def _method_blocks(source: str) -> list[tuple[str, str]]:
+    lines = source.splitlines()
+    methods = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not re.match(r'^\s*(?:public|private|protected|internal)\s+', line) or "(" not in line:
+            i += 1
+            continue
+        signature_lines = [line.strip()]
+        j = i
+        while j + 1 < len(lines) and not any(x in signature_lines[-1] for x in ("{", "=>", ";")):
+            j += 1
+            signature_lines.append(lines[j].strip())
+        signature = " ".join(signature_lines)
+        if "=>" not in signature and "{" not in signature:
+            i = j + 1
+            continue
+        if "=>" in signature and "{" not in signature:
+            methods.append((signature, signature.split("=>", 1)[1].strip().rstrip(";")))
+            i = j + 1
+            continue
+        body_lines = []
+        depth = 0
+        started = False
+        k = i
+        while k < len(lines):
+            clean = _strip_comments(lines[k])
+            body_lines.append(clean)
+            depth += clean.count("{") - clean.count("}")
+            if "{" in clean:
+                started = True
+            if started and depth <= 0:
+                break
+            k += 1
+        if started:
+            methods.append((signature, "\n".join(body_lines)))
+            i = k + 1
+        else:
+            i = j + 1
+    return methods
+
+def summarize_type_source(type_name: str, source: str) -> dict:
+    redacted = redact_literals(source)
+    methods = []
+    for signature, body in _method_blocks(redacted):
+        name = _method_name(signature)
+        if type_name == "KudoServer.Bots" and not any(key in name for key in BOT_METHOD_KEYWORDS):
+            continue
+        calls = sorted({
+            value for value in re.findall(r'\b([A-Za-z_]\w*)\s*\(', body)
+            if value not in CS_KEYWORDS and value != name
+        })
+        member_refs = sorted({
+            f"{left}.{right}"
+            for left, right in re.findall(r'\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b', body)
+        })
+        numbers = re.findall(r'(?<![A-Za-z_])(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?(?:f|F|d|D)?)', body)
+        shape = {
+            "if": len(re.findall(r'\bif\s*\(', body)),
+            "switch": len(re.findall(r'\bswitch\s*\(', body)),
+            "for": len(re.findall(r'\bfor\s*\(', body)),
+            "foreach": len(re.findall(r'\bforeach\s*\(', body)),
+            "while": len(re.findall(r'\bwhile\s*\(', body)),
+            "try": len(re.findall(r'\btry\b', body)),
+            "catch": len(re.findall(r'\bcatch\b', body)),
+            "return": len(re.findall(r'\breturn\b', body)),
+            "throw": len(re.findall(r'\bthrow\b', body)),
+            "await": len(re.findall(r'\bawait\b', body)),
+            "yield": len(re.findall(r'\byield\b', body)),
+        }
+        methods.append({
+            "name": name,
+            "signature": signature,
+            "call_names": calls[:100],
+            "member_references": member_refs[:120],
+            "numeric_constants": list(dict.fromkeys(numbers))[:100],
+            "control_flow_shape": shape,
+            "body_character_count": len(body),
+        })
+    return {
+        "type": type_name,
+        "method_count_included": len(methods),
+        "methods": methods,
+    }
 
 def main() -> int:
     p = argparse.ArgumentParser()
@@ -60,61 +176,67 @@ def main() -> int:
     assemblies = [assemblies_dir / name for name in CANDIDATE_ASSEMBLIES if (assemblies_dir / name).is_file()]
     results = []
     for target in TARGETS:
-        result = {"type": target, "status": "not_found", "assembly": None, "methods": 0, "output": None}
+        result = {"type": target, "status": "not_found", "assembly": None, "method_count_included": 0, "methods": []}
         for assembly in assemblies:
             try:
-                command = f'"{ilspy}" --type "{target}" "{assembly}"' if ilspy.lower().endswith((".cmd", ".bat")) else [ilspy, "--type", target, str(assembly)]
-                proc = subprocess.run(
-                    command,
-                    shell=ilspy.lower().endswith((".cmd", ".bat")),
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=120,
-                    check=False,
-                )
+                if ilspy.lower().endswith((".cmd", ".bat")):
+                    command = f'"{ilspy}" --type "{target}" "{assembly}"'
+                    proc = subprocess.run(command, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, check=False)
+                else:
+                    proc = subprocess.run([ilspy, "--type", target, str(assembly)], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, check=False)
             except Exception as exc:
                 result["status"] = f"tool_error:{type(exc).__name__}"
                 continue
             source = proc.stdout or ""
             if proc.returncode != 0 or not source.strip() or target.split(".")[-1] not in source:
                 continue
-            sanitized = sanitize_source(source)
-            name = safe_name(target) + ".cs"
-            target_path = out / name
-            target_path.write_text(sanitized, encoding="utf-8")
+            summary = summarize_type_source(target, source)
             result.update({
-                "status": "decompiled_sanitized",
+                "status": "method_evidence_extracted",
                 "assembly": assembly.name,
-                "methods": len(re.findall(r"^\s*(?:public|private|protected|internal)\s+[^;{}=]+\([^;{}]*\)\s*(?:\{|=>)", sanitized, flags=re.M)),
-                "output": name,
-                "output_bytes": target_path.stat().st_size,
+                "method_count_included": summary["method_count_included"],
+                "methods": summary["methods"],
             })
             break
         results.append(result)
+
     summary = {
         "tool": "ILSpy ilspycmd",
         "raw_decompilation_uploaded": False,
-        "string_literals_redacted": True,
-        "byte_array_initializers_redacted": True,
-        "url_values_redacted": True,
+        "decompiled_source_uploaded": False,
+        "method_body_text_uploaded": False,
+        "string_literals_redacted_before_analysis": True,
+        "byte_array_initializers_redacted_before_analysis": True,
+        "url_and_credential_values_redacted_before_analysis": True,
         "targets": results,
-        "decompiled_type_count": sum(x["status"] == "decompiled_sanitized" for x in results),
+        "decompiled_type_count": sum(x["status"] == "method_evidence_extracted" for x in results),
+        "method_evidence_count": sum(x["method_count_included"] for x in results),
     }
-    (out / "decompilation-summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    (out / "method-evidence.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     lines = [
-        "# Selected Kudo method decompilation (sanitized)",
+        "# Kudo method-level evidence (no decompiled source)",
         "",
-        f'- Types successfully decompiled: {summary["decompiled_type_count"]}/{len(TARGETS)}',
-        "- String literals, URLs, bearer values, and byte-array initializers are redacted.",
-        "- Raw decompilation, string-literal tables, and credentials are not included.",
+        f'- Types with extracted method evidence: {summary["decompiled_type_count"]}/{len(TARGETS)}',
+        f'- Method summaries included: {summary["method_evidence_count"]}',
+        "- Decompiled source and method-body text are not included.",
+        "- String literals, URLs, bearer values, credential-like assignments, and byte-array initializers are redacted before analysis.",
+        "- Each method summary contains only its signature, call/member identifiers, numeric constants, and control-flow shape.",
         "",
     ]
     for item in results:
-        lines.append(f'- **{item["type"]}** — {item["status"]}; assembly: {item["assembly"] or "not found"}; methods: {item["methods"]}; output: {item["output"] or "none"}')
-    (out / "DECOMPILATION-STATUS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(json.dumps({"decompiled_type_count": summary["decompiled_type_count"], "targets": results}, indent=2))
+        method_names = ", ".join(x["name"] for x in item["methods"][:28])
+        if len(item["methods"]) > 28:
+            method_names += ", ..."
+        lines.append(f'- **{item["type"]}** — {item["status"]}; assembly: {item["assembly"] or "not found"}; methods summarized: {item["method_count_included"]}; selected methods: {method_names or "none"}')
+    (out / "METHOD-EVIDENCE.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "decompiled_type_count": summary["decompiled_type_count"],
+        "method_evidence_count": summary["method_evidence_count"],
+        "targets": [
+            {"type": x["type"], "status": x["status"], "assembly": x["assembly"], "method_count_included": x["method_count_included"]}
+            for x in results
+        ],
+    }, indent=2))
     return 0 if summary["decompiled_type_count"] else 2
 
 if __name__ == "__main__":
