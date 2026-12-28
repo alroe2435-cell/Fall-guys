@@ -6,6 +6,7 @@ import collections
 import hashlib
 import json
 import pathlib
+import re
 import zipfile
 
 def digest_member(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
@@ -21,13 +22,25 @@ def inventory(path: pathlib.Path):
         for info in z.infolist():
             if info.is_dir() or not info.filename.lower().endswith(".bank"):
                 continue
+            with z.open(info) as stream:
+                header = stream.read(64)
             found.append({
                 "path": info.filename,
                 "name": pathlib.PurePosixPath(info.filename.replace("\\", "/")).name,
                 "bytes": info.file_size,
                 "sha256": digest_member(z, info),
+                "header_hex": header.hex(),
+                "header_ascii": "".join(chr(b) if 32 <= b < 127 else "." for b in header[:16]),
             })
     return found
+
+def master_strings(path: pathlib.Path):
+    with zipfile.ZipFile(path) as z:
+        matches = [i for i in z.infolist() if not i.is_dir() and pathlib.PurePosixPath(i.filename.replace("\\", "/")).name == "Master.strings.bank"]
+        if not matches:
+            return []
+        raw = z.read(matches[0])
+    return sorted({x.decode("ascii", errors="ignore") for x in re.findall(rb"[\x20-\x7e]{4,}", raw)})
 
 def main():
     p = argparse.ArgumentParser()
@@ -59,11 +72,17 @@ def main():
                     "original_sha256": old["sha256"],
                     "kudo_sha256": new["sha256"],
                     "identical": old["sha256"] == new["sha256"],
+                    "original_header_hex": old["header_hex"],
+                    "kudo_header_hex": new["header_hex"],
+                    "original_header_ascii": old["header_ascii"],
+                    "kudo_header_ascii": new["header_ascii"],
                 })
     identical = [x for x in comparisons if x["identical"]]
     different = [x for x in comparisons if not x["identical"]]
     original_only = sorted(set(old_by_name) - set(new_by_name))
     kudo_only = sorted(set(new_by_name) - set(old_by_name))
+    original_strings = master_strings(original_path)
+    kudo_strings = master_strings(kudo_path)
     result = {
         "original_archive": original_path.name,
         "kudo_archive": kudo_path.name,
@@ -76,6 +95,9 @@ def main():
         "different_pair_count": len(different),
         "original_only_names": original_only,
         "kudo_only_names": kudo_only,
+        "master_strings_identical": original_strings == kudo_strings,
+        "master_strings_original": original_strings,
+        "master_strings_kudo": kudo_strings,
         "comparisons": comparisons,
         "original_inventory": original,
         "kudo_inventory": kudo,
@@ -96,13 +118,16 @@ def main():
     ]
     lines += [f'- {x["name"]} — {x["original_bytes"]:,} bytes' for x in identical]
     lines += ["", "## Same name, different hash"]
-    lines += [f'- {x["name"]}: original {x["original_bytes"]:,} bytes; Kudo {x["kudo_bytes"]:,} bytes' for x in different]
+    lines += [f'- {x["name"]}: original {x["original_bytes"]:,} bytes; Kudo {x["kudo_bytes"]:,} bytes; headers {x["original_header_ascii"]!r} / {x["kudo_header_ascii"]!r}' for x in different]
     lines += ["", "## Kudo-only bank names"]
     lines += [f"- {x}" for x in kudo_only]
     lines += ["", "## Original-only bank names"]
     lines += [f"- {x}" for x in original_only]
+    lines += ["", "## Master.strings.bank string inventory"]
+    lines += [f"- {x}" for x in original_strings[:500]]
+    lines += ["", f"String inventory identical between builds: {original_strings == kudo_strings}"]
     (out / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(json.dumps({k: result[k] for k in ("original_bank_count", "kudo_bank_count", "same_name_pair_count", "identical_pair_count", "different_pair_count", "original_only_names", "kudo_only_names")}, indent=2))
+    print(json.dumps({k: result[k] for k in ("original_bank_count", "kudo_bank_count", "same_name_pair_count", "identical_pair_count", "different_pair_count", "original_only_names", "kudo_only_names", "master_strings_identical")}, indent=2))
 
 if __name__ == "__main__":
     main()
