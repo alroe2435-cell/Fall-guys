@@ -104,3 +104,15 @@ This is a separate architecture from the original official client evidence alrea
 
 Godot cannot directly reuse Unity's Photon Fusion runtime as-is. The Kudo architecture can guide protocol and system research, but any Godot implementation would require a compatible server/client transport and verified message/state semantics. Do not contact Kudo endpoints, reuse key-like TextAssets, or copy account credentials. The key-like TextAsset found in the APK is redacted and not used.
 
+### Kudo player and object replication symbols
+
+The IL2CPP declarations also expose two important Fusion NetworkBehaviour types:
+
+- KudoNetBean carries quantized position/rotation/velocity/animation fields, motor signature, emote, team, tail, grab target, carried-object state, spawn state, cosmetic look, and elimination flags. Its methods include FixedUpdateNetwork, RPC_Pose, SendMyPose, Render, ServerPuppetGrab, ServerPuppetCarry, ServerCarry, ServerDrop, ServerThrowKicked, and remote puppet creation/destruction.
+- KudoNetThing carries replicated object identity/level/spawn type, quantized position/rotation/velocity/spin, scale, active/kinematic flags, and possession state. Its methods include FixedUpdateNetwork, Render, Write, FollowScripted, interpolation between snapshots, scene-object takeover, and replica creation/destruction.
+- KudoNetPuppetDriver exposes Place, Shove, WithShove, and FixedUpdate methods for remote character presentation.
+
+KudoNetSession also exposes interest/relevance and replication scheduling symbols such as BeanUpdateStep, NearestViewerSqr, FindViewers, SyncRoundBeans, SyncSpawnedObjects, and TuneReliableData. These names suggest Kudo used a custom state-replication layer over Fusion, including player and physics-object synchronization. Quantization scales, tick rates, authority ownership, prediction, interpolation, and packet layouts remain unverified until the selected method bodies are inspected.
+
+The KudoBackend symbol set includes account/login operations plus server registration/heartbeat/round-reporting operations. This suggests a split between a custom account/matchmaking service and a Fusion real-time session. The APK does not contain proof that the matching backend or a dedicated server binary is included or currently running.
+
