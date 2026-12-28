@@ -2,8 +2,9 @@
 """Normalize recovered Unity transform animation curves for a Godot runtime importer.
 
 This deliberately converts only transform channels whose semantics are explicit.
-Float/property, object-reference, humanoid retargeting and BlendTree data remain
-in the report as unsupported evidence rather than being guessed.
+Float/property and object-reference curves remain unsupported evidence. BlendTree
+definitions are preserved structurally; Godot AnimationTree/BlendSpace conversion
+still requires explicit implementation and runtime verification.
 """
 from __future__ import annotations
 
@@ -148,7 +149,8 @@ def normalize_report(report: dict[str, Any]) -> dict[str, Any]:
         "limitations": [
             "Transform values are coordinate-converted; tangent interpolation is retained as evidence but not yet reproduced.",
             "Unity float/property and object-reference curves are reported, not guessed.",
-            "Humanoid Avatar retargeting, BlendTrees, nested state-machine semantics and root motion require explicit runtime conversion and validation.",
+            "BlendTree definitions are preserved in controller metadata, but Godot AnimationTree/BlendSpace conversion is not yet implemented.",
+            "Humanoid Avatar retargeting, nested state-machine semantics and root motion require explicit runtime conversion and validation.",
             "Animation tracks are normalized data; this file alone does not prove playback parity.",
         ],
     }
@@ -167,6 +169,7 @@ def main() -> None:
         "clips": len(result["clips"]),
         "transform_tracks": sum(len(clip["tracks"]) for clip in result["clips"]),
         "unsupported_curves": len(result["unsupported_curves"]),
+        "blend_trees": len((result.get("controller") or {}).get("blend_trees", [])),
         "status": "TRANSFORM_CURVES_NORMALIZED_WITH_EXPLICIT_LIMITATIONS",
     }, indent=2))
 
