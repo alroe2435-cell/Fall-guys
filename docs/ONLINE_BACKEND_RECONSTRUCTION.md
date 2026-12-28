@@ -87,3 +87,20 @@ The workflow downloads the existing ISIL artifact and produces:
 - online-client-evidence-summary.json
 
 These outputs document client evidence only. They are not a backend, an online test, or a playable build.
+
+## Separate Kudo Android networking evidence (2026-12-28)
+
+The user-provided ProjectKudo.zip contains a Unity IL2CPP Android client with Fall Guys/Catapult protocol assemblies and an additional Kudo-specific networking layer. The ARM64 Il2CppDumper symbol dump exposes declarations for:
+
+- Kudo.Net.KudoBackend: account resolution, login state, account identity, retry state, and server state.
+- Kudo.Net.KudoNetSession: Connect, Matchmake, BackendLogin, MatchmakeBackend, StartRunner, round/player synchronization, round reporting, and elimination methods.
+- KudoServerLobby: lobby publication, show start, and restart.
+- KudoShowFlow: client first-level loading, after-round/next-round flow, victory, show-over, rewards, and scene loading.
+- KudoServer.Show: round selection and planning, scene selection, scoring/qualification, timer/round-end checks, and a UseLevelFiles hook.
+
+The managed assembly list includes Photon Fusion components, Photon3Unity3D, Unity.Networking.Transport, Catapult, and Fall Guys protocol client assemblies. The method declarations and type references indicate a Kudo-specific Fusion-based gameplay networking architecture layered alongside Fall Guys/Catapult client protocol code.
+
+This is a separate architecture from the original official client evidence already documented in this file. It does not prove that Kudo's backend is an official Fall Guys backend, that it remains online, or that it is compatible with the official service. It also does not supply the server implementation or method bodies yet.
+
+Godot cannot directly reuse Unity's Photon Fusion runtime as-is. The Kudo architecture can guide protocol and system research, but any Godot implementation would require a compatible server/client transport and verified message/state semantics. Do not contact Kudo endpoints, reuse key-like TextAssets, or copy account credentials. The key-like TextAsset found in the APK is redacted and not used.
+
