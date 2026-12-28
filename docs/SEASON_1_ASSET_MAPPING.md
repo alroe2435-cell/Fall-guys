@@ -60,50 +60,50 @@ Do not invent replacement round rules where original IL2CPP gameplay logic is un
 
 The IL2CPP/Cpp2IL extraction has now exposed original class names for several Season 1 mechanics, including COMMON_SeeSaw, TipToe_Platform/TipToe_RowController, JumpShowdown_PlatformsController, HoopsManager/COMMON_Hoop, RolloutManager, TailTagManager, BlockPartyTrigger, FakeDoorController/RealDoorController and WallGuysSegmentGenerator. Shared team-objective, moving-platform, conveyor and pendulum systems are also present. This evidence narrows the missing round mappings, but a class name alone does not prove which scene uses it. See [Season 1 code evidence](SEASON_1_CODE_EVIDENCE.md).
 
-## Kudo Android round-config corroboration (not original-source confirmation)
+## Kudo Android round-config cross-reference to the original Windows scene inventory
 
 The extracted Kudo Android KudoContent TextAsset contains 27 round records with explicit round IDs, scene_name values, archetypes, loading-screen names and badge names. Twenty-five records correspond by identity/metadata to the original Season 1 launch roster; two additional records are Wall Guys and Penguin Pursuit.
 
-The following table records what Kudo's configuration says. Every row is **Kudo-build evidence**, not yet proof that the named scene exists in the original Windows archive or that its serialized behavior is identical.
+The following table records Kudo's configured scene name and the matching scene asset name in the verified original Windows AssetRipper inventory. Matching is by removing the Kudo `FallGuy_` prefix and, where required, using explicit variant aliases (for example `ChompChomp_01` → `ChompChomp`). This establishes a cross-build scene-asset match, not proof that Kudo's runtime behavior or round scheduler is identical to the original game.
 
-| Original Season 1 round | Kudo round ID | Kudo scene_name | Kudo archetype |
+| Original Season 1 round | Kudo round ID | Kudo scene_name | Original Windows scene asset | Kudo archetype |
 |---|---|---|---|
-| Block Party | knockout_blockparty | FallGuy_Block_Party | Survival |
-| Dizzy Heights | knockout_dizzyheights_opener | FallGuy_Gauntlet_02_01 | Race |
-| Door Dash | knockout_door_dash | FallGuy_DoorDash | Race |
-| Fall Mountain | knockout_fallmountain_final | FallGuy_FallMountain_Hub_Complete | Final |
-| Fruit Chute | knockout_fruitchute | FallGuy_DodgeFall | Race |
-| Gate Crash | knockout_gatecrash | FallGuy_ChompChomp_01 | Race |
-| Hit Parade | knockout_gauntlet_01 | FallGuy_Gauntlet_01 | Race |
-| Hex-A-Gone | knockout_hex-a-gone_large | FallGuy_FloorFall | Final |
-| Jump Club | knockout_jump_club | FallGuy_JumpClub_01 | Survival |
-| Jump Showdown | knockout_jump_showdown | FallGuy_JumpShowdown_01 | Final |
-| Perfect Match | knockout_perfectmatch | FallGuy_MatchFall | Logic |
-| Roll Out | knockout_roll_out | FallGuy_Tunnel_01 | Survival |
-| Royal Fumble | knockout_royal_fumble | FallGuy_Arena_01 | Final |
-| See Saw | knockout_seesaw_opener | FallGuy_SeeSaw_variant2 | Race |
-| Slime Climb | knockout_slimbclimb | FallGuy_Lava_02 | Race |
-| Tail Tag | knockout_tail_tag | FallGuy_TailTag_2 | Hunt |
-| Tip Toe | knockout_tip_toe | FallGuy_TipToe | Race |
-| The Whirlygig | knockout_whirlygig_opener | FallGuy_Gauntlet_03 | Race |
-| Hoarders | round_ballhogs_40_pl_vault | FallGuy_BallHogs_01 | Team |
-| Team Tail Tag | round_conveyor_arena | FallGuy_ConveyorArena_01 | Team |
-| Egg Scramble | round_egg_grab | FallGuy_EggGrab | Team |
-| Fall Ball | round_fall_ball_40_pl_vault | FallGuy_FallBall_5 | Team |
-| Hoopsie Daisy | round_hoops | FallGuy_Hoops_01 | Team |
-| Jinxed | round_jinxed | FallGuy_TeamInfected | Team |
-| Rock 'N' Roll | round_rocknroll | FallGuy_RocknRoll | Team |
+| Block Party | knockout_blockparty | FallGuy_Block_Party | Block_Party | Survival |
+| Dizzy Heights | knockout_dizzyheights_opener | FallGuy_Gauntlet_02_01 | Gauntlet_02_01 | Race |
+| Door Dash | knockout_door_dash | FallGuy_DoorDash | DoorDash | Race |
+| Fall Mountain | knockout_fallmountain_final | FallGuy_FallMountain_Hub_Complete | FallMountain_Hub_Complete | Final |
+| Fruit Chute | knockout_fruitchute | FallGuy_DodgeFall | DodgeFall | Race |
+| Gate Crash | knockout_gatecrash | FallGuy_ChompChomp_01 | ChompChomp | Race |
+| Hit Parade | knockout_gauntlet_01 | FallGuy_Gauntlet_01 | Gauntlet_01 | Race |
+| Hex-A-Gone | knockout_hex-a-gone_large | FallGuy_FloorFall | FloorFall | Final |
+| Jump Club | knockout_jump_club | FallGuy_JumpClub_01 | JumpClub | Survival |
+| Jump Showdown | knockout_jump_showdown | FallGuy_JumpShowdown_01 | JumpShowdown | Final |
+| Perfect Match | knockout_perfectmatch | FallGuy_MatchFall | MatchFall | Logic |
+| Roll Out | knockout_roll_out | FallGuy_Tunnel_01 | Tunnel | Survival |
+| Royal Fumble | knockout_royal_fumble | FallGuy_Arena_01 | Arena_01 | Final |
+| See Saw | knockout_seesaw_opener | FallGuy_SeeSaw_variant2 | SeeSaw_variant2 | Race |
+| Slime Climb | knockout_slimbclimb | FallGuy_Lava_02 | Lava_02 | Race |
+| Tail Tag | knockout_tail_tag | FallGuy_TailTag_2 | TailTag | Hunt |
+| Tip Toe | knockout_tip_toe | FallGuy_TipToe | TipToe | Race |
+| The Whirlygig | knockout_whirlygig_opener | FallGuy_Gauntlet_03 | Gauntlet_03 | Race |
+| Hoarders | round_ballhogs_40_pl_vault | FallGuy_BallHogs_01 | BallHogs | Team |
+| Team Tail Tag | round_conveyor_arena | FallGuy_ConveyorArena_01 | ConveyorArena | Team |
+| Egg Scramble | round_egg_grab | FallGuy_EggGrab | EggGrab | Team |
+| Fall Ball | round_fall_ball_40_pl_vault | FallGuy_FallBall_5 | FallBall | Team |
+| Hoopsie Daisy | round_hoops | FallGuy_Hoops_01 | Hoops | Team |
+| Jinxed | round_jinxed | FallGuy_TeamInfected | TeamInfected | Team |
+| Rock 'N' Roll | round_rocknroll | FallGuy_RocknRoll | RocknRoll | Team |
 
 Additional Kudo records outside the original 25-round launch roster:
 
 | Later round | Kudo round ID | Kudo scene_name | Kudo archetype |
 |---|---|---|---|
-| Wall Guys | knockout_wallguys | FallGuy_WallGuys | Race |
-| Penguin Pursuit | round_chicken_chase | FallGuy_ChickenChase_01 | Team |
+| Wall Guys | knockout_wallguys | FallGuy_WallGuys | WallGuys | Race |
+| Penguin Pursuit | round_chicken_chase | FallGuy_ChickenChase_01 | ChickenChase | Team |
 
 ### How this evidence changes the mapping work
 
-- It supplies a concrete scene-name lead for rounds that previously had no obvious filename match, including Dizzy Heights, Fruit Chute, Gate Crash, Hit Parade, Roll Out, Royal Fumble, Slime Climb and The Whirlygig.
+- All 25 Season 1 Kudo round records now cross-reference to one of the 46 original Windows scene assets by exact stem after the Kudo prefix is removed and known variant aliases are applied. This closes the previous filename-only gap for the 13 launch rounds that had no obvious direct match.
 - It provides additional Kudo-side corroboration for previously probable matches such as Egg Scramble and Hoopsie Daisy.
 - It gives explicit Kudo scene names for all 25 Season 1 rounds, but those names must still be checked against the original Windows scene graph and dependency data before the original-source catalog is changed.
 - Fall Mountain remains especially cautious: the Kudo scene name contains "Hub_Complete", so the name alone does not prove the full crown-course scene is represented.
