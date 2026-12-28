@@ -6,6 +6,8 @@ This mapping combines the 46 reconstructed Unity scenes with the deep asset-path
 
 ## Scene-level candidates
 
+**Update 2026-12-28:** The original Windows-only filename scan below still has 13 direct scene-name candidates. A separate Kudo Android round-config cross-reference now links all 25 launch rounds to scene assets in the original 46-scene inventory after removing the Kudo prefix and applying explicit variant aliases. That is a cross-build scene-asset link, not confirmation of complete original round behavior; see the Kudo cross-reference section below.
+
 | Original Season 1 round | Recovered scene candidate | Current confidence |
 |---|---|---|
 | See Saw | `FallGuy_SeeSaw_100`, `FallGuy_SeeSaw_variant2` | Strong scene-name match |
@@ -24,7 +26,7 @@ This mapping combines the 46 reconstructed Unity scenes with the deep asset-path
 
 The deep scan therefore found 13 scene-name candidates, but only ten were previously classified as direct matches; Egg Scramble and Hoopsie Daisy remain probable, and Fall Mountain is explicitly uncertain.
 
-## Asset-only leads (no confirmed matching scene path)
+## Asset-only leads from the original Windows-only scan (no direct round-name path)
 
 | Round | Discovered assets / text evidence | What remains unproven |
 |---|---|---|
@@ -38,7 +40,7 @@ The deep scan therefore found 13 scene-name candidates, but only ten were previo
 
 ## CMS/localization-only leads
 
-The serialized-text scan found the names The Whirlygig, Gate Crash, Slime Climb and Perfect Match in CMS/localization resources, but did not find matching scene or asset paths for those aliases. This is evidence that the strings exist in the exported content, not evidence that the corresponding playable levels are included. Dizzy Heights currently has no matching path or serialized-text hit in this scan.
+The serialized-text scan found the names The Whirlygig, Gate Crash, Slime Climb and Perfect Match in CMS/localization resources, but did not find matching scene or asset paths for those aliases. This is evidence that the strings exist in the exported content, not evidence that the corresponding playable levels are included. Dizzy Heights had no direct matching path or serialized-text hit in this original Windows-only alias scan; the separate Kudo cross-reference now points to the original `Gauntlet_02_01` scene asset.
 
 ## Other recovered content
 
