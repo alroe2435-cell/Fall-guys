@@ -195,7 +195,7 @@ def main() -> int:
                 continue
             source = proc.stdout or ""
             type_leaf = re.escape(target.split(".")[-1])
-            if proc.returncode != 0 or not source.strip() or not re.search(r"\\b(?:class|struct|interface|enum)\\s+" + type_leaf + r"\\b", source):
+            if proc.returncode != 0 or not source.strip() or not re.search(r"\b(?:class|struct|interface|enum)\s+" + type_leaf + r"\b", source):
                 continue
             summary = summarize_type_source(target, source)
             result.update({
