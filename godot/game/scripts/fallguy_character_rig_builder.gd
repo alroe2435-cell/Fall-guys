@@ -2,8 +2,8 @@ extends Node3D
 
 ## Reconstructs the original Fall Guy prefab hierarchy and its skinned Body mesh.
 ## It uses the AssetRipper prefab graph, Unity Mesh bind poses, vertex bone indices
-## and weights. AnimationController curves are extracted separately and applied
-## in a later step; this builder does not claim animation parity yet.
+## and weights. Direct Animator clip states are mapped from source controller data;
+## BlendTree conversion and full animation parity remain under active verification.
 
 const DATA = preload("res://game/core/original_character_controller_data.gd")
 
@@ -49,6 +49,11 @@ func build_original_character() -> Dictionary:
 		"animator_states": 0,
 		"mapped_animator_states": 0,
 		"unsupported_animator_states": 0,
+		"blend_tree_states": 0,
+		"blend_tree_definitions": 0,
+		"mapped_animator_state_names": [],
+		"unsupported_animator_state_names": [],
+		"unsupported_animator_state_details": [],
 		"status": "NOT_BUILT"
 	}
 	if not FileAccess.file_exists(rig_graph_path) or not FileAccess.file_exists(mesh_manifest_path):
@@ -168,18 +173,40 @@ func _build_original_animations() -> void:
 
 func _build_animator_state_map(controller_data: Dictionary, clip_path_to_animation: Dictionary) -> void:
 	var state_to_animation: Dictionary = {}
+	_stats["blend_tree_definitions"] = controller_data.get("blend_trees", []).size()
 	for state_data in controller_data.get("states", []):
 		if not (state_data is Dictionary):
 			continue
 		_stats["animator_states"] += 1
+		var state_name := str(state_data.get("name", ""))
 		var motion: Dictionary = state_data.get("motion", {})
 		var source_path := str(motion.get("resolved_path", ""))
-		if source_path.is_empty() or not clip_path_to_animation.has(source_path):
-			_stats["unsupported_animator_states"] += 1
+		var motion_type := str(state_data.get("motion_type", "AnimationClip" if not source_path.is_empty() else "unresolved"))
+		if motion_type == "BlendTree":
+			_stats["blend_tree_states"] += 1
+		if not source_path.is_empty() and clip_path_to_animation.has(source_path):
+			state_to_animation[state_name] = clip_path_to_animation[source_path]
 			continue
-		state_to_animation[str(state_data.get("name", ""))] = clip_path_to_animation[source_path]
+		_stats["unsupported_animator_states"] += 1
+		_stats["unsupported_animator_state_names"].append(state_name)
+		var reason := "motion_path_unresolved"
+		if motion_type == "BlendTree":
+			reason = "blend_tree_runtime_conversion_pending"
+		elif not source_path.is_empty():
+			reason = "clip_path_not_in_normalized_animation_catalog"
+		_stats["unsupported_animator_state_details"].append({
+			"state_name": state_name,
+			"motion_type": motion_type,
+			"motion_name": str(state_data.get("motion_name", "")),
+			"resolved_path": source_path,
+			"blend_tree_id": state_data.get("blend_tree_id"),
+			"blend_tree_name": str(state_data.get("blend_tree_name", "")),
+			"reason": reason,
+		})
 	_stats["mapped_animator_states"] = state_to_animation.size()
+	_stats["mapped_animator_state_names"] = state_to_animation.keys()
 	_animation_player.set_meta("original_state_to_animation", state_to_animation)
+	_animation_player.set_meta("unsupported_animator_state_details", _stats["unsupported_animator_state_details"])
 
 func play_original_state(state_name: String, blend_time: float = 0.1) -> bool:
 	if _animation_player == null:
