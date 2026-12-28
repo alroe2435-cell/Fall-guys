@@ -215,3 +215,16 @@ The type inventory includes Kudo.HarmonyPatch, multiple KudoServer.*Patch classe
 
 The 27 KudoContent round records carry generic-looking values across the roster (for example, 120-second duration, 60 maximum participants, 100% qualification, and `is_final_round=false`, including records whose archetype is Final). These are not reliable per-round gameplay rules. KudoServer.Show separately exposes runtime duration, qualification, timer-visibility, final-round, and round-planning logic, so the generic TextAsset values must not be treated as authoritative original Season 1 rules. The round evidence JSON intentionally preserves scene/archetype identity but excludes these generic rule values.
 
+### Round-system field evidence
+
+The KudoServer type index also exposes concrete state fields useful for later physics/rule comparison:
+
+- See Saw: `BeanMass`, `Stiffer`, `FirstSetStiffer`, and a collection of plank records.
+- Hex: layer heights/spacing, inradius, sink delay/raw sink values, tile collections, and per-tile state/tick collections.
+- Hoops: through-detection slack, watch duration, hoop spacing, inner radius, slot geometry, and respawn tracking.
+- Perfect Match: tile positions/half-size, center/spread, correct-tile set, choice count, target display/drop timing, and flash schedule.
+- Tip Toe: grid rows/columns, tile half-size/pitch/top height, board axes, start/finish positions, and along-track bounds.
+- Round authority: finish zones, elimination volumes, respawn volumes, go-time/end-time state, and player qualification/elimination methods.
+
+These are field identifiers, not verified runtime values. The next method-evidence pass is intended to extract relevant numeric constants and call relationships without publishing method bodies.
+
