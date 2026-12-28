@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check "UnityPy==1.25.4"
-          python -m py_compile tools/inspect_project_kudo_payload.py
+          python -m py_compile tools/inspect_project_kudo_payload.py tools/summarize_kudo_il2cpp_dump.py
 
       - name: Download and verify ProjectKudo.zip
         shell: pwsh
@@ -73,12 +73,6 @@ jobs:
           Get-ChildItem tool/Il2CppDumper -Recurse -File | Get-FileHash -Algorithm SHA256 |
             Format-Table -AutoSize | Out-String | Set-Content reports/il2cppdumper-package-hashes.txt
 
-      - name: Create sanitized IL2CPP symbol dossier
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          if (!(Test-Path "il2cpp-output/dump.cs")) { throw "Il2CppDumper did not produce dump.cs." }
-          python tools/summarize_kudo_il2cpp_dump.py --dump il2cpp-output/dump.cs --output reports
       - name: Dump ARM64 IL2CPP metadata and native offsets
         shell: pwsh
         continue-on-error: true
@@ -115,6 +109,12 @@ jobs:
           Get-ChildItem il2cpp-output -Recurse -File | Select-Object FullName,Length |
             Format-Table -AutoSize | Out-String | Set-Content reports/il2cppdumper-output-files.txt
 
+      - name: Create sanitized IL2CPP symbol dossier
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (!(Test-Path "il2cpp-output/dump.cs")) { throw "Il2CppDumper did not produce dump.cs." }
+          python tools/summarize_kudo_il2cpp_dump.py --dump il2cpp-output/dump.cs --output reports
       - name: Build pinned Cpp2IL for secondary method recovery attempt
         shell: pwsh
         continue-on-error: true
