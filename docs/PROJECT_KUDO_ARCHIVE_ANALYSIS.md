@@ -199,3 +199,7 @@ These declarations provide concrete targets for the next targeted method-body re
 
 The full ZIP manifest contains no nested APK/archive and no separate .unity, .level, or loose round-file collection. The 553.8 MB data.unity3d file is the primary serialized Unity asset container. Therefore the Show.UseLevelFiles and KudoLevel.Load/PlayCopyIn symbols do not prove that standalone level files are packaged beside the APK. They may refer to runtime-generated, downloaded, or data-driven level overrides, or to files inside the Unity data container. The exact behavior must come from method-body review.
 
+### Android ABI coverage
+
+The archive contains matching native runtime libraries for both arm64-v8a and armeabi-v7a: libil2cpp, libunity, libfmod, libfmodstudio, libmain, and libnanosockets. This confirms that this Kudo build was packaged for both 64-bit and 32-bit ARM Android devices. These Unity native libraries are architectural evidence only and are not directly reusable as Godot runtime libraries.
+
