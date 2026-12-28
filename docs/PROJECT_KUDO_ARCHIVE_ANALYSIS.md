@@ -175,7 +175,7 @@ The original Windows archive and Kudo Android archive each contain 50 FMOD banks
 - 7 banks are byte-identical by SHA-256.
 - 43 banks have different content hashes.
 - Master.bank and Master.strings.bank are byte-identical.
-- The Master.strings.bank inventory contains 388 extracted strings, including event/path names for music, UI, character Foley, grabs, impacts, and obstacle sounds.
+- The Master.strings.bank inventory contains 388 printable string fragments, including music/round category prefixes and UI, character Foley, grab, impact, and obstacle-audio labels. This is not a complete FMOD event list and does not by itself validate every KudoContent soundevent identifier.
 
 Most of the 43 differing Kudo banks are substantially smaller than the corresponding original Windows banks. The size difference alone does not establish whether Kudo recompressed, removed, or rebuilt audio content. The identical Master.strings.bank is strong evidence that the two builds share the same event-string table; individual bank events and sample payloads still need comparison.
 
