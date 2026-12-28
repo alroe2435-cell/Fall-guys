@@ -5,6 +5,19 @@ import argparse
 import json
 from pathlib import Path
 
+KUDO_SCENE_ALIASES = {
+    "ChompChomp_01": "ChompChomp",
+    "JumpClub_01": "JumpClub",
+    "JumpShowdown_01": "JumpShowdown",
+    "Tunnel_01": "Tunnel",
+    "TailTag_2": "TailTag",
+    "BallHogs_01": "BallHogs",
+    "ConveyorArena_01": "ConveyorArena",
+    "FallBall_5": "FallBall",
+    "Hoops_01": "Hoops",
+    "ChickenChase_01": "ChickenChase",
+}
+
 ROUNDS = [
     "Dizzy Heights", "Door Dash", "Fruit Chute", "Gate Crash", "Hit Parade",
     "See Saw", "Slime Climb", "The Whirlygig", "Tip Toe", "Block Party",
@@ -12,6 +25,18 @@ ROUNDS = [
     "Royal Fumble", "Egg Scramble", "Fall Ball", "Hoarders", "Jinxed",
     "Rock 'N' Roll", "Hoopsie Daisy", "Jump Showdown", "Hex-A-Gone", "Fall Mountain",
 ]
+
+
+def kudo_scene_candidates(scene_name: str) -> list[tuple[str, str]]:
+    raw = Path(scene_name).stem
+    candidates = [(raw, "exact_kudo_scene_name")]
+    if raw.startswith("FallGuy_"):
+        stripped = raw[len("FallGuy_"):]
+        candidates.append((stripped, "fallguy_prefix_stripped"))
+        alias = KUDO_SCENE_ALIASES.get(stripped)
+        if alias:
+            candidates.append((alias, "explicit_original_scene_alias"))
+    return candidates
 
 
 def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path | None = None) -> dict:
@@ -59,7 +84,13 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
         kudo_attachment = None
         if kudo_row:
             kudo_scene_name = kudo_row.get("scene_name")
-            kudo_graph = graph_by_scene.get(kudo_scene_name) or graph_by_stem.get(Path(kudo_scene_name or "").stem.casefold())
+            kudo_graph = None
+            kudo_match_method = None
+            for candidate_stem, match_method in kudo_scene_candidates(kudo_scene_name or ""):
+                kudo_graph = graph_by_scene.get(candidate_stem) or graph_by_stem.get(candidate_stem.casefold())
+                if kudo_graph:
+                    kudo_match_method = match_method
+                    break
             archetype_audio = kudo_archetypes.get(kudo_row.get("archetype"), {})
             kudo_attachment = {
                 "evidence_status": "kudo_config_candidate_not_original_source_confirmation",
@@ -78,6 +109,8 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
                 "loading_screen_name": kudo_row.get("loading_screen_name"),
                 "level_badge_name": kudo_row.get("level_badge_name"),
                 "scene_graph_match_in_original_inventory": kudo_graph is not None,
+                "scene_name_match_method": kudo_match_method,
+                "matched_original_scene_name": kudo_graph.get("scene_name") if kudo_graph else None,
                 "original_graph_path": kudo_graph.get("graph_path") if kudo_graph else None,
             }
         row = {
@@ -97,6 +130,7 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
         "round_count": len(rows),
         "source_scene_count": graph_index.get("scene_count", 0),
         "kudo_evidence_round_count": sum(1 for row in rows if "kudo_evidence" in row),
+        "kudo_original_scene_crosscheck_count": sum(1 for row in rows if row.get("kudo_evidence", {}).get("scene_graph_match_in_original_inventory")),
         "rounds": rows,
         "limitations": [
             "Confirmed means only that the original source scene filename matched an existing confirmed alias; it does not prove full round behavior.",
@@ -124,6 +158,7 @@ def main() -> None:
         "round_count": result["round_count"],
         "source_scene_count": result["source_scene_count"],
         "kudo_evidence_round_count": result["kudo_evidence_round_count"],
+        "kudo_original_scene_crosscheck_count": result["kudo_original_scene_crosscheck_count"],
         "confirmed_scene_matches": sum(x["mapping_status"] == "confirmed_scene_name_match" for x in result["rounds"]),
         "candidate_scene_matches": sum(x["mapping_status"] == "candidate_scene_name_match_not_verified" for x in result["rounds"]),
     }, indent=2))
