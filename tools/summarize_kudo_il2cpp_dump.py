@@ -17,6 +17,11 @@ RVA_RE = re.compile(r"RVA:\s*(0x[0-9A-Fa-f]+)\s+Offset:\s*(0x[0-9A-Fa-f]+)")
 METHOD_RE = re.compile(r"^\s*(?P<signature>(?:public|private|protected|internal)\s+.+\([^)]*\)\s*(?:\{\s*\}|;))\s*$")
 FIELD_RE = re.compile(r"^\s*(?:public|private|protected|internal)\s+(?:(?:static|readonly|const|volatile|new)\s+)*(?P<type>[^;=]+?)\s+(?P<name>[A-Za-z_<][A-Za-z0-9_<>,.\[\]]*)(?:\s*=.*)?;\s*(?://.*)?$")
 
+def sanitize_signature(value: str) -> str:
+    value = re.sub(r'"(?:\\\\.|[^"\\\\])*"', '"[REDACTED]"', value)
+    value = re.sub(r"'(?:\\\\.|[^'\\\\])*'", "'[REDACTED]'", value)
+    return value
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--dump", required=True)
@@ -62,7 +67,7 @@ def main() -> int:
             method = METHOD_RE.match(current)
             if method:
                 record["methods"].append({
-                    "signature": method.group("signature").strip(),
+                    "signature": sanitize_signature(method.group("signature").strip()),
                     **(pending_rva or {}),
                 })
                 pending_rva = None
