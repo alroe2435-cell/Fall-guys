@@ -31,6 +31,27 @@ class UnityAssetExportTests(unittest.TestCase):
             bank_record = next(item for item in records if item["type"] == "AudioBank")
             self.assertEqual(bank_record["integration_status"], "PRESERVED_SOURCE_ONLY")
 
+
+    def test_case_insensitive_path_collisions_are_preserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Assets"
+            output = Path(temp) / "out"
+            first = root / "Texture2D" / "ENV_spinningHammer_AM.png"
+            second = root / "texture2d" / "env_spinninghammer_am.png"
+            first.parent.mkdir(parents=True)
+            second.parent.mkdir(parents=True)
+            first.write_bytes(b"FIRST_TEXTURE")
+            second.write_bytes(b"SECOND_TEXTURE")
+            counts = {"TextureFile": 0, "FontFile": 0, "AudioBank": 0}
+            records = []
+            renamed = copy_loose_asset_files(root, output, records, counts)
+            self.assertEqual(renamed, 1)
+            self.assertEqual(counts["TextureFile"], 2)
+            output_paths = [item["output"] for item in records]
+            self.assertEqual(len({p.casefold() for p in output_paths}), 2)
+            self.assertEqual({(output / p).read_bytes() for p in output_paths}, {b"FIRST_TEXTURE", b"SECOND_TEXTURE"})
+            self.assertEqual(sum(bool(item.get("renamed_for_case_collision")) for item in records), 1)
+
     def test_empty_name_gets_stable_fallback(self):
         self.assertEqual(safe_name("..."), "unnamed")
 
