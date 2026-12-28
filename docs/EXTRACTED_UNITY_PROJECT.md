@@ -137,3 +137,30 @@ The repository now includes two additional analysis workflows:
 - IL2CPP metadata reconstruction: uses the verified original Windows player binaries to attempt a metadata dump containing type/member declarations, dummy assembly shells, native method offsets and string literals.
 
 Their runs must be verified before counts or outputs are reported as recovered. IL2CPP dummy assemblies are metadata shells and do not contain the original executable C# method bodies. See [the IL2CPP reconstruction notes](IL2CPP_METADATA_RECONSTRUCTION.md) and [the whole-project asset graph notes](WHOLE_PROJECT_ASSET_GRAPH.md).
+
+## Godot integration verification update (2026-12-28)
+
+The recovered original See Saw scene and original Fall Guy player rig have now been integrated together in Godot 4.9-dev1 and exercised by headless engine tests.
+
+### Original See Saw scene
+
+- 684 GameObjects reconstructed.
+- 259 mesh instances imported.
+- 64 colliders, 22 rigidbodies, 22 hinge joints, and 7 lights reconstructed.
+- 0 unresolved mesh references in the converted scene graph.
+- 320 original MonoBehaviour components remain unimplemented; this is a structural scene integration, not yet a fully playable See Saw round.
+
+### Original Fall Guy player rig and animation
+
+- 132 GameObjects, 36 skeleton bones, one original skinned Body mesh with 2,360 weighted vertices, 7 colliders, 4 rigidbodies, and 3 joints.
+- 0 skin-import errors.
+- 80 source animation clips converted; 6,235 transform tracks processed and 1,945 remain unresolved.
+- After correcting the normalized clip paths to be root-relative, 56 of 73 original Animator states now map to recovered clips. The previous result was 0 of 73.
+- The integration test confirms that an original animation clip and an original Animator state can be played by their source names.
+
+### Combined scene test
+
+The Godot test instantiated the original See Saw scene and Fall Guy character rig together, ran the original player motor, and verified forward movement. This confirms a real engine-level integration of original stage geometry, imported meshes, character skin/skeleton, and player movement.
+
+Remaining gaps are explicit: 17 Animator states are not yet mapped, 1,945 transform tracks remain unresolved, 320 See Saw MonoBehaviour components are not implemented, and complete round logic, triggers, UI, audio, and online authority are not yet verified. No full-game APK is claimed from this milestone.
+
