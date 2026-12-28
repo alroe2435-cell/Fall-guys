@@ -46,6 +46,9 @@ func build_original_character() -> Dictionary:
 		"animation_clips": 0,
 		"animation_tracks": 0,
 		"animation_unresolved_tracks": 0,
+		"animator_states": 0,
+		"mapped_animator_states": 0,
+		"unsupported_animator_states": 0,
 		"status": "NOT_BUILT"
 	}
 	if not FileAccess.file_exists(rig_graph_path) or not FileAccess.file_exists(mesh_manifest_path):
@@ -101,6 +104,7 @@ func _build_original_animations() -> void:
 	_animation_player.root_node = NodePath("..")
 	add_child(_animation_player)
 	var library := AnimationLibrary.new()
+	var clip_path_to_animation: Dictionary = {}
 	for clip_data in parsed.get("clips", []):
 		if not (clip_data is Dictionary):
 			continue
@@ -152,11 +156,38 @@ func _build_original_animations() -> void:
 			if library.has_animation(safe_name):
 				safe_name += "__" + str(_stats["animation_clips"])
 			library.add_animation(safe_name, animation)
+			var source_path := str(clip_data.get("source_path", ""))
+			if not source_path.is_empty():
+				clip_path_to_animation[source_path] = safe_name
 			_stats["animation_clips"] += 1
 	if _stats["animation_clips"] > 0:
 		_animation_player.add_animation_library("", library)
 		_animation_player.set_meta("original_animation_names", library.get_animation_list())
 		_animation_player.set_meta("unsupported_curve_count", parsed.get("unsupported_curves", []).size())
+		_build_animator_state_map(parsed.get("controller", {}), clip_path_to_animation)
+
+func _build_animator_state_map(controller_data: Dictionary, clip_path_to_animation: Dictionary) -> void:
+	var state_to_animation: Dictionary = {}
+	for state_data in controller_data.get("states", []):
+		if not (state_data is Dictionary):
+			continue
+		_stats["animator_states"] += 1
+		var motion: Dictionary = state_data.get("motion", {})
+		var source_path := str(motion.get("resolved_path", ""))
+		if source_path.is_empty() or not clip_path_to_animation.has(source_path):
+			_stats["unsupported_animator_states"] += 1
+			continue
+		state_to_animation[str(state_data.get("name", ""))] = clip_path_to_animation[source_path]
+	_stats["mapped_animator_states"] = state_to_animation.size()
+	_animation_player.set_meta("original_state_to_animation", state_to_animation)
+
+func play_original_state(state_name: String, blend_time: float = 0.1) -> bool:
+	if _animation_player == null:
+		return false
+	var state_map: Dictionary = _animation_player.get_meta("original_state_to_animation", {})
+	if not state_map.has(state_name):
+		return false
+	return play_original_animation(str(state_map[state_name]), blend_time)
 
 func play_original_animation(animation_name: String, blend_time: float = 0.1) -> bool:
 	if _animation_player == null:
