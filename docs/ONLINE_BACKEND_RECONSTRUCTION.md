@@ -116,3 +116,20 @@ KudoNetSession also exposes interest/relevance and replication scheduling symbol
 
 The KudoBackend symbol set includes account/login operations plus server registration/heartbeat/round-reporting operations. This suggests a split between a custom account/matchmaking service and a Fusion real-time session. The APK does not contain proof that the matching backend or a dedicated server binary is included or currently running.
 
+### Kudo server-side round logic symbols
+
+The expanded Kudo IL2CPP type index reveals a substantial KudoServer gameplay namespace, not just a lobby/network wrapper. It includes:
+
+- See Saw: plank discovery, point-under-plank tests, surface-height calculation, plank-ahead selection, slope/downhill metrics, and a fixed-update loop.
+- Hex-A-Gone: layer/tile lookup, touch registration, tile-state updates, alive checks, and tile revival.
+- Hoopsie Daisy: hoop preparation/placement, crossing detection, scoring, collision geometry, respawn, and snapshot methods.
+- Perfect Match: tile setup, round selection, flashing/target display, and stop/reset methods.
+- Tip Toe: board construction, path generation, neighbor traversal, nearest/under-tile lookup.
+- Rock 'N' Roll: brace/push sampling, push interception, and force application.
+- Generic round authority: finish zones, qualification/elimination, player grabs, deadly-position checks, and shape loading.
+- Show/round scheduling: round picks, scene lookup, round selection, progression, qualification percentage, timer policy, and level-file hooks.
+- Teams/tails/balls/start positions: team assignment, tail-round planning, ball mass adjustment, and spawn selection.
+- Bots: 728 declared methods, including round-specific AI routines such as Block Party and Door Dash behavior. One large RaceThink method was flagged by Cpp2IL for separate analysis.
+
+These symbols are valuable evidence for rebuilding original Season 1 mechanics in Godot, especially rounds whose original scene names were previously unclear. They are still Kudo-build behavior, not automatic proof of exact original Windows behavior. Each mechanic must be cross-checked against the original scene hierarchy, components, physics data, and known Season 1 rules before implementation is treated as faithful.
+
