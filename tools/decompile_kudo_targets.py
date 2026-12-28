@@ -63,8 +63,10 @@ def main() -> int:
         result = {"type": target, "status": "not_found", "assembly": None, "methods": 0, "output": None}
         for assembly in assemblies:
             try:
+                command = f'"{ilspy}" --type "{target}" "{assembly}"' if ilspy.lower().endswith((".cmd", ".bat")) else [ilspy, "--type", target, str(assembly)]
                 proc = subprocess.run(
-                    [ilspy, "--type", target, str(assembly)],
+                    command,
+                    shell=ilspy.lower().endswith((".cmd", ".bat")),
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
