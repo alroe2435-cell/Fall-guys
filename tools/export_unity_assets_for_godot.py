@@ -44,6 +44,8 @@ def copy_loose_asset_files(assets_root: Path, output_root: Path, records: list, 
         ".ttf": ("fonts", "FontFile"),
         ".bank": ("audio_banks", "AudioBank"),
     }
+    used_destinations = set()
+    case_collision_renames = 0
     for source in sorted(assets_root.rglob("*")):
         if not source.is_file() or source.is_symlink():
             continue
@@ -53,6 +55,21 @@ def copy_loose_asset_files(assets_root: Path, output_root: Path, records: list, 
         folder, type_name = category
         relative = source.relative_to(assets_root)
         destination = output_root / folder / relative
+        destination_key = destination.relative_to(output_root).as_posix().casefold()
+        renamed_for_collision = False
+        if destination_key in used_destinations:
+            # GitHub artifact paths are case-insensitive on some clients/runners.
+            # Preserve both source files by adding a deterministic source-path hash.
+            source_path_hash = hashlib.sha256(relative.as_posix().encode("utf-8")).hexdigest()[:12]
+            destination = destination.with_name(
+                f"{source.stem}__{source_path_hash}{source.suffix}"
+            )
+            destination_key = destination.relative_to(output_root).as_posix().casefold()
+            if destination_key in used_destinations:
+                raise RuntimeError(f"Could not make case-insensitive asset path unique: {relative}")
+            renamed_for_collision = True
+            case_collision_renames += 1
+        used_destinations.add(destination_key)
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(source.read_bytes())
         counts[type_name] += 1
@@ -64,8 +81,10 @@ def copy_loose_asset_files(assets_root: Path, output_root: Path, records: list, 
             "output": destination.relative_to(output_root).as_posix(),
             "bytes": destination.stat().st_size,
             "sha256": digest(destination),
+            "renamed_for_case_collision": renamed_for_collision,
             "integration_status": "PRESERVED_SOURCE_ONLY" if type_name == "AudioBank" else "COPIED_ASSET_FILE",
         })
+    return case_collision_renames
 
 
 def main() -> int:
@@ -152,7 +171,7 @@ def main() -> int:
                 "error": f"{type(exc).__name__}: {exc}"[:500],
             })
 
-    copy_loose_asset_files(args.assets_root, args.output, records, counts)
+    case_collision_renames = copy_loose_asset_files(args.assets_root, args.output, records, counts)
 
     report = {
         "schema": "fall-guys-unitypy-export/v1",
@@ -161,6 +180,7 @@ def main() -> int:
         "counts": counts,
         "exported_count": len(records),
         "error_count": len(errors),
+        "case_collision_renames": case_collision_renames,
         "exports": records,
         "errors": errors[:500],
         "limitations": [
@@ -177,6 +197,7 @@ def main() -> int:
         "counts": counts,
         "exported_count": len(records),
         "error_count": len(errors),
+        "case_collision_renames": case_collision_renames,
         "status": report["status"],
     }, indent=2))
     return 0
