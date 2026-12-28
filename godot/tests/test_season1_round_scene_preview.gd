@@ -26,7 +26,12 @@ func _initialize() -> void:
 			{
 				"official_round_name": "Dizzy Heights",
 				"mapping_status": "no_scene_name_match",
-				"source_scenes": []
+				"source_scenes": [],
+				"kudo_evidence": {
+					"cross_build_mapping_status": "kudo_config_crosschecked_to_original_scene_asset",
+					"original_graph_path": "seesaw-scene-graph.json",
+					"matched_original_scene_name": "Gauntlet_02_01.unity"
+				}
 			}
 		]
 	}
@@ -44,8 +49,12 @@ func _initialize() -> void:
 
 	var candidate: Dictionary = preview.load_round_preview("Egg Scramble")
 	_assert(candidate.get("status") == "SCENE_MATCH_REQUIRES_REVIEW", "candidate scene mapping is not treated as confirmed")
-	var unknown: Dictionary = preview.load_round_preview("Dizzy Heights")
-	_assert(unknown.get("status") == "NO_SOURCE_SCENE_GRAPH", "unknown round does not load a fabricated scene")
+	var kudo_crosscheck: Dictionary = preview.load_round_preview("Dizzy Heights")
+	_assert(kudo_crosscheck.get("status") == "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND", "Kudo cross-checked scene can build as a structural preview")
+	_assert(kudo_crosscheck.get("preview_mapping_status") == "kudo_crossbuild_scene_reference_only", "Kudo scene preview remains separately labeled")
+	_assert(kudo_crosscheck.get("cross_build_mapping_status") == "kudo_config_crosschecked_to_original_scene_asset", "Kudo cross-build evidence is preserved")
+	var unknown: Dictionary = preview.load_round_preview("Unknown")
+	_assert(unknown.get("status") == "ROUND_NOT_IN_SEASON1_CATALOG", "unknown round does not load a fabricated scene")
 	var confirmed: Dictionary = preview.load_round_preview("See Saw")
 	_assert(confirmed.get("status") == "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND", "confirmed source scene builds as structural preview")
 	_assert(bool(confirmed.get("preview_only", false)), "preview is explicitly marked non-playable")
