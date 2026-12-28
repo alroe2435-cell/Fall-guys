@@ -152,6 +152,36 @@ def decode_float_constants(values: list[str]) -> list[dict]:
             decoded.append({"raw_bits": raw, "encoding": encoding, "possible_value": round(number, 8)})
     return decoded
 
+def summarize_assignments(body: str) -> list[dict]:
+    assignments = []
+    pattern = re.compile(r"(?P<target>(?:this\\.)?[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*)\\s*(?P<operator>\\+=|-=|\\*=|/=|(?<![=!<>])=(?!=))\\s*(?P<rhs>[^;\\n]+);")
+    for match in pattern.finditer(body):
+        rhs = match.group("rhs")
+        numbers = re.findall(r'(?<![A-Za-z_])(?:0x[0-9A-Fa-f]+|\\d+(?:\\.\\d+)?(?:f|F|d|D)?)', rhs)
+        identifiers = sorted({
+            value for value in re.findall(r"\\b[A-Za-z_]\\w*\\b", rhs)
+            if value not in CS_KEYWORDS
+        })
+        member_refs = sorted({
+            f"{left}.{right}"
+            for left, right in re.findall(r"\\b([A-Za-z_]\\w*)\\.([A-Za-z_]\\w*)\\b", rhs)
+        })
+        calls = sorted({
+            value for value in re.findall(r"\\b([A-Za-z_]\\w*)\\s*\\(", rhs)
+            if value not in CS_KEYWORDS
+        })
+        assignments.append({
+            "target": match.group("target"),
+            "operator": match.group("operator"),
+            "rhs_identifiers": identifiers[:50],
+            "rhs_member_references": member_refs[:50],
+            "rhs_call_names": calls[:50],
+            "rhs_numeric_constants": list(dict.fromkeys(numbers))[:30],
+            "rhs_decoded_float_constants": decode_float_constants(numbers)[:30],
+            "rhs_character_count": len(rhs),
+        })
+    return assignments[:100]
+
 def summarize_type_source(type_name: str, source: str) -> dict:
     redacted = redact_literals(source)
     methods = []
@@ -169,6 +199,7 @@ def summarize_type_source(type_name: str, source: str) -> dict:
         })
         numbers = re.findall(r'(?<![A-Za-z_])(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?(?:f|F|d|D)?)', body)
         decoded_floats = decode_float_constants(numbers)
+        assignments = summarize_assignments(body)
         shape = {
             "if": len(re.findall(r'\bif\s*\(', body)),
             "switch": len(re.findall(r'\bswitch\s*\(', body)),
@@ -189,6 +220,7 @@ def summarize_type_source(type_name: str, source: str) -> dict:
             "member_references": member_refs[:120],
             "numeric_constants": list(dict.fromkeys(numbers))[:100],
             "decoded_float_constants": decoded_floats[:100],
+            "assignments": assignments,
             "control_flow_shape": shape,
             "body_character_count": len(body),
         })
