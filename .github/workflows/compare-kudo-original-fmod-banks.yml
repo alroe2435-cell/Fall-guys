@@ -1,0 +1,45 @@
+name: Compare Project Kudo and original Fall Guys FMOD banks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/compare-kudo-original-fmod-banks.yml"
+      - "tools/compare_kudo_original_fmod_banks.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-kudo-fmod-bank-comparison
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout comparison tool
+        uses: actions/checkout@v4
+      - name: Download both verified release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input report
+          gh release download Fun --repo "$GITHUB_REPOSITORY" --pattern "FG_070820.zip" --dir input
+          gh release download Fun --repo "$GITHUB_REPOSITORY" --pattern "ProjectKudo.zip" --dir input
+          echo "8b7a12344d002f921152d06f2d4a9f67a61630139695464ef515d5896586f874  input/FG_070820.zip" | sha256sum --check
+          echo "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba  input/ProjectKudo.zip" | sha256sum --check
+      - name: Compare every FMOD bank by basename and SHA-256
+        run: |
+          set -euo pipefail
+          python tools/compare_kudo_original_fmod_banks.py             --original input/FG_070820.zip             --kudo input/ProjectKudo.zip             --output report
+      - name: Upload exact-hash audio comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-kudo-original-fmod-bank-comparison
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
