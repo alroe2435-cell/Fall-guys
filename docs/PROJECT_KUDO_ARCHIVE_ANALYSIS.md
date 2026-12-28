@@ -160,9 +160,13 @@ The symbol dump contains the following Kudo systems and method declarations:
 
 The referenced networking types include Photon Fusion NetworkRunner/NetworkBehaviour callbacks, alongside Catapult and Fall Guys protocol assemblies. This establishes a Kudo-specific Fusion-based networking layer in the Android client. It does not prove that its backend is currently online or that it is compatible with official Fall Guys services.
 
-The first Cpp2IL attempt failed because the extracted directory was passed as a desktop game folder, while Cpp2IL has a dedicated Android APK handler. The next workflow now presents the ZIP as an APK to that handler so it can discover libil2cpp.so, global-metadata.dat, and data.unity3d itself. This corrected method-recovery attempt has not yet been verified.
+The first Cpp2IL attempt failed because the extracted directory was passed as a desktop game folder. The corrected workflow presents the verified ZIP as an APK to Cpp2IL's Android APK handler. That handler successfully identified Unity 2021.3.45f2, metadata version 31, and the ARM64 native binary.
 
-Raw IL2CPP dumps and string-literal tables are intentionally excluded from public workflow artifacts. Only sanitized class, field, method, and offset identifiers are emitted.
+Cpp2IL produced 108 managed DLL outputs (about 27.6 MB) and reported 59,041 of 59,041 methods successfully decompiled. Three unusually large methods were explicitly skipped for analysis, so the 100% tool-reported method count is not a guarantee that every method body is semantically complete or correct. The generated assemblies and method bodies still require targeted review and comparison against source-derived evidence.
+
+A targeted ILSpy pass is now being run against KudoBackend, KudoNetSession, KudoServer.Show, KudoShowFlow, KudoRewards, KudoRound, KudoLevel, KudoTouch, KudoUI, and related types. Only selected types are decompiled. String literals, URLs, bearer values, credential-like assignments, and byte-array initializers are redacted before any output is uploaded.
+
+Raw IL2CPP dumps, raw Cpp2IL DLLs, string-literal tables, and TextAsset values are intentionally excluded from public workflow artifacts. Public artifacts contain only sanitized class, field, method, offset, structural-asset, and configuration metadata.
 
 ## 11. Exact FMOD bank comparison
 
