@@ -52,6 +52,37 @@ class GodotRoundCatalogTest(unittest.TestCase):
         self.assertEqual(evidence["source"]["archive_sha256"], "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba")
         self.assertFalse(evidence["interpretation"]["original_source_confirmation"])
 
+
+    def test_all_kudo_season1_scene_names_crosscheck_to_original_unity_scene_names(self):
+        original_scene_names = [
+            "Block_Party", "Gauntlet_02_01", "DoorDash", "FallMountain_Hub_Complete",
+            "DodgeFall", "ChompChomp", "Gauntlet_01", "FloorFall", "JumpClub",
+            "JumpShowdown", "MatchFall", "Tunnel", "Arena_01", "SeeSaw_variant2",
+            "Lava_02", "TailTag", "TipToe", "Gauntlet_03", "BallHogs",
+            "ConveyorArena", "EggGrab", "FallBall", "Hoops", "TeamInfected", "RocknRoll",
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inventory = root / "inventory.json"
+            graphs = root / "graphs.json"
+            evidence_path = Path(__file__).resolve().parents[1] / "evidence" / "kudo" / "kudo-season1-round-evidence.json"
+            inventory.write_text(json.dumps({
+                "confirmed_round_scene_matches": {},
+                "candidate_round_scene_matches_not_yet_verified": {},
+            }), encoding="utf-8")
+            graphs.write_text(json.dumps({
+                "scene_count": len(original_scene_names),
+                "scenes": [
+                    {"scene_name": name + ".unity", "graph_path": name + ".json", "game_object_count": 1, "component_count": 1}
+                    for name in original_scene_names
+                ],
+            }), encoding="utf-8")
+            result = MODULE.build(inventory, graphs, evidence_path)
+            self.assertEqual(result["kudo_evidence_round_count"], 25)
+            self.assertEqual(result["kudo_original_scene_crosscheck_count"], 25)
+            self.assertTrue(all(row["kudo_evidence"]["scene_graph_match_in_original_inventory"] for row in result["rounds"]))
+            self.assertTrue(all(row["mapping_status"] == "no_scene_name_match" for row in result["rounds"]))
+
     def test_kudo_evidence_attaches_scene_candidate_without_promoting_mapping(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
