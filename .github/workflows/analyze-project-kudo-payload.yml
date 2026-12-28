@@ -184,7 +184,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           dotnet tool install --tool-path tool/ilspy ilspycmd --version 11.3.0.10298
-          $ilspyPath = Join-Path (Resolve-Path "tool/ilspy").Path "ilspycmd.exe"
+          $ilspyPath = Join-Path (Resolve-Path "tool/ilspy").Path "ilspycmd.cmd"
           if (!(Test-Path $ilspyPath)) {
             Get-ChildItem tool/ilspy -Force | Select-Object Name,Length | Format-Table -AutoSize
             throw "Pinned ILSpy executable was not found at $ilspyPath."
@@ -198,7 +198,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Continue"
           if (Test-Path "cpp2il-output/Kudo.Net.dll") {
-            $ilspyPath = Join-Path (Resolve-Path "tool/ilspy").Path "ilspycmd.exe"
+            $ilspyPath = Join-Path (Resolve-Path "tool/ilspy").Path "ilspycmd.cmd"
             python tools/decompile_kudo_targets.py --ilspy $ilspyPath --assemblies-dir cpp2il-output --output reports/kudo-decompiled
           } else {
             "Cpp2IL Kudo.Net.dll not available; targeted decompilation skipped." | Set-Content reports/kudo-decompilation-status.txt
