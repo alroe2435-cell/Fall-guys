@@ -16,6 +16,7 @@ on:
       - "tools/extract_store_cosmetics_evidence.py"
       - "tools/analyze_il2cpp_game_client.py"
       - "tools/build_godot_round_catalog.py"
+      - "evidence/kudo/kudo-season1-round-evidence.json"
       - "tools/export_unity_assets_for_godot.py"
       - "tools/extract_ui_menu_evidence.py"
       - "tools/extract_all_unity_prefabs_for_godot.py"
@@ -122,7 +123,7 @@ jobs:
           set -euo pipefail
           python3 tools/inventory_unity_scenes.py --assets-root "$ASSETS_ROOT" --output report/six-systems/rounds/unity-scene-inventory.json
           python3 tools/extract_all_unity_scenes_for_godot.py --assets-root "$ASSETS_ROOT" --output report/six-systems/rounds/all-scene-graphs
-          python3 tools/build_godot_round_catalog.py --inventory report/six-systems/rounds/unity-scene-inventory.json --scene-graph-index report/six-systems/rounds/all-scene-graphs/scene-graphs-index.json --output report/six-systems/rounds/season1-round-catalog.json
+          python3 tools/build_godot_round_catalog.py --inventory report/six-systems/rounds/unity-scene-inventory.json --scene-graph-index report/six-systems/rounds/all-scene-graphs/scene-graphs-index.json --kudo-evidence evidence/kudo/kudo-season1-round-evidence.json --output report/six-systems/rounds/season1-round-catalog.json
 
       - name: System 2 — extract original Fall Guy rig, animation controller and clips
         run: |
