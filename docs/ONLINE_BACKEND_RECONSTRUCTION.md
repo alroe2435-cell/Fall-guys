@@ -129,7 +129,7 @@ The expanded Kudo IL2CPP type index reveals a substantial KudoServer gameplay na
 - Generic round authority: finish zones, qualification/elimination, player grabs, deadly-position checks, and shape loading.
 - Show/round scheduling: round picks, scene lookup, round selection, progression, qualification percentage, timer policy, and level-file hooks.
 - Teams/tails/balls/start positions: team assignment, tail-round planning, ball mass adjustment, and spawn selection.
-- Bots: 728 declared methods, including round-specific AI routines such as Block Party and Door Dash behavior. One large RaceThink method was flagged by Cpp2IL for separate analysis.
+- Bots: 728 declared methods, including round-specific AI routines for Block Party, Door Dash, Hex, Hoops, Perfect Match, Tip Toe, Roll Out, Tail Tag, Egg Scramble, Fall Ball, Hoarders, Jump Club, and Rock 'N' Roll, plus a large generic race-navigation subsystem for obstacles, conveyors, fans, gates, hammers, gaps, and moving platforms. The large RaceThink method was flagged by Cpp2IL for separate analysis.
 
 These symbols are valuable evidence for rebuilding original Season 1 mechanics in Godot, especially rounds whose original scene names were previously unclear. They are still Kudo-build behavior, not automatic proof of exact original Windows behavior. Each mechanic must be cross-checked against the original scene hierarchy, components, physics data, and known Season 1 rules before implementation is treated as faithful.
 
