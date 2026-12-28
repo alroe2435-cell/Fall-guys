@@ -3,8 +3,10 @@
 from __future__ import annotations
 import argparse
 import json
+import math
 import pathlib
 import re
+import struct
 import subprocess
 
 TARGETS = [
@@ -125,6 +127,28 @@ def _method_blocks(source: str) -> list[tuple[str, str]]:
             i = j + 1
     return methods
 
+def decode_float_constants(values: list[str]) -> list[dict]:
+    decoded = []
+    seen = set()
+    for raw in values:
+        if not re.fullmatch(r"\\d+", raw):
+            continue
+        value = int(raw)
+        candidates = []
+        if 0 <= value <= 0xFFFFFFFF:
+            candidates.append(("float32_bits", struct.unpack("<f", struct.pack("<I", value))[0]))
+        if 0 <= value <= 0xFFFFFFFFFFFFFFFF:
+            candidates.append(("float64_bits", struct.unpack("<d", struct.pack("<Q", value))[0]))
+        for encoding, number in candidates:
+            if not math.isfinite(number) or abs(number) < 0.001 or abs(number) > 100000:
+                continue
+            key = (raw, encoding, round(number, 8))
+            if key in seen:
+                continue
+            seen.add(key)
+            decoded.append({"raw_bits": raw, "encoding": encoding, "possible_value": round(number, 8)})
+    return decoded
+
 def summarize_type_source(type_name: str, source: str) -> dict:
     redacted = redact_literals(source)
     methods = []
@@ -160,6 +184,7 @@ def summarize_type_source(type_name: str, source: str) -> dict:
             "call_names": calls[:100],
             "member_references": member_refs[:120],
             "numeric_constants": list(dict.fromkeys(numbers))[:100],
+            "decoded_float_constants": decoded_floats[:100],
             "control_flow_shape": shape,
             "body_character_count": len(body),
         })
