@@ -96,7 +96,7 @@ The following table records Kudo's configured scene name and the matching scene 
 
 Additional Kudo records outside the original 25-round launch roster:
 
-| Later round | Kudo round ID | Kudo scene_name | Kudo archetype |
+| Later round | Kudo round ID | Kudo scene_name | Original Windows scene asset | Kudo archetype |
 |---|---|---|---|
 | Wall Guys | knockout_wallguys | FallGuy_WallGuys | WallGuys | Race |
 | Penguin Pursuit | round_chicken_chase | FallGuy_ChickenChase_01 | ChickenChase | Team |
@@ -105,10 +105,10 @@ Additional Kudo records outside the original 25-round launch roster:
 
 - All 25 Season 1 Kudo round records now cross-reference to one of the 46 original Windows scene assets by exact stem after the Kudo prefix is removed and known variant aliases are applied. This closes the previous filename-only gap for the 13 launch rounds that had no obvious direct match.
 - It provides additional Kudo-side corroboration for previously probable matches such as Egg Scramble and Hoopsie Daisy.
-- It gives explicit Kudo scene names for all 25 Season 1 rounds, but those names must still be checked against the original Windows scene graph and dependency data before the original-source catalog is changed.
+- The Kudo scene names now cross-check to original Windows scene assets. Scene graph hierarchy, prefab dependencies, script behavior, and runtime round rules still require validation before a scene is treated as a complete original playable round.
 - Fall Mountain remains especially cautious: the Kudo scene name contains "Hub_Complete", so the name alone does not prove the full crown-course scene is represented.
 - The Kudo round records use generic-looking values for several gameplay fields, and some final-round booleans do not align with the Final archetype. Do not copy duration, participant limits, qualification values, or final flags as original Season 1 rules without separate verification.
 - Kudo's Show class exposes a separate round scheduler and a UseLevelFiles hook. This is evidence of Kudo's implementation strategy, not the original Fall Guys round scheduler.
 
-The original 25-round roster remains unchanged. Kudo scene names are now a high-value cross-reference layer, not an automatic promotion to confirmed original scene matches.
+The original 25-round roster remains unchanged. Kudo round configuration plus the original Windows scene inventory now provides a scene-asset cross-reference for all 25 launch rounds; this does not automatically promote any round to a complete, behavior-verified playable scene.
 
