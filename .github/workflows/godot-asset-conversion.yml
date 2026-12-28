@@ -10,6 +10,8 @@ on:
       - "tools/export_unity_yaml_meshes.py"
       - "tests/test_unity_yaml_mesh_export.py"
       - "tools/inspect_unity_scene_for_godot.py"
+      - "tools/compare_seesaw_scene_variants.py"
+      - "tests/test_compare_seesaw_scene_variants.py"
       - "tools/extract_all_unity_scenes_for_godot.py"
       - "tools/build_godot_round_catalog.py"
       - "tests/test_godot_round_catalog.py"
@@ -63,6 +65,9 @@ jobs:
 
       - name: Test conversion utilities
         run: python3 -m unittest discover -s tests -p 'test_unity_asset_export.py' -v
+
+      - name: Test See Saw scene-variant comparison
+        run: python3 -m unittest discover -s tests -p 'test_compare_seesaw_scene_variants.py' -v
 
       - name: Test Unity YAML mesh converter
         run: python3 -m unittest discover -s tests -p 'test_unity_yaml_mesh_export.py' -v
@@ -171,6 +176,15 @@ jobs:
             --assets-root "$ASSETS_ROOT" \
             --scene-name "FallGuy_SeeSaw_variant2.unity" \
             --output report/godot-import/seesaw-variant2-scene-graph.json
+
+      - name: Compare original See Saw scene variants
+        run: |
+          set -euo pipefail
+          python3 tools/compare_seesaw_scene_variants.py \
+            --scene-a report/godot-import/seesaw-scene-graph.json \
+            --scene-b report/godot-import/seesaw-variant2-scene-graph.json \
+            --output-json report/godot-import/seesaw-variant-comparison.json \
+            --output-md report/godot-import/seesaw-variant-comparison.md
 
       - name: Diagnose original Fall Guy skin source data
         run: |
