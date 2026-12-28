@@ -164,3 +164,5 @@ The Godot test instantiated the original See Saw scene and Fall Guy character ri
 
 Remaining gaps are explicit: 17 Animator states are not yet mapped, 1,945 transform tracks remain unresolved, 320 See Saw MonoBehaviour components are not implemented, and complete round logic, triggers, UI, audio, and online authority are not yet verified. No full-game APK is claimed from this milestone.
 
+A separate verification path now extracts and instantiates `FallGuy_SeeSaw_variant2`, the scene name cross-referenced by Kudo's Season 1 See Saw round record. The existing `FallGuy_SeeSaw_100` integration remains intact so the two original scene variants can be compared rather than silently substituting one for the other. The variant2 integration test is queued in the next full asset-conversion workflow.
+
