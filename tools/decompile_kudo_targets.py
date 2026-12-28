@@ -131,9 +131,12 @@ def decode_float_constants(values: list[str]) -> list[dict]:
     decoded = []
     seen = set()
     for raw in values:
-        if not re.fullmatch(r"\d+", raw):
+        normalized = raw.rstrip("fFdD")
+        if normalized.endswith(".0"):
+            normalized = normalized[:-2]
+        if not re.fullmatch(r"\d+", normalized):
             continue
-        value = int(raw)
+        value = int(normalized)
         candidates = []
         if 0 <= value <= 0xFFFFFFFF:
             candidates.append(("float32_bits", struct.unpack("<f", struct.pack("<I", value))[0]))
@@ -165,6 +168,7 @@ def summarize_type_source(type_name: str, source: str) -> dict:
             for left, right in re.findall(r'\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\b', body)
         })
         numbers = re.findall(r'(?<![A-Za-z_])(?:0x[0-9A-Fa-f]+|\d+(?:\.\d+)?(?:f|F|d|D)?)', body)
+        decoded_floats = decode_float_constants(numbers)
         shape = {
             "if": len(re.findall(r'\bif\s*\(', body)),
             "switch": len(re.findall(r'\bswitch\s*\(', body)),
