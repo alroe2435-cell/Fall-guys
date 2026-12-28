@@ -234,3 +234,5 @@ The round-by-round research plan is maintained in [KUDO_SEASON1_MECHANIC_EVIDENC
 
 The targeted ILSpy pass completed successfully for 39/39 requested types and emitted 928 method-level summaries without uploading decompiled C# or method-body text. Selected counts include KudoServer.Bots (244 round-relevant method summaries), SeeSaw (15), Hex (16), Hoops (29), PerfectMatchInfo (9), TipToeInfo (12), RnrBraceProbe (8), and Show (22). The summaries contain signatures, call/member references, numeric constants, and control-flow shape. Numeric constants that may be IEEE float bit patterns are being decoded separately before using them as physics values.
 
+The first float-bit decoding pass recovered candidate values including 7.0, 1000.0, and 64.0 in See Saw methods, 0.6 in Hex setup/reset, and 100.0 in Hoops/Perfect Match/show methods. These are recorded as candidate constants only; their exact semantic role must be established from call relationships, field assignments, and comparison with original Unity data before using them in Godot.
+
