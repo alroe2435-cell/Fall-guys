@@ -35,6 +35,7 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 	var evidence_source := "original_source_round_scene_mapping"
 	var source_rows: Array = selected.get("source_scenes", [])
 	var source: Dictionary = {}
+	var kudo_evidence: Dictionary = selected.get("kudo_evidence", {})
 	for candidate in source_rows:
 		if candidate is Dictionary and bool(candidate.get("graph_available", false)):
 			source = candidate
@@ -48,7 +49,6 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 		relative_graph_path = str(source.get("graph_path", ""))
 		source_scene_name = str(source.get("scene_name", ""))
 	else:
-		var kudo_evidence: Dictionary = selected.get("kudo_evidence", {})
 		var cross_build_status := str(kudo_evidence.get("cross_build_mapping_status", ""))
 		if cross_build_status != "kudo_config_crosschecked_to_original_scene_asset":
 			return _fail("NO_SOURCE_SCENE_GRAPH", original_mapping_status)
@@ -97,7 +97,7 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 		"source_scene_name": source_scene_name,
 		"mapping_status": original_mapping_status,
 		"preview_mapping_status": preview_mapping_status,
-		"cross_build_mapping_status": selected.get("kudo_evidence", {}).get("cross_build_mapping_status", ""),
+		"cross_build_mapping_status": kudo_evidence.get("cross_build_mapping_status", ""),
 		"evidence_source": evidence_source,
 		"preview_only": true,
 		"build_stats": stats,
