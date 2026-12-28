@@ -29,6 +29,11 @@ func _initialize() -> void:
 		_assert(not animation_names.is_empty(), "original animation library contains clips")
 		if not animation_names.is_empty():
 			_assert(character.call("play_original_animation", str(animation_names[0])), "original animation clip can be played")
+		var state_map: Dictionary = animation_player.get_meta("original_state_to_animation", {})
+		_assert(not state_map.is_empty(), "source Animator states map to recovered original clips")
+		if not state_map.is_empty():
+			var state_name := str(state_map.keys()[0])
+			_assert(character.call("play_original_state", state_name), "source Animator state can be played by its original state name")
 	if failures == 0:
 		print("PASS: original Fall Guy prefab rig integration test")
 		quit(0)
