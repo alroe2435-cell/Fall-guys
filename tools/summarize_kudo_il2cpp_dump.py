@@ -40,7 +40,7 @@ def main() -> int:
             i += 1
             continue
         name = match.group("name").split(".")[-1]
-        if name not in TARGETS:
+        if name not in TARGETS and not namespace.startswith("Kudo"):
             i += 1
             continue
         record = {
