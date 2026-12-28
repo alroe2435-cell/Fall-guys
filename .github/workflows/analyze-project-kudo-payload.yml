@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/analyze-project-kudo-payload.yml"
       - "tools/inspect_project_kudo_payload.py"
+      - "tools/summarize_kudo_il2cpp_dump.py"
   workflow_dispatch:
 
 permissions:
@@ -72,6 +73,12 @@ jobs:
           Get-ChildItem tool/Il2CppDumper -Recurse -File | Get-FileHash -Algorithm SHA256 |
             Format-Table -AutoSize | Out-String | Set-Content reports/il2cppdumper-package-hashes.txt
 
+      - name: Create sanitized IL2CPP symbol dossier
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (!(Test-Path "il2cpp-output/dump.cs")) { throw "Il2CppDumper did not produce dump.cs." }
+          python tools/summarize_kudo_il2cpp_dump.py --dump il2cpp-output/dump.cs --output reports
       - name: Dump ARM64 IL2CPP metadata and native offsets
         shell: pwsh
         continue-on-error: true
@@ -129,7 +136,11 @@ jobs:
         run: |
           $ErrorActionPreference = "Continue"
           $cli = (Get-Content cpp2il-bin/cli-path.txt -Raw).Trim()
-          $gamePath = (Resolve-Path work/kudo/payload).Path
+          # Cpp2IL has a dedicated APK path handler. ProjectKudo.zip is the
+          # extracted APK directory tree in ZIP form; a .apk extension selects
+          # the Android handler, which discovers data.unity3d and libil2cpp.so.
+          Copy-Item input/ProjectKudo.zip input/ProjectKudo.apk -Force
+          $apkPath = (Resolve-Path input/ProjectKudo.apk).Path
           $out = (Resolve-Path cpp2il-output).Path
           $psi = [System.Diagnostics.ProcessStartInfo]::new()
           $psi.FileName = $cli
@@ -138,7 +149,7 @@ jobs:
           $psi.RedirectStandardInput = $true
           $psi.RedirectStandardOutput = $true
           $psi.RedirectStandardError = $true
-          $psi.ArgumentList.Add("--game-path=$gamePath")
+          $psi.ArgumentList.Add("--game-path=$apkPath")
           $psi.ArgumentList.Add("--output-as=dll_il_recovery")
           $psi.ArgumentList.Add("--output-to=$out")
           $psi.ArgumentList.Add("--verbose")
@@ -159,15 +170,23 @@ jobs:
           Get-ChildItem cpp2il-output -Recurse -File | Select-Object FullName,Length |
             Format-Table -AutoSize | Out-String | Set-Content reports/cpp2il-output-files.txt
 
-      - name: Upload Unity inventory and IL2CPP analysis
+      - name: Summarize Cpp2IL output without publishing raw decompilation
+        if: always()
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem cpp2il-output -Recurse -File -ErrorAction SilentlyContinue)
+          $total = ($files | Measure-Object -Property Length -Sum).Sum
+          @(
+            "Cpp2IL output files: $($files.Count)"
+            "Cpp2IL output bytes: $total"
+            "Raw Cpp2IL output is intentionally not included in the public workflow artifact."
+          ) | Set-Content reports/cpp2il-output-summary.txt
+      - name: Upload sanitized Unity inventory and IL2CPP analysis
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: project-kudo-unity-il2cpp-analysis
-          path: |
-            reports/
-            il2cpp-output/
-            cpp2il-output/
+          path: reports/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
