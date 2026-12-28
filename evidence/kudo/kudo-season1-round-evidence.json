@@ -1,0 +1,322 @@
+{
+  "schema": "kudo-fall-guys-round-config-evidence/v1",
+  "source": {
+    "archive": "ProjectKudo.zip",
+    "archive_sha256": "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba",
+    "text_asset": "KudoContent",
+    "content_version": "0.0.1",
+    "build_info_date": "2019-03-29",
+    "evidence_kind": "Kudo Android round configuration"
+  },
+  "interpretation": {
+    "status": "KUDO_BUILD_CANDIDATE_ONLY",
+    "original_source_confirmation": false,
+    "gameplay_rule_values_included": false,
+    "note": "Scene names, loading-screen IDs, badges and archetypes are copied as metadata evidence only. They do not prove that the same scene exists in the original Windows archive or that the Kudo round rules are the original Season 1 rules."
+  },
+  "season1_rounds": [
+    {
+      "official_round_name": "Block Party",
+      "kudo_round_id": "knockout_blockparty",
+      "display_name_key": "localised_strings.level_name_block_party",
+      "scene_name": "FallGuy_Block_Party",
+      "archetype": "Survival",
+      "loading_screen_name": "Splash_BlockParty",
+      "level_badge_name": "BlockParty"
+    },
+    {
+      "official_round_name": "Dizzy Heights",
+      "kudo_round_id": "knockout_dizzyheights_opener",
+      "display_name_key": "localised_strings.level_name_gauntlet_02",
+      "scene_name": "FallGuy_Gauntlet_02_01",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_Rotatonator",
+      "level_badge_name": "Rotatonator"
+    },
+    {
+      "official_round_name": "Door Dash",
+      "kudo_round_id": "knockout_door_dash",
+      "display_name_key": "localised_strings.level_name_door_dash",
+      "scene_name": "FallGuy_DoorDash",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_DoorRush",
+      "level_badge_name": "DoorDash"
+    },
+    {
+      "official_round_name": "Fall Mountain",
+      "kudo_round_id": "knockout_fallmountain_final",
+      "display_name_key": "localised_strings.level_name_fall_mountain",
+      "scene_name": "FallGuy_FallMountain_Hub_Complete",
+      "archetype": "Final",
+      "loading_screen_name": "Splash_FallMountain",
+      "level_badge_name": "FallMountain"
+    },
+    {
+      "official_round_name": "Fruit Chute",
+      "kudo_round_id": "knockout_fruitchute",
+      "display_name_key": "localised_strings.level_name_dodge_fall",
+      "scene_name": "FallGuy_DodgeFall",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_FruitChute",
+      "level_badge_name": "Fruitchute"
+    },
+    {
+      "official_round_name": "Gate Crash",
+      "kudo_round_id": "knockout_gatecrash",
+      "display_name_key": "localised_strings.level_name_chomp_chomp",
+      "scene_name": "FallGuy_ChompChomp_01",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_ChompChomp",
+      "level_badge_name": "ChompChomp"
+    },
+    {
+      "official_round_name": "Hit Parade",
+      "kudo_round_id": "knockout_gauntlet_01",
+      "display_name_key": "localised_strings.level_name_gauntlet_01",
+      "scene_name": "FallGuy_Gauntlet_01",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_Gauntlet",
+      "level_badge_name": "HitParade"
+    },
+    {
+      "official_round_name": "Hex-A-Gone",
+      "kudo_round_id": "knockout_hex-a-gone_large",
+      "display_name_key": "localised_strings.level_name_floor_fall",
+      "scene_name": "FallGuy_FloorFall",
+      "archetype": "Final",
+      "loading_screen_name": "Splash_Hexagone",
+      "level_badge_name": "Hexagone"
+    },
+    {
+      "official_round_name": "Jump Club",
+      "kudo_round_id": "knockout_jump_club",
+      "display_name_key": "localised_strings.level_name_jump_club",
+      "scene_name": "FallGuy_JumpClub_01",
+      "archetype": "Survival",
+      "loading_screen_name": "Splash_JumpClub",
+      "level_badge_name": "JumpClub"
+    },
+    {
+      "official_round_name": "Jump Showdown",
+      "kudo_round_id": "knockout_jump_showdown",
+      "display_name_key": "localised_strings.level_name_jump_showdown",
+      "scene_name": "FallGuy_JumpShowdown_01",
+      "archetype": "Final",
+      "loading_screen_name": "Splash_JumpShowdown",
+      "level_badge_name": "JumpClubShowdown"
+    },
+    {
+      "official_round_name": "Perfect Match",
+      "kudo_round_id": "knockout_perfectmatch",
+      "display_name_key": "localised_strings.level_name_match_fall",
+      "scene_name": "FallGuy_MatchFall",
+      "archetype": "Logic",
+      "loading_screen_name": "Splash_MatchFall",
+      "level_badge_name": "MatchFall"
+    },
+    {
+      "official_round_name": "Roll Out",
+      "kudo_round_id": "knockout_roll_out",
+      "display_name_key": "localised_strings.level_name_roll_out",
+      "scene_name": "FallGuy_Tunnel_01",
+      "archetype": "Survival",
+      "loading_screen_name": "Splash_RollOut",
+      "level_badge_name": "RollOut"
+    },
+    {
+      "official_round_name": "Royal Fumble",
+      "kudo_round_id": "knockout_royal_fumble",
+      "display_name_key": "localised_strings.level_name_royal_rumble",
+      "scene_name": "FallGuy_Arena_01",
+      "archetype": "Final",
+      "loading_screen_name": "Splash_RoyalRumble",
+      "level_badge_name": "RoyalFumble"
+    },
+    {
+      "official_round_name": "See Saw",
+      "kudo_round_id": "knockout_seesaw_opener",
+      "display_name_key": "localised_strings.level_name_see_saw",
+      "scene_name": "FallGuy_SeeSaw_variant2",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_SeeSaw",
+      "level_badge_name": "SeeSaw"
+    },
+    {
+      "official_round_name": "Slime Climb",
+      "kudo_round_id": "knockout_slimbclimb",
+      "display_name_key": "localised_strings.level_name_floor_is_lava",
+      "scene_name": "FallGuy_Lava_02",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_FloorIsLava",
+      "level_badge_name": "FloorIsLava"
+    },
+    {
+      "official_round_name": "Tail Tag",
+      "kudo_round_id": "knockout_tail_tag",
+      "display_name_key": "localised_strings.level_name_tail_tag",
+      "scene_name": "FallGuy_TailTag_2",
+      "archetype": "Hunt",
+      "loading_screen_name": "Splash_TailTag",
+      "level_badge_name": "TailTag"
+    },
+    {
+      "official_round_name": "Tip Toe",
+      "kudo_round_id": "knockout_tip_toe",
+      "display_name_key": "localised_strings.level_name_tip_toe",
+      "scene_name": "FallGuy_TipToe",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_TipToe",
+      "level_badge_name": "TipToe"
+    },
+    {
+      "official_round_name": "The Whirlygig",
+      "kudo_round_id": "knockout_whirlygig_opener",
+      "display_name_key": "localised_strings.level_name_gauntlet_03",
+      "scene_name": "FallGuy_Gauntlet_03",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_Whirligig",
+      "level_badge_name": "Whirligig"
+    },
+    {
+      "official_round_name": "Hoarders",
+      "kudo_round_id": "round_ballhogs_40_pl_vault",
+      "display_name_key": "localised_strings.level_name_hoarders",
+      "scene_name": "FallGuy_BallHogs_01",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_Hoarders",
+      "level_badge_name": "Hoarders"
+    },
+    {
+      "official_round_name": "Team Tail Tag",
+      "kudo_round_id": "round_conveyor_arena",
+      "display_name_key": "localised_strings.level_name_team_tail_tag",
+      "scene_name": "FallGuy_ConveyorArena_01",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_TeamTailTag",
+      "level_badge_name": "TailTag"
+    },
+    {
+      "official_round_name": "Egg Scramble",
+      "kudo_round_id": "round_egg_grab",
+      "display_name_key": "localised_strings.level_name_egg_grab",
+      "scene_name": "FallGuy_EggGrab",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_EggGrab",
+      "level_badge_name": "EggScramble"
+    },
+    {
+      "official_round_name": "Fall Ball",
+      "kudo_round_id": "round_fall_ball_40_pl_vault",
+      "display_name_key": "localised_strings.level_name_fall_ball",
+      "scene_name": "FallGuy_FallBall_5",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_FallBall",
+      "level_badge_name": "FallBall"
+    },
+    {
+      "official_round_name": "Hoopsie Daisy",
+      "kudo_round_id": "round_hoops",
+      "display_name_key": "localised_strings.level_name_hoopsie_daisy",
+      "scene_name": "FallGuy_Hoops_01",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_HoopsieDaisy",
+      "level_badge_name": "HoopsieDaisy"
+    },
+    {
+      "official_round_name": "Jinxed",
+      "kudo_round_id": "round_jinxed",
+      "display_name_key": "localised_strings.level_name_jinxed",
+      "scene_name": "FallGuy_TeamInfected",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_Jinxed",
+      "level_badge_name": "Jinxed"
+    },
+    {
+      "official_round_name": "Rock 'N' Roll",
+      "kudo_round_id": "round_rocknroll",
+      "display_name_key": "localised_strings.level_name_rock_n_roll",
+      "scene_name": "FallGuy_RocknRoll",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_RockandRoll",
+      "level_badge_name": "RockNRoll"
+    }
+  ],
+  "additional_rounds": [
+    {
+      "official_round_name": "Wall Guys",
+      "kudo_round_id": "knockout_wallguys",
+      "display_name_key": "localised_strings.level_name_wall_guys",
+      "scene_name": "FallGuy_WallGuys",
+      "archetype": "Race",
+      "loading_screen_name": "Splash_WallGuys",
+      "level_badge_name": "WallGuys"
+    },
+    {
+      "official_round_name": "Penguin Pursuit",
+      "kudo_round_id": "round_chicken_chase",
+      "display_name_key": "localised_strings.level_name_penguin_pursuit",
+      "scene_name": "FallGuy_ChickenChase_01",
+      "archetype": "Team",
+      "loading_screen_name": "Splash_PenguinPursuit",
+      "level_badge_name": "PenguinPersuit"
+    }
+  ],
+  "archetypes": [
+    {
+      "id": "archetype_final",
+      "name": "Final",
+      "soundbank": "BNK_Music_Gameplay_Final",
+      "soundevent": "MUS_InGame_Round_Final",
+      "tag_colour": "#FBC600"
+    },
+    {
+      "id": "archetype_hunt",
+      "name": "Hunt",
+      "soundbank": "BNK_Music_Gameplay_Hunt",
+      "soundevent": "MUS_InGame_Round_Hunt",
+      "tag_colour": "#2D65BA"
+    },
+    {
+      "id": "archetype_invisibeans",
+      "name": "Invisibeans",
+      "soundbank": "BNK_Music_Gameplay_Survival",
+      "soundevent": "MUS_InGame_Round_Invisibeans",
+      "tag_colour": "#000000"
+    },
+    {
+      "id": "archetype_logic",
+      "name": "Logic",
+      "soundbank": "BNK_Music_Gameplay_Logic",
+      "soundevent": "MUS_InGame_Round_Logic",
+      "tag_colour": "#5BB5BD"
+    },
+    {
+      "id": "archetype_race",
+      "name": "Race",
+      "soundbank": "BNK_Music_Gameplay_Race",
+      "soundevent": "MUS_InGame_Round_Race",
+      "tag_colour": "#00EC6A"
+    },
+    {
+      "id": "archetype_survival",
+      "name": "Survival",
+      "soundbank": "BNK_Music_Gameplay_Survival",
+      "soundevent": "MUS_InGame_Round_Survival",
+      "tag_colour": "#B815D5"
+    },
+    {
+      "id": "archetype_team",
+      "name": "Team",
+      "soundbank": "BNK_Music_Gameplay_Team",
+      "soundevent": "MUS_InGame_Round_Team",
+      "tag_colour": "#F85200"
+    },
+    {
+      "id": "archetype_timeattack",
+      "name": "Time attack",
+      "soundbank": "BNK_Music_Gameplay_Race",
+      "soundevent": "MUS_InGame_Round_Race",
+      "tag_colour": "#FE6A00"
+    }
+  ]
+}
