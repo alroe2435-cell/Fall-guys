@@ -23,6 +23,7 @@ TARGETS = [
     "Kudo.KudoGraphics",
     "Kudo.KudoProgress",
     "KudoServer.Show",
+    "KudoServer.Bots",
 ]
 CANDIDATE_ASSEMBLIES = [
     "Kudo.Net.dll",
