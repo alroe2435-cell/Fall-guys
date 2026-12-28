@@ -228,3 +228,5 @@ The KudoServer type index also exposes concrete state fields useful for later ph
 
 These are field identifiers, not verified runtime values. The next method-evidence pass is intended to extract relevant numeric constants and call relationships without publishing method bodies.
 
+The round-by-round research plan is maintained in [KUDO_SEASON1_MECHANIC_EVIDENCE_MAP.md](KUDO_SEASON1_MECHANIC_EVIDENCE_MAP.md), which maps Kudo-side server classes to all 25 original Season 1 rounds and their original Windows scene cross-references.
+
