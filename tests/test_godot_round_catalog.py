@@ -38,5 +38,50 @@ class GodotRoundCatalogTest(unittest.TestCase):
             self.assertEqual(by_name["See Saw"]["runtime_status"], "structural_preview_only_not_a_playable_round")
 
 
+
+    def test_kudo_evidence_attaches_scene_candidate_without_promoting_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inventory = root / "inventory.json"
+            graphs = root / "graphs.json"
+            kudo = root / "kudo.json"
+            inventory.write_text(json.dumps({
+                "confirmed_round_scene_matches": {},
+                "candidate_round_scene_matches_not_yet_verified": {},
+            }), encoding="utf-8")
+            graphs.write_text(json.dumps({
+                "scene_count": 1,
+                "scenes": [
+                    {"scene_name": "FallGuy_Gauntlet_02_01.unity", "graph_path": "Gauntlet02.json", "game_object_count": 40, "component_count": 80},
+                ],
+            }), encoding="utf-8")
+            kudo.write_text(json.dumps({
+                "source": {
+                    "archive": "ProjectKudo.zip",
+                    "archive_sha256": "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba",
+                    "text_asset": "KudoContent",
+                },
+                "season1_rounds": [
+                    {
+                        "official_round_name": "Dizzy Heights",
+                        "kudo_round_id": "knockout_dizzyheights_opener",
+                        "display_name_key": "localised_strings.level_name_gauntlet_02",
+                        "scene_name": "FallGuy_Gauntlet_02_01",
+                        "archetype": "Race",
+                        "loading_screen_name": "Splash_Rotatonator",
+                        "level_badge_name": "Rotatonator",
+                    },
+                ],
+            }), encoding="utf-8")
+            result = MODULE.build(inventory, graphs, kudo)
+            by_name = {row["official_round_name"]: row for row in result["rounds"]}
+            dizzy = by_name["Dizzy Heights"]
+            self.assertEqual(dizzy["mapping_status"], "no_scene_name_match")
+            self.assertEqual(dizzy["kudo_evidence"]["evidence_status"], "kudo_config_candidate_not_original_source_confirmation")
+            self.assertEqual(dizzy["kudo_evidence"]["scene_name"], "FallGuy_Gauntlet_02_01")
+            self.assertTrue(dizzy["kudo_evidence"]["scene_graph_match_in_original_inventory"])
+            self.assertEqual(dizzy["kudo_evidence"]["original_graph_path"], "Gauntlet02.json")
+            self.assertEqual(result["kudo_evidence_round_count"], 1)
+
 if __name__ == "__main__":
     unittest.main()
