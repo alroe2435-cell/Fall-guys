@@ -10,7 +10,7 @@ TARGETS = {
     "Show", "KudoBackend", "KudoNetSession", "KudoServerLobby", "KudoShowFlow",
     "KudoRewards", "KudoGraphics", "KudoPlayerBoot", "KudoUI", "KudoTouch",
     "KudoNetBean", "KudoNetThing", "KudoNetPuppetDriver", "KudoLevel",
-    "KudoRound", "KudoProgress",
+    "KudoRound", "KudoProgress", "Bots", "BotNames",
 }
 CLASS_RE = re.compile(r"^\s*(?P<decl>.+?\bclass\s+(?P<name>[A-Za-z_][A-Za-z0-9_.<>]*).+// TypeDefIndex:\s*(?P<index>\d+))\s*$")
 RVA_RE = re.compile(r"RVA:\s*(0x[0-9A-Fa-f]+)\s+Offset:\s*(0x[0-9A-Fa-f]+)")
