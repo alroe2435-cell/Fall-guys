@@ -47,3 +47,12 @@ Screenshots or a successful boot alone cannot establish these properties.
 ## Project decision
 
 Keep the original 2020 Season 1 target and the one-to-one acceptance bar. Continue treating the Windows archive as immutable evidence. Do not substitute a cheap clone or claim the Kudo implementation details are known. The next engineering dependency remains an authorized editable source/project or equivalent platform development package, plus verifiable reference behavior for the systems that must match.
+
+## Newly available local APK evidence (2026-12-28)
+
+A user-provided extracted Android package, ProjectKudo.zip, is now attached to the Fun release. Its SHA-256 was verified against the release asset metadata. The first-pass inventory confirms a Unity IL2CPP Android build with a large data.unity3d payload, ARM64 and ARMv7 libil2cpp.so binaries, global-metadata.dat, 127 managed assembly names, Fall Guys/Catapult protocol assemblies, Kudo-specific initialization symbols, and 50 FMOD banks.
+
+This changes the evidence position: we now have a concrete Kudo Android binary to analyze, rather than relying only on public posts and videos. It still does not reveal Kudo's complete method by itself. The package is an extracted APK payload, not an editable Unity project or original C# source. Detailed evidence and limitations are recorded in PROJECT_KUDO_ARCHIVE_ANALYSIS.md. Unity serialized-object parsing, IL2CPP metadata recovery, and exact FMOD bank comparison are separate ongoing investigations; no results from those deeper stages should be treated as verified until their artifacts are reviewed.
+
+The project decision remains unchanged: Fall Guys Season 1 Legacy in Godot 4.9-dev1. Kudo's package is an additional research source, not a reason to switch engines or expand season scope.
+
