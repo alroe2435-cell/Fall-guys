@@ -114,3 +114,5 @@ Additional Kudo records outside the original 25-round launch roster:
 
 The original 25-round roster remains unchanged. Kudo round configuration plus the original Windows scene inventory now provides a scene-asset cross-reference for all 25 launch rounds; this does not automatically promote any round to a complete, behavior-verified playable scene.
 
+The Godot structural-preview loader now accepts these Kudo cross-build scene references as a separate evidence path. It labels them `kudo_crossbuild_scene_reference_only`, preserves the original mapping status, and still reports `STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND`. This allows the original scene geometry for the previously unmatched rounds to be inspected without treating a scene-name cross-reference as a completed playable round.
+
