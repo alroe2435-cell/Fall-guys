@@ -191,7 +191,7 @@ jobs:
           }
           & $ilspyPath --version | Set-Content reports/ilspy-version.txt
 
-      - name: Decompile selected Kudo types with all literals redacted
+      - name: Extract Kudo method-level evidence without publishing decompiled source
         if: always()
         shell: pwsh
         continue-on-error: true
