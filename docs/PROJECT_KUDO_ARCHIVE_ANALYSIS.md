@@ -164,9 +164,9 @@ The first Cpp2IL attempt failed because the extracted directory was passed as a 
 
 Cpp2IL produced 108 managed DLL outputs (about 27.6 MB) and reported 59,041 of 59,041 methods successfully decompiled. Its log explicitly says analysis was skipped for three oversized methods: KudoServer.Bots.RaceThink (37,568 bytes), KudoServer.BotNames static constructor (78,860 bytes), and Fusion.Statistics.FusionStatsGraphBase static constructor (857,728 bytes). The RaceThink method is gameplay-relevant and needs a separate review. The 100% tool-reported method count is not a guarantee that every method body is semantically complete or correct. The generated assemblies and method bodies still require targeted review and comparison against source-derived evidence.
 
-A targeted ILSpy pass is now being run against KudoBackend, KudoNetSession, KudoServer.Show, KudoShowFlow, KudoRewards, KudoRound, KudoLevel, KudoTouch, KudoUI, and related types. Only selected types are decompiled. String literals, URLs, bearer values, credential-like assignments, and byte-array initializers are redacted before any output is uploaded.
+A targeted ILSpy pass is being run against KudoBackend, KudoNetSession, KudoServer.Show/Bots, KudoServer.SeeSaw/Hex/Hoops/TipToe/PerfectMatch/Rock-and-Roll helpers, KudoShowFlow, KudoRewards, KudoLevel, KudoTouch, KudoUI, and related types. ILSpy output is analyzed in memory; public artifacts contain only method signatures, call/member identifiers, numeric constants, and control-flow shape. Decompiled C# source and method-body text are not uploaded. String literals, URLs, bearer values, credential-like assignments, and byte-array initializers are redacted before analysis.
 
-Raw IL2CPP dumps, raw Cpp2IL DLLs, string-literal tables, and TextAsset values are intentionally excluded from public workflow artifacts. Public artifacts contain only sanitized class, field, method, offset, structural-asset, and configuration metadata.
+Raw IL2CPP dumps, raw Cpp2IL DLLs, decompiled source, string-literal tables, and TextAsset values are intentionally excluded from public workflow artifacts. Public artifacts contain only sanitized class, field, method, offset, method-call, numeric-constant, control-flow, structural-asset, and configuration metadata.
 
 ## 11. Exact FMOD bank comparison
 
