@@ -7,6 +7,7 @@ on:
       - ".github/workflows/analyze-project-kudo-payload.yml"
       - "tools/inspect_project_kudo_payload.py"
       - "tools/summarize_kudo_il2cpp_dump.py"
+      - "tools/decompile_kudo_targets.py"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,11 @@ jobs:
       - name: Checkout canonical Fall Guys workspace
         uses: actions/checkout@v4
 
+      - name: Install .NET SDK for pinned ILSpy
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
       - name: Install Python and UnityPy
         uses: actions/setup-python@v5
         with:
@@ -33,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check "UnityPy==1.25.4"
-          python -m py_compile tools/inspect_project_kudo_payload.py tools/summarize_kudo_il2cpp_dump.py
+          python -m py_compile tools/inspect_project_kudo_payload.py tools/summarize_kudo_il2cpp_dump.py tools/decompile_kudo_targets.py
 
       - name: Download and verify ProjectKudo.zip
         shell: pwsh
@@ -169,6 +175,26 @@ jobs:
           }
           Get-ChildItem cpp2il-output -Recurse -File | Select-Object FullName,Length |
             Format-Table -AutoSize | Out-String | Set-Content reports/cpp2il-output-files.txt
+
+      - name: Install pinned ILSpy command-line decompiler
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          dotnet tool install --tool-path tool/ilspy ilspycmd --version 11.3.0.10298
+          tool/ilspy/ilspycmd.exe --version | Set-Content reports/ilspy-version.txt
+
+      - name: Decompile selected Kudo types with all literals redacted
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Continue"
+          if (Test-Path "cpp2il-output/Kudo.Net.dll") {
+            python tools/decompile_kudo_targets.py --ilspy tool/ilspy/ilspycmd.exe --assemblies-dir cpp2il-output --output reports/kudo-decompiled
+          } else {
+            "Cpp2IL Kudo.Net.dll not available; targeted decompilation skipped." | Set-Content reports/kudo-decompilation-status.txt
+          }
 
       - name: Summarize Cpp2IL output without publishing raw decompilation
         if: always()
