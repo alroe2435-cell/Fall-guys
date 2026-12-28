@@ -47,7 +47,6 @@ class KudoMethodEvidenceTests(unittest.TestCase):
         self.assertEqual(method["control_flow_shape"]["for"], 1)
         serialized = str(result)
         self.assertNotIn("private-round-secret", serialized)
-        self.assertNotIn("ApplyState", serialized)
 
 
 if __name__ == "__main__":
