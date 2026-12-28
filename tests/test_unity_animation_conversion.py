@@ -7,7 +7,10 @@ class UnityAnimationConversionTests(unittest.TestCase):
     def test_converts_position_rotation_scale_and_keeps_unsupported_curves(self):
         report = {
             "schema": "unity-animator-controller-and-clips/v1",
-            "controller": {"states": [{"name": "Idle"}]},
+            "controller": {
+                "states": [{"name": "Idle", "motion_type": "BlendTree", "blend_tree_id": 7}],
+                "blend_trees": [{"file_id": 7, "name": "Locomotion", "blend_type": 0, "children": []}],
+            },
             "clips": [{
                 "name": "Run",
                 "source_path": "Animation/Run.anim",
@@ -51,6 +54,7 @@ class UnityAnimationConversionTests(unittest.TestCase):
         self.assertEqual(rotation["keys"][0]["value"], [0.0, 0.0, 0.0, 1.0])
         self.assertEqual(len(converted["unsupported_curves"]), 2)
         self.assertEqual(converted["controller"]["states"][0]["name"], "Idle")
+        self.assertEqual(converted["controller"]["blend_trees"][0]["name"], "Locomotion")
 
     def test_ignores_malformed_or_empty_tracks_without_inventing_keys(self):
         converted = normalize_report({"clips": [{
