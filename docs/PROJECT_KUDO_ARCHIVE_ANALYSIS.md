@@ -185,3 +185,13 @@ A TextAsset name indicates a possible Azure storage key. Its value was not inclu
 
 Because ProjectKudo.zip remains attached to a public GitHub Release, treat the key-like TextAsset as potentially sensitive. Do not use or redistribute its value. If it is an active credential, the credential owner should rotate it and the public release asset should be replaced or removed.
 
+### Additional level-loading and network-replication symbols
+
+- KudoLevel exposes Load, For(roundId), ForScene(scene), PlayCopyIn(scene), All, and Copies.
+- KudoServer.Show exposes SetPicks, SceneOf, AllRounds, FinalRounds, Pick, NewShow, Advance, PlanRound, UseLevelFiles, and UseLevel.
+- Together, these declarations point to a level registry/override mechanism that can associate round IDs with scene names and apply custom level-file changes. The exact file format and loading behavior still require method-body inspection.
+- KudoNetBean carries networked player pose, velocity, animation, emote, team, tail, grab/carry, spawn and elimination state. It also exposes pose RPC, server-side grab/carry/drop/throw methods, and remote puppet creation/rendering.
+- KudoNetThing carries networked scene-object identity, level, spawn type, position, rotation, velocity, spin, scale, active/kinematic and possession state, plus snapshot interpolation and scene-object copy/takeover methods.
+
+These declarations provide concrete targets for the next targeted method-body review: KudoLevel.Load, KudoServer.Show.UseLevelFiles, KudoServer.Show.UseLevel, KudoNetSession.Matchmake/StartRunner/SyncRoundBeans/SyncSpawnedObjects, KudoNetBean.FixedUpdateNetwork/RPC_Pose, and KudoNetThing.FixedUpdateNetwork/FollowScripted.
+
