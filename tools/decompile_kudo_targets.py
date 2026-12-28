@@ -41,6 +41,12 @@ TARGETS = [
     "KudoServer.Balls",
     "KudoServer.Tails",
     "KudoServer.StartPositions",
+    "KudoServer.BotGrabConfirmPatch",
+    "KudoServer.BotGrabReachPatch",
+    "KudoServer.BotGrabsPlayerPatch",
+    "KudoServer.MirrorGrabHoldPatch",
+    "KudoServer.MirrorGrabTargetPatch",
+    "KudoServer.MirrorGrabsAirborneBotPatch",
 ]
 CANDIDATE_ASSEMBLIES = [
     "Kudo.Net.dll",
