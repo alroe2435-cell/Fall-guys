@@ -109,6 +109,7 @@ def build(inventory_path: Path, graph_index_path: Path, kudo_evidence_path: Path
                 "loading_screen_name": kudo_row.get("loading_screen_name"),
                 "level_badge_name": kudo_row.get("level_badge_name"),
                 "scene_graph_match_in_original_inventory": kudo_graph is not None,
+                "cross_build_mapping_status": "kudo_config_crosschecked_to_original_scene_asset" if kudo_graph else "kudo_config_scene_not_found_in_original_inventory",
                 "scene_name_match_method": kudo_match_method,
                 "matched_original_scene_name": kudo_graph.get("scene_name") if kudo_graph else None,
                 "original_graph_path": kudo_graph.get("graph_path") if kudo_graph else None,
