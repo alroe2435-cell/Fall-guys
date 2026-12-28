@@ -166,3 +166,5 @@ Remaining gaps are explicit: 17 Animator states are not yet mapped, 1,945 transf
 
 A separate verification path now extracts and instantiates `FallGuy_SeeSaw_variant2`, the scene name cross-referenced by Kudo's Season 1 See Saw round record. The existing `FallGuy_SeeSaw_100` integration remains intact so the two original scene variants can be compared rather than silently substituting one for the other. The variant2 integration test is queued in the next full asset-conversion workflow.
 
+The Season 1 structural-preview loader has also been extended to use Kudo-to-original scene cross-references when a direct original round-name mapping is unavailable or only a candidate. Such previews are explicitly labeled `kudo_crossbuild_scene_reference_only`; direct original confirmed mappings remain preferred, and candidate-only mappings without Kudo corroboration still require review. This makes source-backed geometry inspection possible for the full 25-round roster without claiming that any preview is a complete playable round.
+
