@@ -28,24 +28,37 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 	if selected.is_empty():
 		return _fail("ROUND_NOT_IN_SEASON1_CATALOG", round_name)
 
-	var mapping_status := str(selected.get("mapping_status", "no_scene_name_match"))
-	if mapping_status == "no_scene_name_match" or mapping_status.ends_with("_graph_missing"):
-		return _fail("NO_SOURCE_SCENE_GRAPH", mapping_status)
-	if mapping_status == "candidate_scene_name_match_not_verified" and not allow_unverified_candidate:
-		return _fail("SCENE_MATCH_REQUIRES_REVIEW", mapping_status)
-	if mapping_status != "confirmed_scene_name_match" and mapping_status != "candidate_scene_name_match_not_verified":
-		return _fail("UNSUPPORTED_MAPPING_STATUS", mapping_status)
-
+	var original_mapping_status := str(selected.get("mapping_status", "no_scene_name_match"))
+	var preview_mapping_status := original_mapping_status
+	var source_scene_name := ""
+	var relative_graph_path := ""
+	var evidence_source := "original_source_round_scene_mapping"
 	var source_rows: Array = selected.get("source_scenes", [])
 	var source: Dictionary = {}
 	for candidate in source_rows:
 		if candidate is Dictionary and bool(candidate.get("graph_available", false)):
 			source = candidate
 			break
-	if source.is_empty():
-		return _fail("NO_AVAILABLE_SCENE_GRAPH", round_name)
 
-	var relative_graph_path := str(source.get("graph_path", ""))
+	if original_mapping_status == "confirmed_scene_name_match" or original_mapping_status == "candidate_scene_name_match_not_verified":
+		if original_mapping_status == "candidate_scene_name_match_not_verified" and not allow_unverified_candidate:
+			return _fail("SCENE_MATCH_REQUIRES_REVIEW", original_mapping_status)
+		if source.is_empty():
+			return _fail("NO_AVAILABLE_SCENE_GRAPH", round_name)
+		relative_graph_path = str(source.get("graph_path", ""))
+		source_scene_name = str(source.get("scene_name", ""))
+	else:
+		var kudo_evidence: Dictionary = selected.get("kudo_evidence", {})
+		var cross_build_status := str(kudo_evidence.get("cross_build_mapping_status", ""))
+		if cross_build_status != "kudo_config_crosschecked_to_original_scene_asset":
+			return _fail("NO_SOURCE_SCENE_GRAPH", original_mapping_status)
+		relative_graph_path = str(kudo_evidence.get("original_graph_path", ""))
+		source_scene_name = str(kudo_evidence.get("matched_original_scene_name", ""))
+		if relative_graph_path.is_empty() or source_scene_name.is_empty():
+			return _fail("KUDO_CROSSBUILD_SCENE_REFERENCE_INCOMPLETE", round_name)
+		preview_mapping_status = "kudo_crossbuild_scene_reference_only"
+		evidence_source = "kudo_round_config_plus_original_windows_scene_inventory"
+
 	if relative_graph_path.is_empty() or relative_graph_path.begins_with("/") or relative_graph_path.contains(".."):
 		return _fail("INVALID_SCENE_GRAPH_PATH", relative_graph_path)
 	var graph_path := graph_root_path.path_join(relative_graph_path)
@@ -62,8 +75,10 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 	builder.set("scene_graph_path", graph_path)
 	builder.set("mesh_manifest_path", mesh_manifest_path)
 	builder.set_meta("official_round_name", round_name)
-	builder.set_meta("source_scene_name", str(source.get("scene_name", "")))
-	builder.set_meta("mapping_status", mapping_status)
+	builder.set_meta("source_scene_name", source_scene_name)
+	builder.set_meta("mapping_status", preview_mapping_status)
+	builder.set_meta("original_mapping_status", original_mapping_status)
+	builder.set_meta("evidence_source", evidence_source)
 	builder.set_meta("preview_only", true)
 	add_child(builder)
 	current_preview = builder
@@ -79,13 +94,15 @@ func load_round_preview(round_name: String, allow_unverified_candidate: bool = f
 	last_result = {
 		"status": "STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND",
 		"official_round_name": round_name,
-		"source_scene_name": source.get("scene_name", ""),
-		"mapping_status": mapping_status,
+		"source_scene_name": source_scene_name,
+		"mapping_status": original_mapping_status,
+		"preview_mapping_status": preview_mapping_status,
+		"cross_build_mapping_status": selected.get("kudo_evidence", {}).get("cross_build_mapping_status", ""),
+		"evidence_source": evidence_source,
 		"preview_only": true,
 		"build_stats": stats,
 	}
 	return last_result
-
 func _fail(code: String, detail: String) -> Dictionary:
 	last_result = {"status": code, "detail": detail, "preview_only": true}
 	return last_result
