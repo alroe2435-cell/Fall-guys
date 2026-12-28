@@ -207,3 +207,7 @@ The archive contains matching native runtime libraries for both arm64-v8a and ar
 
 The KudoContent round-to-scene_name records were compared with the verified 46-scene original Windows inventory. All 25 Season 1 launch rounds have a matching original scene asset name after stripping the Kudo-specific FallGuy_ prefix and applying ten explicit variant aliases. The round-catalog builder now records the matched original scene, match method, and a separate cross-build status without changing the original-source mapping status. An automated 25/25 regression test has been added; its next full asset-conversion workflow run is pending.
 
+### Kudo implementation approach inferred from its type inventory
+
+The type inventory includes Kudo.HarmonyPatch, multiple KudoServer.*Patch classes (including bot-grab and mirrored-grab patches), a KudoServer gameplay namespace, Kudo.Net Fusion session/network types, and Kudo front-end/mobile classes. This strongly suggests Kudo's build is not a simple Unity wrapper: it combines original Fall Guys client assemblies/assets with runtime patching, custom round/server logic, a separate account/matchmaking layer, Photon Fusion gameplay networking, and mobile-specific input/graphics systems. Exact patch behavior and authority semantics still require method-body evidence. This architecture is a research reference only; the active project remains Godot 4.9-dev1.
+
