@@ -164,6 +164,9 @@ def main():
         try:
             clip=extract_clip(path)
             if clip:
+                # Store the same root-relative path format used by Animator motion GUID resolution.
+                # Absolute runner paths cannot match the controller's resolved asset paths.
+                clip["source_path"] = rel
                 clips.append(clip)
         except Exception as exc:
             clips.append({"source_path":rel,"error":f"{type(exc).__name__}: {exc}"[:500]})
