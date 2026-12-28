@@ -1,0 +1,173 @@
+name: Analyze Project Kudo Android Unity and IL2CPP payload
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/analyze-project-kudo-payload.yml"
+      - "tools/inspect_project_kudo_payload.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-kudo-il2cpp-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout canonical Fall Guys workspace
+        uses: actions/checkout@v4
+
+      - name: Install Python and UnityPy
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned UnityPy
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check "UnityPy==1.25.4"
+          python -m py_compile tools/inspect_project_kudo_payload.py
+
+      - name: Download and verify ProjectKudo.zip
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force input, work, reports, il2cpp-output, cpp2il-output, tool | Out-Null
+          gh release download Fun --repo $env:GITHUB_REPOSITORY --pattern "ProjectKudo.zip" --dir input
+          $archive = "input/ProjectKudo.zip"
+          if (!(Test-Path $archive)) { throw "ProjectKudo.zip missing from the Fun release." }
+          $actual = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "cc5e8d81a22b280f7147f8daad747e4521527277c7441fc98e2fc489ac1782ba"
+          "ProjectKudo.zip SHA-256: $actual" | Set-Content reports/archive-sha256.txt
+          if ($actual -ne $expected) { throw "ProjectKudo.zip hash mismatch." }
+
+      - name: Extract Android payload and inventory Unity serialized objects
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python tools/inspect_project_kudo_payload.py --archive input/ProjectKudo.zip --output work/kudo
+          Copy-Item work/kudo/reports/* reports/ -Recurse -Force
+          if (!(Test-Path "work/kudo/payload/lib/arm64-v8a/libil2cpp.so")) {
+            throw "Verified ARM64 libil2cpp.so was not extracted."
+          }
+
+      - name: Install pinned Il2CppDumper
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-win-v6.7.46.zip"
+          Invoke-WebRequest -Uri $url -OutFile tool/Il2CppDumper.zip
+          Expand-Archive -LiteralPath tool/Il2CppDumper.zip -DestinationPath tool/Il2CppDumper -Force
+          $exe = Get-ChildItem tool/Il2CppDumper -Recurse -File -Filter Il2CppDumper.exe | Select-Object -First 1
+          if (!$exe) { throw "Il2CppDumper.exe missing from pinned release." }
+          $exe.FullName | Set-Content tool/dumper-path.txt
+          Get-ChildItem tool/Il2CppDumper -Recurse -File | Get-FileHash -Algorithm SHA256 |
+            Format-Table -AutoSize | Out-String | Set-Content reports/il2cppdumper-package-hashes.txt
+
+      - name: Dump ARM64 IL2CPP metadata and native offsets
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Continue"
+          $exe = (Get-Content tool/dumper-path.txt -Raw).Trim()
+          $binary = (Resolve-Path "work/kudo/payload/lib/arm64-v8a/libil2cpp.so").Path
+          $metadata = (Resolve-Path "work/kudo/payload/assets/bin/Data/Managed/Metadata/global-metadata.dat").Path
+          $out = (Resolve-Path il2cpp-output).Path
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $exe
+          $psi.WorkingDirectory = Split-Path $exe
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.ArgumentList.Add($binary)
+          $psi.ArgumentList.Add($metadata)
+          $psi.ArgumentList.Add($out)
+          $process = [System.Diagnostics.Process]::new()
+          $process.StartInfo = $psi
+          $null = $process.Start()
+          $process.StandardInput.Close()
+          $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+          $stderrTask = $process.StandardError.ReadToEndAsync()
+          if (!$process.WaitForExit(3600000)) {
+            $process.Kill($true)
+            "TIMEOUT" | Set-Content reports/il2cppdumper-exit.txt
+          } else {
+            $stdoutTask.GetAwaiter().GetResult() | Set-Content reports/il2cppdumper.stdout.txt
+            $stderrTask.GetAwaiter().GetResult() | Set-Content reports/il2cppdumper.stderr.txt
+            "Il2CppDumper exit code: $($process.ExitCode)" | Set-Content reports/il2cppdumper-exit.txt
+          }
+          Get-ChildItem il2cpp-output -Recurse -File | Select-Object FullName,Length |
+            Format-Table -AutoSize | Out-String | Set-Content reports/il2cppdumper-output-files.txt
+
+      - name: Build pinned Cpp2IL for secondary method recovery attempt
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Continue"
+          git clone https://github.com/SamboyCoding/Cpp2IL.git cpp2il-source
+          if ($LASTEXITCODE -ne 0) { throw "Could not clone pinned Cpp2IL source." }
+          git -C cpp2il-source checkout 5dceb929917288f7a956618968da4a9a95e9978f
+          if ($LASTEXITCODE -ne 0) { throw "Could not check out pinned Cpp2IL revision." }
+          dotnet publish cpp2il-source/Cpp2IL/Cpp2IL.csproj -c Release -f net10.0 -r win-x64 --self-contained true -p:PublishSingleFile=true -o cpp2il-bin
+          if ($LASTEXITCODE -ne 0) { throw "Cpp2IL build failed." }
+          $cli = Get-ChildItem cpp2il-bin -File -Filter Cpp2IL.exe | Select-Object -First 1
+          if (!$cli) { throw "Cpp2IL.exe not produced." }
+          $cli.FullName | Set-Content cpp2il-bin/cli-path.txt
+
+      - name: Attempt Cpp2IL ARM64 Android method recovery
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $ErrorActionPreference = "Continue"
+          $cli = (Get-Content cpp2il-bin/cli-path.txt -Raw).Trim()
+          $gamePath = (Resolve-Path work/kudo/payload).Path
+          $out = (Resolve-Path cpp2il-output).Path
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $cli
+          $psi.WorkingDirectory = Split-Path $cli
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.ArgumentList.Add("--game-path=$gamePath")
+          $psi.ArgumentList.Add("--output-as=dll_il_recovery")
+          $psi.ArgumentList.Add("--output-to=$out")
+          $psi.ArgumentList.Add("--verbose")
+          $process = [System.Diagnostics.Process]::new()
+          $process.StartInfo = $psi
+          $null = $process.Start()
+          $process.StandardInput.Close()
+          $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+          $stderrTask = $process.StandardError.ReadToEndAsync()
+          if (!$process.WaitForExit(3600000)) {
+            $process.Kill($true)
+            "TIMEOUT" | Set-Content reports/cpp2il-exit.txt
+          } else {
+            $stdoutTask.GetAwaiter().GetResult() | Set-Content reports/cpp2il.stdout.txt
+            $stderrTask.GetAwaiter().GetResult() | Set-Content reports/cpp2il.stderr.txt
+            "Cpp2IL exit code: $($process.ExitCode)" | Set-Content reports/cpp2il-exit.txt
+          }
+          Get-ChildItem cpp2il-output -Recurse -File | Select-Object FullName,Length |
+            Format-Table -AutoSize | Out-String | Set-Content reports/cpp2il-output-files.txt
+
+      - name: Upload Unity inventory and IL2CPP analysis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-kudo-unity-il2cpp-analysis
+          path: |
+            reports/
+            il2cpp-output/
+            cpp2il-output/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
