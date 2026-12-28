@@ -13,6 +13,7 @@ on:
       - "tools/extract_all_unity_scenes_for_godot.py"
       - "tools/build_godot_round_catalog.py"
       - "tests/test_godot_round_catalog.py"
+      - "evidence/kudo/kudo-season1-round-evidence.json"
       - "godot/game/scripts/season1_round_scene_preview.gd"
       - "godot/tests/test_season1_round_scene_preview.gd"
       - "tests/test_extract_all_unity_scenes.py"
@@ -123,6 +124,7 @@ jobs:
           python3 tools/build_godot_round_catalog.py \
             --inventory report/godot-import/unity-scene-inventory.json \
             --scene-graph-index report/godot-import/all-scene-graphs/scene-graphs-index.json \
+            --kudo-evidence evidence/kudo/kudo-season1-round-evidence.json \
             --output report/godot-import/season1-round-catalog.json
 
       - name: Inspect AssetRipper YAML mesh serialization
