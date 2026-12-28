@@ -34,11 +34,12 @@ CANDIDATE_ASSEMBLIES = [
 def sanitize_source(source: str) -> str:
     # Redact raw, verbatim, interpolated, and ordinary C# string literals.
     source = re.sub(r'(?s)""".*?"""', '"[REDACTED_STRING]"', source)
-    source = re.sub(r'@\$?"(?:[^"]|"")*"', '"[REDACTED_STRING]"', source)
+    source = re.sub(r'(?:\$@|@\$|\$|@)?"(?:[^"]|"")*"', '"[REDACTED_STRING]"', source)
     source = re.sub(r'\$?"(?:\\.|[^"\\])*"', '"[REDACTED_STRING]"', source)
     # Avoid publishing embedded binary keys or opaque byte material.
     source = re.sub(r'new\s+(?:u?byte|sbyte)\s*\[\s*\]\s*\{[^}]*\}', 'new byte[] { /* REDACTED */ }', source, flags=re.S)
     source = re.sub(r'(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+', 'Bearer [REDACTED]', source)
+    source = re.sub(r'(?i)(api[_-]?key|access[_-]?token|secret|password|credential)\s*[:=]\s*[^,;\r\n]+', r'\1=[REDACTED]', source)
     source = re.sub(r'https?://[^\s"<>]+', '[REDACTED_URL]', source, flags=re.I)
     return source
 
