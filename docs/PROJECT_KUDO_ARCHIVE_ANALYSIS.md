@@ -236,3 +236,5 @@ The targeted ILSpy pass completed successfully for 39/39 requested types and emi
 
 The first float-bit decoding pass recovered candidate values including 7.0, 1000.0, and 64.0 in See Saw methods, 0.6 in Hex setup/reset, and 100.0 in Hoops/Perfect Match/show methods. These are recorded as candidate constants only; their exact semantic role must be established from call relationships, field assignments, and comparison with original Unity data before using them in Godot.
 
+The verified toolchain/output and the extracted Kudo-side field/method evidence are recorded in [KUDO_IL2CPP_REVERSE_ENGINEERING_RESULTS.md](KUDO_IL2CPP_REVERSE_ENGINEERING_RESULTS.md). The Il2CppDumper output was valid even though the executable returned a console `ReadKey` exception after writing `dump.cs` and `DummyDll`; the workflow now validates the artifacts directly. Cpp2IL completed with 108 output files, and ILSpy generated 928 sanitized method summaries across 39 selected types.
+
