@@ -116,3 +116,7 @@ The original 25-round roster remains unchanged. Kudo round configuration plus th
 
 The Godot structural-preview loader now accepts these Kudo cross-build scene references as a separate evidence path. It labels them `kudo_crossbuild_scene_reference_only`, preserves the original mapping status, and still reports `STRUCTURAL_PREVIEW_BUILT_NOT_PLAYABLE_ROUND`. This allows the original scene geometry for the previously unmatched rounds to be inspected without treating a scene-name cross-reference as a completed playable round.
 
+### See Saw variant comparison result
+
+The latest source-asset conversion compared the original Windows `SeeSaw_100` graph with the Kudo-crosschecked `FallGuy_SeeSaw_variant2` graph. The original graph contains 684 GameObjects, 259 mesh instances, 64 colliders, 22 rigidbodies, 22 hinge joints and 7 lights, with zero unresolved mesh references. The Kudo-crosschecked variant contains 914 GameObjects, 233 mesh instances, 116 colliders, 19 rigidbodies, 19 hinge joints and 5 lights, but currently has 6 unresolved mesh references. The two scenes are structurally different; neither is silently substituted for the other. The conversion pipeline now records the exact missing GUID/file-ID/path for each unresolved reference so the asset export can be repaired instead of weakening the test.
+
