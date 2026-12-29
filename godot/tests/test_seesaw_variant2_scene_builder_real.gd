@@ -16,6 +16,8 @@ func _initialize() -> void:
 	_assert(int(stats.get("rigidbodies", 0)) > 0, "variant2 original rigidbodies reconstructed")
 	_assert(int(stats.get("hinge_joints", 0)) > 0, "variant2 original hinge joints reconstructed")
 	_assert(stats.has("missing_meshes"), "variant2 reports unresolved mesh count explicitly")
+	_assert(stats.has("missing_mesh_references"), "variant2 reports exact unresolved mesh references")
+	print("See Saw variant2 unresolved mesh references: ", JSON.stringify(stats.get("missing_mesh_references", [])))
 	_assert(int(stats.get("missing_meshes", 0)) <= 5, "variant2 mesh references resolved")
 	_assert(int(stats.get("unimplemented_unity_behaviours", 0)) > 0, "unimplemented Unity behaviors remain explicitly reported")
 	if failures == 0:
