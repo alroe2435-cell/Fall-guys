@@ -183,6 +183,7 @@ def summarize_assignments(body: str) -> list[dict]:
     return assignments[:100]
 
 def summarize_type_source(type_name: str, source: str) -> dict:
+    # Decode candidate IEEE-754 bit patterns only as hypotheses; never treat them as verified physics constants.
     redacted = redact_literals(source)
     methods = []
     for signature, body in _method_blocks(redacted):
