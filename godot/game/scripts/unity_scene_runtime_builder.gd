@@ -32,6 +32,7 @@ func build_original_scene() -> Dictionary:
 		"game_objects": 0,
 		"mesh_instances": 0,
 		"missing_meshes": 0,
+		"missing_mesh_references": [],
 		"colliders": 0,
 		"rigidbodies": 0,
 		"hinge_joints": 0,
@@ -202,6 +203,7 @@ func _add_mesh_instances(node: Node3D, object_data: Dictionary) -> void:
 		var mesh_resource: Mesh = _resolve_mesh(mesh_info)
 		if mesh_resource == null:
 			_stats["missing_meshes"] += 1
+			_record_missing_mesh(mesh_info, str(node.name) + " mesh instance")
 			continue
 		if seen_sources.has(key) and not key.is_empty():
 			continue
@@ -227,6 +229,17 @@ func _resolve_mesh(mesh_info: Dictionary) -> Mesh:
 	if resource is Mesh:
 		return resource as Mesh
 	return null
+
+func _record_missing_mesh(mesh_info: Dictionary, context: String) -> void:
+	var record := {
+		"context": context,
+		"guid": str(mesh_info.get("guid", "")),
+		"file_id": int(mesh_info.get("file_id", 0)),
+		"resolved_asset_path": str(mesh_info.get("resolved_asset_path", ""))
+	}
+	var missing: Array = _stats.get("missing_mesh_references", [])
+	missing.append(record)
+	_stats["missing_mesh_references"] = missing
 
 func _add_colliders(node: Node3D, object_data: Dictionary) -> void:
 	for collider_data in object_data.get("colliders", []):
